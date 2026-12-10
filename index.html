@@ -341,9 +341,324 @@
     #payslipModal { position: fixed; inset: 0; background: #fff; padding: 0; }
     .no-print { display: none !important; }
   }
+
+  /* Login Overlay & Security */
+  .login-overlay {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #0f172a 0%, #1b3258 60%, #1e3a8a 100%);
+    z-index: 9999;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 12px 14px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .login-card {
+    background: #fff;
+    width: 100%;
+    max-width: 430px;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin: auto;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.38);
+  }
+  .login-logo-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 6px;
+  }
+  .login-title { text-align: center; font-size: 16.5px; font-weight: 800; color: var(--navy); line-height: 1.25; }
+  .login-sub { text-align: center; font-size: 11.5px; color: var(--muted); margin-bottom: 10px; }
+  .login-err {
+    background: var(--red-soft);
+    color: var(--red);
+    border: 1px solid #fecaca;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 9px;
+    display: none;
+  }
+  .login-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 420px) {
+    .login-2col { grid-template-columns: 1fr; }
+  }
+  .pwd-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .pwd-wrap input { width: 100%; padding-right: 42px; }
+  .pwd-toggle {
+    position: absolute;
+    right: 8px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    padding: 4px 6px;
+  }
+  .user-pill {
+    background: rgba(255,255,255,0.13);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #fff;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cloud-pill {
+    background: rgba(37,99,235,0.28);
+    border: 1px solid rgba(147,197,253,0.45);
+    color: #dbeafe;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .readonly-banner {
+    background: #eff6ff;
+    border: 1px solid #93c5fd;
+    color: #1e40af;
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .b-super { background: #fee2e2; color: #991b1b; }
+  .b-admin { background: #fef3c7; color: #92400e; }
+  .b-viewer { background: #dbeafe; color: #1e40af; }
+  body.role-viewer .edit-only,
+  body.role-viewer .super-only { display: none !important; }
+  body.role-admin .super-only { display: none !important; }
+
+
+  /* Frozen Employee Name Columns on Horizontal Scroll */
+  th.sticky-col-1, td.sticky-col-1 {
+    position: sticky;
+    left: 0;
+  }
+  th.sticky-col-1 {
+    z-index: 8;
+    background: #f8fafc;
+    box-shadow: 2px 0 6px rgba(15, 23, 42, 0.07);
+    border-right: 1px solid #cbd5e1;
+  }
+  td.sticky-col-1 {
+    z-index: 4;
+    background: #ffffff;
+    box-shadow: 2px 0 6px rgba(15, 23, 42, 0.07);
+    border-right: 1px solid #e2e8f0;
+  }
+  tr:hover td.sticky-col-1 { background: #f1f5f9; }
+
+  th.sticky-date-col, td.sticky-date-col {
+    position: sticky;
+    left: 0;
+    min-width: 96px;
+    width: 96px;
+  }
+  th.sticky-date-col { z-index: 8; background: #f8fafc; }
+  td.sticky-date-col { z-index: 4; background: #ffffff; }
+  tr:hover td.sticky-date-col { background: #f1f5f9; }
+
+  th.sticky-col-2, td.sticky-col-2 {
+    position: sticky;
+    left: 96px;
+  }
+  th.sticky-col-2 {
+    z-index: 8;
+    background: #f8fafc;
+    box-shadow: 2px 0 6px rgba(15, 23, 42, 0.07);
+    border-right: 1px solid #cbd5e1;
+  }
+  td.sticky-col-2 {
+    z-index: 4;
+    background: #ffffff;
+    box-shadow: 2px 0 6px rgba(15, 23, 42, 0.07);
+    border-right: 1px solid #e2e8f0;
+  }
+  tr:hover td.sticky-col-2 { background: #f1f5f9; }
+
+
+  /* Login Mode Switcher & Employee Self-Service Portal */
+  .login-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    background: #f1f5f9;
+    padding: 3px;
+    border-radius: 9px;
+    margin-bottom: 10px;
+  }
+  .login-tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 8px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .login-tab-btn.active {
+    background: #ffffff;
+    color: var(--navy);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.09);
+  }
+  .ess-banner {
+    background: linear-gradient(135deg, #1b3258 0%, #2563eb 100%);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--shadow);
+  }
+  .ess-banner h2 { font-size: 18px; font-weight: 800; margin-bottom: 2px; }
+  .ess-banner p { font-size: 12.5px; color: #dbeafe; }
+  .req-count-pill {
+    background: #ef4444;
+    color: #fff;
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 800;
+    margin-left: 4px;
+  }
+  body.role-employee .mgmt-only,
+  body.role-employee .nav-bar,
+  body.role-employee .tab-panel,
+  body.role-employee #readonlySecurityBanner { display: none !important; }
+  body:not(.role-employee) .ess-only { display: none !important; }
+  body.role-employee .ess-only { display: block; }
+
 </style>
 </head>
 <body>
+
+<!-- USERNAME & PASSWORD LOGIN SCREEN -->
+<div id="loginOverlay" class="login-overlay">
+  <div class="login-card">
+    <div class="login-logo-wrap">
+      <div class="logo-box" style="cursor:default;box-shadow:none;border:1px solid var(--border);padding:4px 12px;min-height:32px;">
+        <svg id="loginCytoxSvg" width="114" height="28" viewBox="0 0 260 68" xmlns="http://www.w3.org/2000/svg">
+          <text x="6" y="47" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="bold" font-size="48" fill="#284674" letter-spacing="-1">Cyto-X</text>
+          <text x="176" y="18" font-family="Arial, sans-serif" font-weight="bold" font-size="11" fill="#284674">TM</text>
+          <text x="168" y="56" font-family="Georgia, serif" font-weight="bold" font-size="14" fill="#1e3a5f">X</text>
+          <text x="180" y="54" font-family="Arial, sans-serif" font-weight="bold" font-size="10.5" fill="#284674">CAD</text>
+          <text x="182" y="64" font-family="Arial, sans-serif" font-weight="bold" font-size="9" fill="#284674">USA</text>
+        </svg>
+        <img id="loginCustomLogoImg" style="display:none;max-height:28px;" alt="Cyto-X Logo">
+      </div>
+    </div>
+    <div class="login-title" id="loginCompanyTitle">Cytox India Private Limited</div>
+    <div class="login-sub">Authorized HRMS &amp; Employee Self-Service Portal</div>
+
+    <div class="login-tabs" id="loginModeTabs">
+      <button type="button" class="login-tab-btn active" id="tabBtnMgmtLogin" onclick="setLoginMode('MGMT')">🏢 Admin / Payroll Login</button>
+      <button type="button" class="login-tab-btn" id="tabBtnEmpLogin" onclick="setLoginMode('EMP')">👤 Staff / Employee Login</button>
+    </div>
+
+    <div id="loginErrorBox" class="login-err"></div>
+
+    <!-- MODE 1: MANAGEMENT / HR / PAYROLL LOGIN -->
+    <div id="mgmtLoginForm">
+      <div class="form-group" style="margin-bottom:9px;">
+        <label>Username</label>
+        <input type="text" id="loginUsernameInput" autocomplete="username" placeholder="Enter your username" style="padding:8px 10px;font-size:13.5px;" onkeydown="if(event.key==='Enter') document.getElementById('loginPasswordInput').focus()">
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Password</label>
+        <div class="pwd-wrap">
+          <input type="password" id="loginPasswordInput" autocomplete="current-password" placeholder="Enter password" style="padding:8px 42px 8px 10px;font-size:13.5px;" onkeydown="if(event.key==='Enter') handleLoginSubmit()">
+          <button type="button" class="pwd-toggle" onclick="togglePwdVisibility('loginPasswordInput', this)">Show</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:9px;font-size:13.5px;" onclick="handleLoginSubmit()">🔓 Sign In to Management Portal</button>
+      <div style="margin-top:11px;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.4;">
+        🔒 Authorized personnel only. Contact HR / System Administrator for credentials or password reset.
+      </div>
+    </div>
+
+    <!-- MODE 2: STAFF / EMPLOYEE SELF-SERVICE LOGIN -->
+    <div id="empLoginForm" style="display:none;">
+      <div id="empSignInView">
+        <div class="form-group" style="margin-bottom:9px;">
+          <label>Mobile Number, Full Name, or Username</label>
+          <input type="text" id="empLoginIdentifier" placeholder="Enter Mobile Number, Full Name, or Username" style="padding:8px 10px;font-size:13.5px;" onkeydown="if(event.key==='Enter') document.getElementById('empLoginPassword').focus()">
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label>Password</label>
+          <div class="pwd-wrap">
+            <input type="password" id="empLoginPassword" placeholder="Enter your password" style="padding:8px 42px 8px 10px;font-size:13.5px;" onkeydown="if(event.key==='Enter') handleEmployeeLoginSubmit()">
+            <button type="button" class="pwd-toggle" onclick="togglePwdVisibility('empLoginPassword', this)">Show</button>
+          </div>
+        </div>
+        <button class="btn btn-blue" style="width:100%;justify-content:center;padding:9px;font-size:13.5px;" onclick="handleEmployeeLoginSubmit()">👤 Sign In to My Attendance &amp; Requests</button>
+        <div style="text-align:center;margin-top:9px;" id="firstTimeSetupLinkWrap">
+          <button type="button" class="btn btn-light btn-xs" style="width:100%;justify-content:center;padding:7px;" onclick="toggleEmpFirstTimeSetup(true)">✨ First-Time Staff Login? Set Your Password Here</button>
+        </div>
+      </div>
+
+      <!-- FIRST-TIME PASSWORD CREATION FOR STAFF -->
+      <div id="empFirstTimeView" style="display:none;">
+        <div class="helper-box" style="margin-top:0;margin-bottom:9px;padding:7px 10px;font-size:11.5px;line-height:1.35;">
+          <strong>First-Time Setup:</strong> Pick your name, enter Mobile Number, and set your password.
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label>Select Your Name *</label>
+          <select id="essSetupEmpSelect" style="padding:7px 9px;font-size:13px;"></select>
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label>Your Mobile Number (Optional Login ID)</label>
+          <input type="tel" id="essSetupMobileInput" placeholder="e.g. 9810123456" style="padding:7px 9px;font-size:13px;">
+        </div>
+        <div class="login-2col" style="margin-bottom:11px;">
+          <div class="form-group">
+            <label>Create Password *</label>
+            <div class="pwd-wrap">
+              <input type="password" id="essSetupPwd1" placeholder="Min 4 chars" style="padding:7px 38px 7px 9px;font-size:13px;">
+              <button type="button" class="pwd-toggle" onclick="togglePwdVisibility('essSetupPwd1', this)">Show</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Confirm Password *</label>
+            <input type="password" id="essSetupPwd2" placeholder="Re-enter" style="padding:7px 9px;font-size:13px;" onkeydown="if(event.key==='Enter') handleEmpFirstTimeSetup()">
+          </div>
+        </div>
+        <button class="btn btn-green" style="width:100%;justify-content:center;padding:9px;font-size:13.5px;" onclick="handleEmpFirstTimeSetup()">✔ Set Password &amp; Sign In</button>
+        <button type="button" class="btn btn-light btn-xs" style="width:100%;justify-content:center;margin-top:7px;padding:6px;" onclick="toggleEmpFirstTimeSetup(false)">← Back to Staff Sign In</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <header class="topbar">
   <div class="brand-wrap">
@@ -365,20 +680,107 @@
   </div>
   <div class="topbar-right">
     <div class="save-pill"><span class="dot-live"></span><span id="autoSaveText">Auto-Saved</span></div>
-    <button class="btn btn-light" onclick="openHolidayModal()">📅 Paid Holidays</button>
-    <button class="btn btn-blue" onclick="openPunchEditorModal()">+ Punch In / Out</button>
-    <button class="btn btn-green" onclick="switchTab('importTab')">⬆ Upload Excel / Device</button>
+    <div class="cloud-pill mgmt-only" id="cloudStatusPill" title="Cloud Sync Status — Click to manage" onclick="switchTab('securityTab')">☁ Local Mode</div>
+    <button class="btn btn-red mgmt-only edit-only" id="topbarPendingReqBtn" style="display:none;" onclick="openPendingRequestsQueue()">🔔 Requests <span id="topbarReqCount" class="req-count-pill" style="background:#fff;color:#dc2626;">0</span></button>
+    <div class="user-pill" id="activeUserPill">👤 Not Signed In</div>
+    <button class="btn btn-light" id="myAccountBtn" onclick="openMyProfileModal()" title="Change My Username / Password">🔑 My Account</button>
+    <button class="btn btn-light mgmt-only super-only" onclick="openHolidayModal()">📅 Paid Holidays</button>
+    <button class="btn btn-blue mgmt-only edit-only" onclick="openPunchEditorModal()">+ Punch In / Out</button>
+    <button class="btn btn-green mgmt-only edit-only" onclick="switchTab('importTab')">⬆ Upload Excel / Device</button>
+    <button class="btn btn-amber" onclick="logoutCurrentUser()" title="Lock / Sign Out">🔒 Logout</button>
   </div>
 </header>
 
 <nav class="nav-bar">
   <button class="nav-btn active" data-tab="attendanceTab" onclick="switchTab('attendanceTab')">1. Attendance &amp; Punching</button>
   <button class="nav-btn" data-tab="payrollTab" onclick="switchTab('payrollTab')">2. Salary &amp; Disbursement</button>
-  <button class="nav-btn" data-tab="empTab" onclick="switchTab('empTab')">3. Workers, Staff &amp; Leave</button>
+  <button class="nav-btn" data-tab="empTab" onclick="switchTab('empTab')">3. Workers, Staff &amp; Leave <span id="navReqBadge" class="req-count-pill" style="display:none;">0</span></button>
   <button class="nav-btn" data-tab="importTab" onclick="switchTab('importTab')">4. Import, Holidays &amp; Rules</button>
+  <button class="nav-btn" data-tab="securityTab" onclick="switchTab('securityTab')">5. Security, Activity Log &amp; Cloud</button>
 </nav>
 
 <main class="container">
+  <div id="readonlySecurityBanner" class="readonly-banner">
+    <span>🔒 <strong>Read-Only Mode:</strong> You can view attendance, verify salary breakups, print payslips, export CSVs, and inspect the Activity Log. Editing punches, salaries, or settings is locked.</span>
+    <button class="btn btn-light btn-xs" onclick="logoutCurrentUser()">Switch Account</button>
+  </div>
+
+
+  <!-- EMPLOYEE / STAFF SELF-SERVICE PORTAL (STRICTLY PERSONAL VIEW) -->
+  <section id="essPortalSection" class="ess-only">
+    <div class="ess-banner">
+      <div>
+        <h2 id="essWelcomeTitle">Welcome</h2>
+        <p id="essWelcomeSub">Personal Attendance &amp; Request Portal — Only your own records are visible here</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn btn-green" onclick="openEssRequestModal()">+ Apply Leave / OD / C-Off / SL / Conveyance</button>
+        <button class="btn btn-light" onclick="openMyProfileModal()">🔑 Change Username / Password</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="essKpiGrid"></div>
+
+    <!-- ESS CARD 1: MY WHOLE-MONTH ATTENDANCE -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">My Monthly Attendance Register</div>
+          <div class="card-sub">View your daily punches, worked hours, late/short minutes, and submit a request on any date</div>
+        </div>
+        <div class="toolbar">
+          <input type="month" id="essMonthPicker" onchange="renderEssPortal()">
+          <button class="btn btn-blue" onclick="openEssRequestModal()">+ New Request</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="max-height:460px;">
+        <table>
+          <thead>
+            <tr>
+              <th class="sticky-date-col">Date</th>
+              <th class="sticky-col-2">Shift</th>
+              <th>Punch In</th>
+              <th>Punch Out</th>
+              <th>Worked</th>
+              <th>Short / Late</th>
+              <th>Status</th>
+              <th>Quick Request</th>
+            </tr>
+          </thead>
+          <tbody id="essAttTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ESS CARD 2: MY REQUESTS & APPROVAL STATUS -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">My Submitted Requests (<span id="essReqCountLabel">0</span>)</div>
+          <div class="card-sub">Track approval status of your Leave, OD, Comp-Off, Short Leave, Conveyance &amp; Punch Correction requests</div>
+        </div>
+        <button class="btn btn-primary" onclick="openEssRequestModal()">+ Submit New Request</button>
+      </div>
+
+      <div class="table-wrap" style="max-height:320px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Submitted On</th>
+              <th>Request Type</th>
+              <th>Date(s)</th>
+              <th>Details / Claim</th>
+              <th>Status</th>
+              <th>HR / Admin Remarks</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="essMyRequestsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
   <!-- TAB 1: ATTENDANCE & PUNCHING -->
   <section id="attendanceTab" class="tab-panel active">
@@ -415,9 +817,9 @@
             <option value="ABSENT">Absent Only</option>
             <option value="CUT">With Late/Early Cut</option>
           </select>
-          <button class="btn btn-light" onclick="openHolidayModal()">📅 Paid Holidays</button>
-          <button class="btn btn-light" onclick="openShiftRosterModal()">⇄ Shift Change</button>
-          <button class="btn btn-blue" onclick="openPunchEditorModal()">+ Add / Edit Punch</button>
+          <button class="btn btn-light super-only" onclick="openHolidayModal()">📅 Paid Holidays</button>
+          <button class="btn btn-light edit-only" onclick="openShiftRosterModal()">⇄ Shift Change</button>
+          <button class="btn btn-blue edit-only" onclick="openPunchEditorModal()">+ Add / Edit Punch</button>
           <button class="btn btn-light" onclick="exportAttendanceCSV()">Export CSV</button>
         </div>
       </div>
@@ -427,7 +829,7 @@
         <table>
           <thead>
             <tr>
-              <th>Employee Name</th>
+              <th class="sticky-col-1">Employee Name</th>
               <th>Category</th>
               <th>Dept / Role</th>
               <th>Shift</th>
@@ -451,8 +853,8 @@
         <table>
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Employee</th>
+              <th class="sticky-date-col">Date</th>
+              <th class="sticky-col-2">Employee</th>
               <th>Category</th>
               <th>Applied Shift</th>
               <th>Punch In</th>
@@ -488,8 +890,8 @@
             <option value="Worker">Workmen Only</option>
             <option value="Staff">Staff Only</option>
           </select>
-          <button class="btn btn-blue" onclick="applyStatutoryPfEsicAll()">Auto-Sync PF &amp; ESIC</button>
-          <select id="emergencyPayMode" onchange="saveEmergencyMode()">
+          <button class="btn btn-blue super-only" onclick="applyStatutoryPfEsicAll()">Auto-Sync PF &amp; ESIC</button>
+          <select id="emergencyPayMode" class="super-only" onchange="saveEmergencyMode()">
             <option value="EXTRA_DAY">Double Shift: +1 Full Day + Excess OT</option>
             <option value="ALL_OT">Double Shift: All Night Hrs as OT</option>
           </select>
@@ -501,13 +903,15 @@
         <table>
           <thead>
             <tr>
-              <th>Employee Name</th>
+              <th class="sticky-col-1">Employee Name</th>
               <th>Category</th>
               <th>Salary / Rate</th>
               <th>Payable Days (Incl. Hol.)</th>
               <th>Earned Wage</th>
               <th>OT Hrs &amp; Pay</th>
               <th>Full Att. Bonus</th>
+              <th>Conveyance (+)</th>
+              <th>Arrear (+)</th>
               <th>Extra Bonus (+)</th>
               <th>Late/Early Cut (-)</th>
               <th>PF (12%)</th>
@@ -525,6 +929,41 @@
 
   <!-- TAB 3: WORKERS, STAFF & LEAVE -->
   <section id="empTab" class="tab-panel">
+
+    <!-- EMPLOYEE SELF-SERVICE REQUEST APPROVAL QUEUE -->
+    <div class="card" id="reqApprovalCard">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Employee Requests &amp; Approvals (<span id="pendingReqCountLabel">0</span> Pending)</div>
+          <div class="card-sub">Approve or Reject Staff requests for Earned Leave, OD, Comp-Off, Short Leave, Conveyance &amp; Punch Correction — approval auto-updates attendance &amp; salary!</div>
+        </div>
+        <div class="toolbar">
+          <select id="reqStatusFilter" onchange="renderRequestApprovalQueue()">
+            <option value="PENDING" selected>Pending Requests Only</option>
+            <option value="ALL">All Requests (History)</option>
+            <option value="APPROVED">Approved Only</option>
+            <option value="REJECTED">Rejected Only</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="max-height:300px;">
+        <table>
+          <thead>
+            <tr>
+              <th class="sticky-col-1">Employee</th>
+              <th>Request Type</th>
+              <th>Date(s)</th>
+              <th>Details / Amount / Timings</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Approval Action</th>
+            </tr>
+          </thead>
+          <tbody id="reqApprovalBody"></tbody>
+        </table>
+      </div>
+    </div>
     <div class="card">
       <div class="card-header">
         <div>
@@ -538,9 +977,9 @@
             <option value="Worker">Workmen Only</option>
             <option value="Staff">Staff Only</option>
           </select>
-          <button class="btn btn-light" onclick="openShiftRosterModal()">⇄ Mid-Week Shift Change</button>
-          <button class="btn btn-blue" onclick="applyStatutoryPfEsicAll()">Auto-Sync PF &amp; ESIC</button>
-          <button class="btn btn-primary" onclick="openEmpModal()">+ Add Worker / Staff</button>
+          <button class="btn btn-light edit-only" onclick="openShiftRosterModal()">⇄ Mid-Week Shift Change</button>
+          <button class="btn btn-blue super-only" onclick="applyStatutoryPfEsicAll()">Auto-Sync PF &amp; ESIC</button>
+          <button class="btn btn-primary super-only" onclick="openEmpModal()">+ Add Worker / Staff</button>
         </div>
       </div>
 
@@ -548,7 +987,7 @@
         <table>
           <thead>
             <tr>
-              <th>Full Name</th>
+              <th class="sticky-col-1">Full Name</th>
               <th>Category &amp; Mode</th>
               <th>Department / Role</th>
               <th>Default Shift</th>
@@ -567,12 +1006,12 @@
       <div class="card-header" style="margin-top:12px;">
         <div>
           <div class="card-title" style="font-size:15px;">Staff Earned Leave (EL), Compensatory Off (Comp-Off) &amp; OD Ledger — <span id="leaveMonthTitle"></span></div>
-          <div class="card-sub">Staff earn +<span id="elRateLabel">2</span> EL/month, <span id="slRateLabel">2</span> Short Leaves/month (2 hrs), + automatic <b>+1.0 Comp-Off</b> on Sunday/Holiday work</div>
+          <div class="card-sub">Staff earn +<span id="elRateLabel">2</span> EL/month, <span id="slRateLabel">2</span> Short Leaves/month (up to 2.5 hrs; &gt;2.5 hrs = Half Day), + automatic <b>+1.0 Comp-Off</b> on Sunday/Holiday work</div>
         </div>
         <div class="toolbar">
           <input type="month" id="leaveMonthPicker" onchange="renderLeaveTab()">
-          <button class="btn btn-primary" onclick="openOdLeaveModal()">+ Apply EL / Comp-Off / OD / Short Leave</button>
-          <button class="btn btn-amber" onclick="openAdjustElModal()">± Adjust EL / Comp-Off</button>
+          <button class="btn btn-primary edit-only" onclick="openOdLeaveModal()">+ Apply EL / Comp-Off / OD / Short Leave</button>
+          <button class="btn btn-amber super-only" onclick="openAdjustElModal()">± Adjust EL / Comp-Off</button>
         </div>
       </div>
 
@@ -580,7 +1019,7 @@
         <table>
           <thead>
             <tr>
-              <th>Staff Name</th>
+              <th class="sticky-col-1">Staff Name</th>
               <th>Mode</th>
               <th>Opening EL</th>
               <th>+Monthly EL</th>
@@ -589,7 +1028,7 @@
               <th>Comp-Off Earned</th>
               <th>Comp-Off Used</th>
               <th>Closing Comp-Off</th>
-              <th>Short Leaves (2h)</th>
+              <th>Short Leaves (≤2.5h)</th>
               <th>Action</th>
             </tr>
           </thead>
@@ -601,8 +1040,8 @@
         <table>
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Employee</th>
+              <th class="sticky-date-col">Date</th>
+              <th class="sticky-col-2">Employee</th>
               <th>Entry Type</th>
               <th>Remarks</th>
               <th>Action</th>
@@ -626,8 +1065,8 @@
         </div>
         <div class="toolbar">
           <button class="btn btn-blue" onclick="downloadDeviceBridgeScript()">⬇ Download SalaryBox Live Bridge (.py)</button>
-          <button class="btn btn-green" onclick="syncFromLocalDeviceBridge(false)">🔄 Sync Live Punches Now</button>
-          <button class="btn btn-light" id="autoSyncToggleBtn" onclick="toggleLiveBridgeAutoSync()">⏱ Auto-Sync: OFF</button>
+          <button class="btn btn-green edit-only" onclick="syncFromLocalDeviceBridge(false)">🔄 Sync Live Punches Now</button>
+          <button class="btn btn-light edit-only" id="autoSyncToggleBtn" onclick="toggleLiveBridgeAutoSync()">⏱ Auto-Sync: OFF</button>
         </div>
       </div>
 
@@ -695,7 +1134,7 @@
         </div>
 
         <div class="toolbar">
-          <button class="btn btn-green" onclick="commitExcelPunches()">✔ Import All Employees &amp; Punches</button>
+          <button class="btn btn-green edit-only" onclick="commitExcelPunches()">✔ Import All Employees &amp; Punches</button>
           <button class="btn btn-blue" id="jumpToImportedMonthBtn" style="display:none;" onclick="switchTab('attendanceTab')">Open Attendance →</button>
           <span id="excelImportResultMsg" style="font-weight:700;color:var(--green);"></span>
         </div>
@@ -707,7 +1146,7 @@
           <textarea id="rawPunchTextarea" rows="3" placeholder="54&#9;2026-12-08 08:58:12&#10;54&#9;2026-12-08 18:04:45"></textarea>
         </div>
         <div class="toolbar">
-          <button class="btn btn-green" onclick="processRawPunches()">Merge Raw Punches</button>
+          <button class="btn btn-green edit-only" onclick="processRawPunches()">Merge Raw Punches</button>
           <span id="importStatusMsg" style="font-weight:600;color:var(--green);"></span>
         </div>
       </div>
@@ -721,8 +1160,8 @@
           <div class="card-sub">Off on Holiday = +1.0 Paid Day • Workman works on Holiday = +1.0 Paid Day + 100% OT • Staff works on Holiday = +1.0 Paid Day + 1.0 Comp-Off</div>
         </div>
         <div class="toolbar">
-          <button class="btn btn-light" onclick="loadHaryana2026Holidays()">+ Load Haryana 2026 Holidays</button>
-          <button class="btn btn-blue" onclick="openHolidayModal()">+ Add Whole-Day Holiday</button>
+          <button class="btn btn-light super-only" onclick="loadHaryana2026Holidays()">+ Load Haryana 2026 Holidays</button>
+          <button class="btn btn-blue super-only" onclick="openHolidayModal()">+ Add Whole-Day Holiday</button>
         </div>
       </div>
       <div class="table-wrap" style="max-height:240px;">
@@ -751,9 +1190,9 @@
           <div class="card-sub">All edits auto-save continuously to your browser &amp; IndexedDB with zero data loss</div>
         </div>
         <div class="toolbar">
-          <button class="btn btn-green" onclick="savePolicySettings()">Save All Rules</button>
+          <button class="btn btn-green super-only" onclick="savePolicySettings()">Save All Rules</button>
           <button class="btn btn-primary" onclick="downloadBackupJSON()">⬇ Download Backup (.json)</button>
-          <button class="btn btn-light" onclick="document.getElementById('restoreJsonInput').click()">⬆ Restore Backup (.json)</button>
+          <button class="btn btn-light super-only" onclick="document.getElementById('restoreJsonInput').click()">⬆ Restore Backup (.json)</button>
           <input type="file" id="restoreJsonInput" accept=".json" style="display:none;" onchange="restoreBackupJSON(event)">
         </div>
       </div>
@@ -766,6 +1205,8 @@
         <div class="form-group"><label>Workman Full Att. Bonus (₹)</label><input type="number" id="cfgFullAttBonus" min="0"></div>
         <div class="form-group"><label>Staff Earned Leave / Month</label><input type="number" id="cfgMonthlyEl" step="0.5" min="0" max="10"></div>
         <div class="form-group"><label>Staff Short Leaves / Month</label><input type="number" id="cfgShortLeaves" min="0" max="10"></div>
+        <div class="form-group"><label>Short Leave Min (Mins — Below = Minute Cut)</label><input type="number" id="cfgShortLeaveMinMins" min="15" max="120" step="5" title="Default 60 mins (1 hr). Delays below this (e.g. 9:47, 9:55, 10:05) deduct salary minute-wise instead of Short Leave."></div>
+        <div class="form-group"><label>Short Leave Max (Mins — Above = Half Day)</label><input type="number" id="cfgShortLeaveMaxMins" min="60" max="240" step="5" title="Default 150 mins (2.5 hrs). Above this becomes Half Day (0.5 Day)."></div>
         <div class="form-group"><label>Single Punch (Missing Out) Credit</label>
           <select id="cfgSinglePunchMode">
             <option value="HALF_DAY">0.5 Day (Half Day until Out Punch added)</option>
@@ -797,6 +1238,14 @@
         </div>
       </div>
 
+      <div class="check-card" style="margin-top:8px;">
+        <input type="checkbox" id="cfgAutoShortLeave" checked>
+        <div>
+          <strong>Automatic Short Leave (1.0 – 2.5 Hrs, Max 2 Days/Month) • Minor Late = Minute Cut • &gt;2.5 Hrs = Half Day</strong>
+          <div style="font-size:12px;color:var(--muted);">Under 1 hr after grace (e.g. 9:47, 9:55, 10:05) deducts salary minute-wise (NOT Short Leave). 1.0 – 2.5 hrs (e.g. 11:25 / 11:30 punch or early exit) auto-applies Short Leave for max 2 days/month (₹0 cut; 3rd+ day deducts money). Over 2.5 hrs (e.g. 12:50 PM) marks <b>Half Day (0.5 Day)</b>.</div>
+        </div>
+      </div>
+
       <div class="toolbar" style="margin-top:12px;">
         <button class="btn btn-light" onclick="document.getElementById('logoFileInput').click()">Upload Original Cyto-X Logo PNG</button>
         <button class="btn btn-light" onclick="resetDefaultLogo()">Reset Default Logo</button>
@@ -810,7 +1259,7 @@
           <div class="card-title">4. Editable Shift Master</div>
           <div class="card-sub">Manage Shift A (08:00–17:00), General Shift (09:00–18:00), Night Shift (21:00–06:00) &amp; Staff Shift (09:30–18:00)</div>
         </div>
-        <button class="btn btn-blue" onclick="openShiftModal()">+ Add Shift</button>
+        <button class="btn btn-blue super-only" onclick="openShiftModal()">+ Add Shift</button>
       </div>
       <div class="table-wrap">
         <table>
@@ -829,6 +1278,242 @@
         </table>
       </div>
     </div>
+  </section>
+
+
+  <!-- TAB 5: SECURITY, ACTIVITY LOG & CLOUD SYNC -->
+  <section id="securityTab" class="tab-panel">
+
+    <!-- 1. ACTIVITY LOG / AUDIT TRAIL -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">1. Activity Log &amp; Audit History (<span id="auditCountLabel">0</span> Events)</div>
+          <div class="card-sub">Tamper-evident log tracking every punch edit, Gate Pass, salary change, employee edit, import, and login with exact user &amp; timestamp</div>
+        </div>
+        <div class="toolbar">
+          <input type="text" id="auditSearchInput" placeholder="Search employee, user or detail..." oninput="renderSecurityTab()">
+          <select id="auditModuleFilter" onchange="renderSecurityTab()">
+            <option value="ALL">All Modules</option>
+            <option value="PUNCH">Punch Edits</option>
+            <option value="GATE_PASS">Gate Passes</option>
+            <option value="LEAVE_OD">Leaves / EL / OD</option>
+            <option value="PAYROLL">Salary &amp; Payroll</option>
+            <option value="EMPLOYEE">Employee Master</option>
+            <option value="IMPORT">Excel / Live Sync</option>
+            <option value="HOLIDAY">Paid Holidays</option>
+            <option value="SHIFT">Shifts</option>
+            <option value="RULES">Company Rules</option>
+            <option value="SECURITY">Logins &amp; Users</option>
+            <option value="CLOUD">Cloud Sync</option>
+          </select>
+          <input type="date" id="auditDateFilter" onchange="renderSecurityTab()" title="Filter by Date">
+          <button class="btn btn-light" onclick="document.getElementById('auditDateFilter').value='';document.getElementById('auditSearchInput').value='';document.getElementById('auditModuleFilter').value='ALL';renderSecurityTab();">Reset</button>
+          <button class="btn btn-green" onclick="exportActivityLogCSV()">Export Log CSV</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="max-height:420px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date &amp; Time (IST)</th>
+              <th>User &amp; Role</th>
+              <th>Module</th>
+              <th>Action</th>
+              <th>Target</th>
+              <th>Change Details (Before → After)</th>
+            </tr>
+          </thead>
+          <tbody id="auditLogBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 2. USER AUTHORITY & PASSWORD MANAGEMENT (SUPER ADMIN ONLY) -->
+    <div class="card super-only">
+      <div class="card-header">
+        <div>
+          <div class="card-title">2. User Accounts, Passwords &amp; Authority Control (Super Admin Only)</div>
+          <div class="card-sub">Manage 1 Super Admin, authorized Admin (Punch Editor), and Read-Only Viewer accounts</div>
+        </div>
+        <button class="btn btn-primary" onclick="openUserAuthModal()">+ Add User Account</button>
+      </div>
+
+      <div class="table-wrap" style="max-height:300px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Full Name</th>
+              <th>Username</th>
+              <th>Authority Role</th>
+              <th>Permissions Summary</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="userAuthTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 2B. VIEWER / PAYROLL PERSON FEATURE PERMISSIONS (SUPER ADMIN ONLY) -->
+    <div class="card super-only">
+      <div class="card-header">
+        <div>
+          <div class="card-title">2B. Viewer / Payroll Person Feature Permissions (Enable / Disable)</div>
+          <div class="card-sub">Control which specific payroll/attendance fields a <b>Read-Only Viewer (Payroll Person)</b> is allowed to insert or edit</div>
+        </div>
+        <button class="btn btn-green" onclick="saveViewerPermissions()">✔ Save Viewer Permissions</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="check-card" style="margin-top:0;">
+          <input type="checkbox" id="vpEditArrear" checked>
+          <div>
+            <strong>Allow Viewer to Insert / Edit Arrear (+)</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Payroll person can enter monthly arrear amounts in Tab 2.</div>
+          </div>
+        </div>
+        <div class="check-card" style="margin-top:0;">
+          <input type="checkbox" id="vpEditConveyance" checked>
+          <div>
+            <strong>Allow Viewer to Insert / Edit Conveyance (+)</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Payroll person can enter/adjust monthly conveyance in Tab 2.</div>
+          </div>
+        </div>
+        <div class="check-card" style="margin-top:0;">
+          <input type="checkbox" id="vpEditBonus">
+          <div>
+            <strong>Allow Viewer to Insert / Edit Extra Bonus (+)</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Allow entering extra bonus/incentives in Tab 2.</div>
+          </div>
+        </div>
+        <div class="check-card" style="margin-top:0;">
+          <input type="checkbox" id="vpEditAdvance">
+          <div>
+            <strong>Allow Viewer to Insert / Edit Salary Advance (-)</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Allow entering salary advance deductions in Tab 2.</div>
+          </div>
+        </div>
+        <div class="check-card" style="margin-top:0;">
+          <input type="checkbox" id="vpManageLeaveOd">
+          <div>
+            <strong>Allow Viewer to Apply / Revoke Short Leave &amp; OD</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Allow managing Short Leave &amp; OD waivers in Tab 1 &amp; Tab 3.</div>
+          </div>
+        </div>
+        <div class="check-card" style="margin-top:0;">
+          <input type="checkbox" id="vpEditPunch">
+          <div>
+            <strong>Allow Viewer to Edit Punches &amp; Gate Passes</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Keep OFF if only Admin/Super Admin should edit biometric punches.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2C. PASSWORD SELF-CHANGE & EMPLOYEE PORTAL CONTROL POLICY (SUPER ADMIN ONLY) -->
+    <div class="card super-only">
+      <div class="card-header">
+        <div>
+          <div class="card-title">2C. Password Control &amp; Staff Self-Service Policy (Super Admin Control)</div>
+          <div class="card-sub">Decide who can change their own username/password and what Staff can apply for via the Self-Service Portal</div>
+        </div>
+        <button class="btn btn-green" onclick="saveSelfServicePolicy()">✔ Save Portal &amp; Password Policy</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="check-card" style="margin-top:0;">
+          <input type="checkbox" id="ssAllowPwdChange" checked>
+          <div>
+            <strong>Allow Users &amp; Staff to Change Own Password</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Via <b>🔑 My Account</b> button (requires current password). Super Admin can always reset any password.</div>
+          </div>
+        </div>
+        <div class="check-card" style="margin-top:0;">
+          <input type="checkbox" id="ssAllowUserChange" checked>
+          <div>
+            <strong>Allow Users &amp; Staff to Change Own Username</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Uncheck if you want usernames fixed by Super Admin while still allowing password changes.</div>
+          </div>
+        </div>
+        <div class="check-card" style="margin-top:0;">
+          <input type="checkbox" id="ssEssEnabled" checked>
+          <div>
+            <strong>Enable Staff / Employee Self-Service Login</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Staff see ONLY their own month attendance and request form—zero access to salaries or other staff.</div>
+          </div>
+        </div>
+        <div class="check-card" style="margin-top:0;">
+          <input type="checkbox" id="ssAllowFirstTime" checked>
+          <div>
+            <strong>Allow First-Time Staff Password Setup</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Staff with no password yet can set their own password on first login using Name/Mobile. Uncheck to require Admin-assigned passwords only.</div>
+          </div>
+        </div>
+        <div class="check-card" style="margin-top:0;">
+          <input type="checkbox" id="ssAllowWorkmen">
+          <div>
+            <strong>Allow Workmen Self-Service Login Too</strong>
+            <div style="font-size:11.5px;color:var(--muted);">When OFF, only Staff (and individually enabled Workmen in Tab 3) can log in.</div>
+          </div>
+        </div>
+        <div class="check-card" style="margin-top:0;">
+          <input type="checkbox" id="ssAllowConvReq" checked>
+          <div>
+            <strong>Allow Conveyance &amp; Punch-Fix Requests</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Staff can submit Conveyance claims (₹) and Missed Punch correction requests for HR approval.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="helper-box" style="margin-top:12px;">
+        <strong>Who Controls What (Security Governance):</strong><br>
+        • <b>Super Admin (Biswa Nandi):</b> Master owner — controls all user accounts, resets forgotten passwords, toggles self-change rules, sets Viewer/Payroll permissions, and approves/rejects all requests.<br>
+        • <b>Admin (Punch Editor):</b> Can approve/reject Staff requests (OD, Leave, C-Off, Short Leave, Punch Fix) and manage attendance, but cannot alter Super Admin policies or salaries.<br>
+        • <b>Payroll / Viewer:</b> Can view/export all payroll data and edit only Super Admin-enabled fields (e.g., Arrear, Conveyance).<br>
+        • <b>Staff / Employee:</b> Strictly isolated to their own attendance calendar &amp; request submissions—cannot edit punches or see anyone else's data.
+      </div>
+    </div>
+
+    <!-- 3. GLOBAL CLOUD SYNC (CLOUDFLARE PAGES / GITHUB PAGES) -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">3. Global Cloud Sync (Access Live From Anywhere in the World)</div>
+          <div class="card-sub">Connect a free Firebase Realtime Database URL so every office/remote user on Cloudflare Pages shares the exact same live data</div>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-blue" onclick="pullFromCloud(false)">⬇ Pull Latest from Cloud</button>
+          <button class="btn btn-green edit-only" onclick="pushToCloud(false)">⬆ Push Local → Cloud</button>
+          <button class="btn btn-primary" onclick="copyShareableTeamLink()">🔗 Copy Shareable Team Link</button>
+        </div>
+      </div>
+
+      <div class="form-grid super-only" style="margin-bottom:12px;">
+        <div class="form-group" style="grid-column: span 2;">
+          <label>Firebase Realtime Database JSON URL</label>
+          <input type="text" id="cfgCloudDbUrl" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app/cytox_hrms.json">
+        </div>
+        <div class="form-group">
+          <label>Database Secret / Auth Token (Optional)</label>
+          <input type="password" id="cfgCloudAuthSecret" placeholder="Leave blank if using rules">
+        </div>
+      </div>
+
+      <div class="toolbar super-only" style="margin-bottom:10px;">
+        <label style="display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;">
+          <input type="checkbox" id="cfgCloudEnabled"> Enable Automatic Cloud Sync (Auto-Pull every 30s &amp; Auto-Push on Save)
+        </label>
+        <button class="btn btn-primary" onclick="saveCloudSyncSettings()">✔ Save &amp; Test Cloud Sync</button>
+      </div>
+
+      <div id="cloudSyncStatusDetail" class="helper-box" style="margin-top:6px;">
+        <strong>Current Mode:</strong> Local Browser Storage + IndexedDB (100% offline safe). Configure your Firebase URL above to sync live across all users worldwide.
+      </div>
+    </div>
+
   </section>
 
 </main>
@@ -1028,7 +1713,7 @@
     </div>
 
     <div id="staffPolicyNotice" class="helper-box" style="display:none;">
-      <strong>Staff Policy Active:</strong> Overtime (OT) and Worker Full Attendance Bonus are disabled for Staff. Staff receive <b>15-min grace period</b>, <b>2 Short Leaves/month (2 hrs each)</b>, <b>+2 Earned Leaves/month</b>, <b>Comp-Off for Sunday/Holiday work</b>, and <b>OD</b> facility.
+      <strong>Staff Policy Active:</strong> Overtime (OT) and Worker Full Attendance Bonus are disabled for Staff. Staff receive <b>15-min grace period</b>, <b>2 Short Leaves/month (up to 2.5 hrs each; &gt;2.5 hrs = Half Day)</b>, <b>+2 Earned Leaves/month</b>, <b>Comp-Off for Sunday/Holiday work</b>, and <b>OD</b> facility.
     </div>
 
     <div class="check-card" id="workerOdBox">
@@ -1036,9 +1721,56 @@
       <div><strong>Allow OD (On-Duty) Facility for this Workman</strong></div>
     </div>
 
+    <div class="mapping-box" style="margin-top:10px;margin-bottom:4px;padding:11px 12px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <input type="checkbox" id="empAllowConvInput" style="width:16px;height:16px;" onchange="toggleEmpConvFields()">
+        <strong>Allow Monthly Conveyance Allowance (Staff &amp; Selected Workmen)</strong>
+      </div>
+      <div id="empConvFieldsGrid" class="form-grid" style="display:none;">
+        <div class="form-group">
+          <label>Monthly Conveyance Amount (₹)</label>
+          <input type="number" id="empConvRateInput" min="0" placeholder="e.g. 1500">
+        </div>
+        <div class="form-group">
+          <label>Conveyance Calculation Rule</label>
+          <select id="empConvModeInput">
+            <option value="PRO_RATA">Pro-Rata by Payable Days (Rate ÷ Month Days × Payable Days)</option>
+            <option value="FIXED">Fixed Full Monthly Amount (When Present)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
     <div class="form-grid" style="margin-top:8px;">
       <div class="check-card"><input type="checkbox" id="empPfInput"><div><strong>Deduct PF (12%)</strong></div></div>
       <div class="check-card"><input type="checkbox" id="empEsicInput"><div><strong>Deduct ESIC (0.75%)</strong></div></div>
+    </div>
+
+    <div class="mapping-box" style="margin-top:10px;margin-bottom:4px;padding:11px 12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="empPortalEnabledInput" style="width:16px;height:16px;">
+          <strong>Enable Self-Service Portal Login (View Own Attendance &amp; Apply Requests)</strong>
+        </label>
+        <button type="button" class="btn btn-light btn-xs" onclick="clearEmpModalPortalPassword()">Reset / Clear Password</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Mobile Number (Login ID)</label>
+          <input type="tel" id="empMobileInput" placeholder="e.g. 9810123456">
+        </div>
+        <div class="form-group">
+          <label>Custom Login Username (Optional)</label>
+          <input type="text" id="empPortalUserInput" placeholder="e.g. rahul.maurya">
+        </div>
+        <div class="form-group">
+          <label>Portal Password (Leave blank to keep/let staff set)</label>
+          <div class="pwd-wrap">
+            <input type="password" id="empPortalPwdInput" placeholder="Set or reset password">
+            <button type="button" class="pwd-toggle" onclick="togglePwdVisibility('empPortalPwdInput', this)">Show</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="check-card">
@@ -1068,7 +1800,7 @@
         <select id="lvTypeSelect">
           <option value="EL">Earned Leave (EL — Paid, Deducts 1.0 EL)</option>
           <option value="COMP_OFF">Compensatory Off (Comp-Off — Paid, Uses 1.0 Earned Comp-Off)</option>
-          <option value="SHORT_LEAVE">Staff Short Leave (2 Hours Relaxation)</option>
+          <option value="SHORT_LEAVE">Staff Short Leave (Up to 2.5 Hours Relaxation)</option>
           <option value="OD_FULL">On-Duty (OD) — Full Day Present</option>
           <option value="OD_HALF">On-Duty (OD) — Half Day Market Visit</option>
           <option value="LWP">Leave Without Pay (LWP / Unpaid Absent)</option>
@@ -1133,6 +1865,142 @@
   </div>
 </div>
 
+
+<!-- USER AUTHORITY MODAL -->
+<div class="modal-backdrop" id="userAuthModal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <h3 id="userAuthModalTitle">Add / Edit User Account</h3>
+      <button class="modal-close" onclick="closeModal('userAuthModal')">&times;</button>
+    </div>
+    <input type="hidden" id="uaEditId">
+    <div class="form-grid">
+      <div class="form-group"><label>Full Name *</label><input type="text" id="uaNameInput" placeholder="e.g. Biswa Nandi"></div>
+      <div class="form-group"><label>Username *</label><input type="text" id="uaUsernameInput" placeholder="e.g. biswa"></div>
+      <div class="form-group">
+        <label>Password (min 4 chars) *</label>
+        <div class="pwd-wrap">
+          <input type="password" id="uaPwdInput" placeholder="Enter password">
+          <button type="button" class="pwd-toggle" onclick="togglePwdVisibility('uaPwdInput', this)">Show</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Authority Role *</label>
+        <select id="uaRoleInput">
+          <option value="SUPER_ADMIN">Super Admin (Full Control — Punches, Salary, Employees, Rules, Users)</option>
+          <option value="ADMIN">Admin / Punch Editor (Edit Punches, Gate Pass, Leaves/OD &amp; Import)</option>
+          <option value="VIEWER">Read-Only Viewer (View Attendance, Salary Breakups, Print &amp; Export Only)</option>
+        </select>
+      </div>
+    </div>
+    <div class="check-card" style="margin-top:10px;">
+      <input type="checkbox" id="uaActiveInput" checked>
+      <div><strong>Active Account</strong> (Uncheck to revoke access immediately)</div>
+    </div>
+    <div class="toolbar" style="justify-content:flex-end;margin-top:16px;">
+      <button class="btn btn-light" onclick="closeModal('userAuthModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUserAuthority()">✔ Save User Account</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MY ACCOUNT: CHANGE OWN USERNAME / MOBILE / PASSWORD -->
+<div class="modal-backdrop" id="myProfileModal">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-head">
+      <h3>🔑 My Account — Change Username &amp; Password</h3>
+      <button class="modal-close" onclick="closeModal('myProfileModal')">&times;</button>
+    </div>
+    <div id="myProfileInfoBox" class="helper-box" style="margin-top:0;margin-bottom:12px;"></div>
+    <div class="form-grid" style="grid-template-columns:1fr;">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="myProfUsernameInput" placeholder="Enter desired username">
+      </div>
+      <div class="form-group" id="myProfMobileGroup" style="display:none;">
+        <label>Mobile Number (Can also be used to sign in)</label>
+        <input type="tel" id="myProfMobileInput" placeholder="e.g. 9810123456">
+      </div>
+      <div class="form-group">
+        <label>Current Password *</label>
+        <div class="pwd-wrap">
+          <input type="password" id="myProfCurPwd" placeholder="Enter your current password">
+          <button type="button" class="pwd-toggle" onclick="togglePwdVisibility('myProfCurPwd', this)">Show</button>
+        </div>
+      </div>
+      <div class="form-group" id="myProfNewPwdGroup">
+        <label>New Password (Leave blank if only changing username)</label>
+        <div class="pwd-wrap">
+          <input type="password" id="myProfNewPwd" placeholder="Enter new password (min 4 chars)">
+          <button type="button" class="pwd-toggle" onclick="togglePwdVisibility('myProfNewPwd', this)">Show</button>
+        </div>
+      </div>
+      <div class="form-group" id="myProfConfPwdGroup">
+        <label>Confirm New Password</label>
+        <input type="password" id="myProfConfPwd" placeholder="Re-enter new password">
+      </div>
+    </div>
+    <div class="toolbar" style="justify-content:flex-end;margin-top:16px;">
+      <button class="btn btn-light" onclick="closeModal('myProfileModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveMyProfileChanges()">✔ Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- EMPLOYEE SELF-SERVICE REQUEST MODAL -->
+<div class="modal-backdrop" id="essRequestModal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head">
+      <h3>📝 Submit Attendance / Leave / Conveyance Request</h3>
+      <button class="modal-close" onclick="closeModal('essRequestModal')">&times;</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group" style="grid-column:1/-1;">
+        <label>Request Type *</label>
+        <select id="essReqType" onchange="onEssReqTypeChange()">
+          <option value="EL">Earned Leave (EL — Paid Leave)</option>
+          <option value="OD_FULL">On-Duty (OD) — Full Day Official Visit</option>
+          <option value="OD_HALF">On-Duty (OD) — Half Day Official Visit</option>
+          <option value="COMP_OFF">Compensatory Off (Comp-Off)</option>
+          <option value="SHORT_LEAVE">Short Leave (Up to 2.5 Hours Relaxation)</option>
+          <option value="CONVEYANCE">Conveyance Claim / Local Travel Allowance (₹)</option>
+          <option value="PUNCH_FIX">Missed Punch / Timing Correction</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label id="essReqFromLabel">From Date *</label>
+        <input type="date" id="essReqFromDate">
+      </div>
+      <div class="form-group" id="essReqToGroup">
+        <label>To Date (Same date for 1 day)</label>
+        <input type="date" id="essReqToDate">
+      </div>
+      <div class="form-group" id="essReqAmountGroup" style="display:none;grid-column:1/-1;">
+        <label>Conveyance Claim Amount (₹) *</label>
+        <input type="number" id="essReqAmount" min="1" placeholder="e.g. 450">
+      </div>
+      <div class="form-group" id="essReqInGroup" style="display:none;">
+        <label>Actual Punch In Time *</label>
+        <input type="time" id="essReqInTime" value="09:30">
+      </div>
+      <div class="form-group" id="essReqOutGroup" style="display:none;">
+        <label>Actual Punch Out Time *</label>
+        <input type="time" id="essReqOutTime" value="18:00">
+      </div>
+      <div class="form-group" style="grid-column:1/-1;">
+        <label>Reason / Visit Location / Remarks *</label>
+        <textarea id="essReqReason" rows="2" placeholder="e.g. Client visit at Manesar plant / Personal work / Local market procurement"></textarea>
+      </div>
+    </div>
+    <div id="essReqBalanceHint" class="helper-box"></div>
+    <div class="toolbar" style="justify-content:flex-end;margin-top:16px;">
+      <button class="btn btn-light" onclick="closeModal('essRequestModal')">Cancel</button>
+      <button class="btn btn-green" onclick="submitEssRequest()">✔ Submit Request for Approval</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const STORAGE_KEY = 'cytox_hrms_v3_data';
 const LEGACY_KEYS = ['cytox_hrms_v3_data', 'cytox_hrms_v2_data', 'cytox_hrms_v1_data', 'shiftpay_erp_v1', 'workpulse_erp_v1'];
@@ -1150,15 +2018,41 @@ const DEFAULT_STATE = {
     fullAttendanceBonus: 1000,
     monthlyElAccrual: 2,
     monthlyShortLeaves: 2,
-    shortLeaveMins: 120,
+    shortLeaveMins: 150,
+    shortLeaveMinMins: 60,
+    shortLeaveMaxMins: 150,
     emergencyPayMode: 'EXTRA_DAY',
     singlePunchMode: 'HALF_DAY',
     pfCapMode: 'ACTUAL',
     capMonthlyWithHol: true,
     smartShiftSwap: true,
+    autoShortLeave: true,
+    viewerPermissions: {
+      editArrear: true,
+      editConveyance: true,
+      editBonus: false,
+      editAdvance: false,
+      editPunch: false,
+      manageLeaveOd: false
+    },
+    selfService: {
+      enabled: true,
+      allowSelfPasswordChange: true,
+      allowSelfUsernameChange: true,
+      allowFirstTimeSetup: true,
+      allowWorkmen: false,
+      allowConveyanceReq: true,
+      allowPunchFixReq: true
+    },
     customLogoDataUrl: '',
     bridgeUrl: 'http://localhost:8080/api/punches',
-    autoSyncEnabled: false
+    autoSyncEnabled: false,
+    cloudSync: {
+      enabled: false,
+      dbUrl: '',
+      authSecret: '',
+      lastSyncAt: ''
+    }
   },
   shifts: [
     { id: 'SH_8TO5', name: 'Shift A (08:00–17:00)', start: '08:00', end: '17:00', overnight: false, group: 'Worker' },
@@ -1180,9 +2074,18 @@ const DEFAULT_STATE = {
     { date: '2026-12-25', name: 'Christmas Day', credit: 1, group: 'ALL' }
   ],
   gatePasses: {},
+  shortLeaveOverrides: {},
   leaves: [],
+  employeeRequests: [],
   elAdjustments: [],
-  payrollAdjustments: {}
+  payrollAdjustments: {},
+  users: [
+    { id: 'USR_SUPER1', username: 'superadmin', name: 'Biswa Nandi (Super Admin)', password: 'Cytox@123', role: 'SUPER_ADMIN', active: true },
+    { id: 'USR_ADMIN1', username: 'admin', name: 'Admin (Punch Editor)', password: 'Admin@123', role: 'ADMIN', active: true },
+    { id: 'USR_VIEW1', username: 'viewer', name: 'Accounts / Verification (Read-Only)', password: 'View@123', role: 'VIEWER', active: true }
+  ],
+  activityLog: [],
+  lastUpdatedAt: 0
 };
 
 // ============================================================================
@@ -1214,9 +2117,26 @@ function normalizeLoadedState(parsed) {
   const merged = {
     ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
     ...parsed,
-    settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+    settings: {
+      ...DEFAULT_STATE.settings,
+      ...(parsed.settings || {}),
+      viewerPermissions: { ...DEFAULT_STATE.settings.viewerPermissions, ...((parsed.settings && parsed.settings.viewerPermissions) || {}) },
+      selfService: { ...DEFAULT_STATE.settings.selfService, ...((parsed.settings && parsed.settings.selfService) || {}) },
+      cloudSync: { ...DEFAULT_STATE.settings.cloudSync, ...((parsed.settings && parsed.settings.cloudSync) || {}) }
+    },
     dayShifts: parsed.dayShifts || {},
     shiftHistory: parsed.shiftHistory || [],
+    shortLeaveOverrides: parsed.shortLeaveOverrides || {},
+    employeeRequests: Array.isArray(parsed.employeeRequests) ? parsed.employeeRequests : [],
+    users: (Array.isArray(parsed.users) && parsed.users.length > 0)
+      ? parsed.users.map(u => ({
+          ...u,
+          password: u.password || u.pin || 'Cytox@123',
+          role: u.role === 'EDITOR' ? 'ADMIN' : (u.role === 'ADMIN' && u.username === 'biswa' ? 'SUPER_ADMIN' : (u.role || 'VIEWER'))
+        }))
+      : JSON.parse(JSON.stringify(DEFAULT_STATE.users)),
+    activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : [],
+    lastUpdatedAt: Number(parsed.lastUpdatedAt || 0),
     holidays: (parsed.holidays || JSON.parse(JSON.stringify(DEFAULT_STATE.holidays))).map(h => ({
       date: h.date,
       name: h.name,
@@ -1224,6 +2144,13 @@ function normalizeLoadedState(parsed) {
       group: h.group || 'ALL'
     }))
   };
+  if (!merged.settings.shortLeaveMinMins) {
+    merged.settings.shortLeaveMinMins = 60;
+  }
+  if (!merged.settings.shortLeaveMaxMins) {
+    merged.settings.shortLeaveMaxMins = 150;
+    merged.settings.shortLeaveMins = 150;
+  }
   if (!merged.shifts.some(s => s.id === 'SH_8TO5')) {
     merged.shifts.unshift({ id: 'SH_8TO5', name: 'Shift A (08:00–17:00)', start: '08:00', end: '17:00', overnight: false, group: 'Worker' });
   }
@@ -1274,7 +2201,9 @@ let parsedExcelEntries = [];
 let parsedExcelEmployees = [];
 let detectedImportMonth = '';
 
-async function saveState() {
+let cloudPushTimer = null;
+async function saveState(skipCloudPush = false) {
+  state.lastUpdatedAt = Date.now();
   const serialized = JSON.stringify(state);
   try {
     localStorage.setItem(STORAGE_KEY, serialized);
@@ -1288,6 +2217,11 @@ async function saveState() {
   const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const el = document.getElementById('autoSaveText');
   if (el) el.textContent = `Auto-Saved (${nowStr})`;
+
+  if (!skipCloudPush && state.settings.cloudSync && state.settings.cloudSync.enabled && state.settings.cloudSync.dbUrl && canSyncCloudData()) {
+    if (cloudPushTimer) clearTimeout(cloudPushTimer);
+    cloudPushTimer = setTimeout(() => pushToCloud(true), 1200);
+  }
 }
 
 function switchTab(tabId) {
@@ -1399,7 +2333,8 @@ function getMonthDates(ym) {
 // ============================================================================
 function computeEmployeeMonthAttendance(emp, ym) {
   const graceMins = emp.category === 'Staff' ? Number(state.settings.staffGraceMins) : Number(state.settings.workerGraceMins);
-  const slRelaxMins = Number(state.settings.shortLeaveMins || 120);
+  const slMinMins = Number(state.settings.shortLeaveMinMins || 60);
+  const slRelaxMins = Number(state.settings.shortLeaveMaxMins || 150);
   const singlePunchMode = state.settings.singlePunchMode || 'HALF_DAY';
   const smartSwap = state.settings.smartShiftSwap !== false;
 
@@ -1408,6 +2343,10 @@ function computeEmployeeMonthAttendance(emp, ym) {
   const dailyRate = emp.wageType === 'Daily' ? Number(emp.rate) : (Number(emp.rate) / Number(state.settings.monthDays || 26));
   const hourlyRate = dailyRate / (baseShiftMins / 60);
   const perMinRate = dailyRate / baseShiftMins;
+
+  const nowObj = new Date();
+  const todayLocalStr = `${nowObj.getFullYear()}-${String(nowObj.getMonth() + 1).padStart(2, '0')}-${String(nowObj.getDate()).padStart(2, '0')}`;
+  const nowEpochMs = nowObj.getTime();
 
   const monthStart = `${ym}-01`;
   const [yy, mm] = ym.split('-').map(Number);
@@ -1436,15 +2375,17 @@ function computeEmployeeMonthAttendance(emp, ym) {
   const leaveMap = {};
   empLeaves.forEach(l => { leaveMap[l.date] = l; });
 
+  // Cutoff date uses ONLY actual punch dates and past/today leave dates (never future holidays like Dec 25!)
   const allMonthPunchDates = state.rawPunches.filter(p => p.ts.startsWith(ym)).map(p => p.ts.slice(0, 10));
-  const allMonthLeaveDates = state.leaves.filter(l => l.date.startsWith(ym)).map(l => l.date);
-  const allMonthHolDates = (state.holidays || []).filter(h => h.date.startsWith(ym)).map(h => h.date);
-  const activeDatesSet = new Set([...allMonthPunchDates, ...allMonthLeaveDates, ...allMonthHolDates]);
+  const allMonthLeaveDates = state.leaves.filter(l => l.date.startsWith(ym) && l.date <= todayLocalStr).map(l => l.date);
+  const activeDatesSet = new Set([...allMonthPunchDates, ...allMonthLeaveDates]);
 
   const monthDates = getMonthDates(ym);
-  let cutoffDate = activeDatesSet.size > 0 ? Array.from(activeDatesSet).sort().pop() : `${ym}-05`;
+  let cutoffDate = activeDatesSet.size > 0 ? Array.from(activeDatesSet).sort().pop() : `${ym}-01`;
+  if (ym === todayLocalStr.slice(0, 7) && cutoffDate > todayLocalStr) {
+    cutoffDate = todayLocalStr;
+  }
 
-  let shortLeavesUsed = 0;
   const dailyRows = [];
 
   for (const dt of monthDates) {
@@ -1464,13 +2405,14 @@ function computeEmployeeMonthAttendance(emp, ym) {
       dailyRows.push({
         date: dt, emp, shiftName: 'Company Paid Holiday',
         inStr: 'PAID HOLIDAY', outStr: dayMeta.label, scans: [],
-        workedMins: 0, lateMins: 0, earlyMins: 0, shortMins: 0,
+        workedMins: 0, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0,
         otHours: 0, compOffEarned: 0, extraDays: 0,
         workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: true,
+        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: true, isInProgress: false,
         statusLabel: holCredit === 1 ? `Paid Holiday (${dayMeta.label})` : `Half-Day Holiday (${dayMeta.label})`,
         badgeClass: 'b-present',
-        deduction: 0, gatePass: false, shortLeaveApplied: false
+        deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+        manualLeaveType: ''
       });
       continue;
     }
@@ -1490,13 +2432,14 @@ function computeEmployeeMonthAttendance(emp, ym) {
       dailyRows.push({
         date: dt, emp, shiftName: activeShift.name,
         inStr: lv.type, outStr: lv.note || 'Approved', scans: [],
-        workedMins: isPaid ? activeShiftMins : 0, lateMins: 0, earlyMins: 0, shortMins: 0,
+        workedMins: isPaid ? activeShiftMins : 0, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0,
         otHours: 0, compOffEarned: 0, extraDays: 0,
         workedUnits: isPaid ? 1 : 0, holidayUnits: 0, presentUnits: isPaid ? 1 : 0, absentUnits: isPaid ? 0 : 1,
-        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false,
+        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isInProgress: false,
         statusLabel: labelMap[lv.type],
         badgeClass: isPaid ? 'b-info' : 'b-absent',
-        deduction: 0, gatePass: false, shortLeaveApplied: false
+        deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+        manualLeaveType: lv.type
       });
       continue;
     }
@@ -1506,12 +2449,13 @@ function computeEmployeeMonthAttendance(emp, ym) {
       dailyRows.push({
         date: dt, emp, shiftName: 'Field / Market Duty',
         inStr: 'FIELD DUTY', outStr: 'No Punch Req.', scans: [],
-        workedMins: activeShiftMins, lateMins: 0, earlyMins: 0, shortMins: 0,
+        workedMins: activeShiftMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0,
         otHours: 0, compOffEarned: 0, extraDays: 0,
         workedUnits: 1, holidayUnits: 0, presentUnits: 1, absentUnits: 0,
-        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false,
+        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isInProgress: false,
         statusLabel: 'FD (Field Duty)', badgeClass: 'b-field',
-        deduction: 0, gatePass: false, shortLeaveApplied: false
+        deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+        manualLeaveType: ''
       });
       continue;
     }
@@ -1520,7 +2464,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
     const dayShiftIdx = dayIndices.filter(i => parseHM(punches[i].time) < 1215); // < 20:15
     const lateEveningIdx = dayIndices.filter(i => parseHM(punches[i].time) >= 1110); // >= 18:30
     const nextDt = addDays(dt, 1);
-    const nextEarlyMorningIdx = (byDate[nextDt] || []).filter(i => !punches[i].consumed && parseHM(punches[i].time) <= 515); // <= 08:35 (covers 06:00 to 08:00 night outs)
+    const nextEarlyMorningIdx = (byDate[nextDt] || []).filter(i => !punches[i].consumed && parseHM(punches[i].time) <= 515);
 
     const hasDaytimeStart = dayShiftIdx.some(i => parseHM(punches[i].time) < 900); // < 15:00
     if (!hasDaytimeStart && lateEveningIdx.length > 0 && nextEarlyMorningIdx.length > 0) {
@@ -1541,12 +2485,13 @@ function computeEmployeeMonthAttendance(emp, ym) {
             date: dt, emp, shiftName: `${dayMeta.label} Night`,
             inStr: pIn.time, outStr: `${pOut.time} (+1d)`,
             scans: allScanIndices.map(i => `${punches[i].date.slice(5)} ${punches[i].time}`),
-            workedMins, lateMins: 0, earlyMins: 0, shortMins: 0, otHours: sunOtHrs,
+            workedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: sunOtHrs,
             compOffEarned: 0, extraDays: 0,
             workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-            isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday,
+            isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
             statusLabel: `${dayMeta.label} OT (${sunOtHrs}h)`, badgeClass: 'b-warn',
-            deduction: 0, gatePass: false, shortLeaveApplied: false
+            deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+            manualLeaveType: ''
           });
         } else {
           const coEarned = workedMins >= 270 ? 1.0 : 0.5;
@@ -1554,12 +2499,13 @@ function computeEmployeeMonthAttendance(emp, ym) {
             date: dt, emp, shiftName: `${dayMeta.label} Night`,
             inStr: pIn.time, outStr: `${pOut.time} (+1d)`,
             scans: allScanIndices.map(i => `${punches[i].date.slice(5)} ${punches[i].time}`),
-            workedMins, lateMins: 0, earlyMins: 0, shortMins: 0, otHours: 0,
+            workedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
             compOffEarned: coEarned, extraDays: 0,
             workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-            isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday,
+            isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
             statusLabel: `Comp-Off Earned (+${coEarned})`, badgeClass: 'b-staff',
-            deduction: 0, gatePass: false, shortLeaveApplied: false
+            deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+            manualLeaveType: ''
           });
         }
         continue;
@@ -1576,16 +2522,8 @@ function computeEmployeeMonthAttendance(emp, ym) {
 
       const gpKey = `${emp.id}|${dt}`;
       const hasGatePass = !!state.gatePasses[gpKey];
-      let shortMins = hasGatePass ? 0 : (lateMins + earlyMins);
+      const rawShortMins = hasGatePass ? 0 : (lateMins + earlyMins);
 
-      let shortLeaveApplied = false;
-      if (emp.category === 'Staff' && shortMins > 0 && lv?.type === 'SHORT_LEAVE') {
-        shortMins = Math.max(0, shortMins - slRelaxMins);
-        shortLeaveApplied = true;
-        shortLeavesUsed++;
-      }
-
-      const deduction = Math.round(shortMins * dayPerMinRate);
       const otMins = emp.category === 'Worker' ? Math.max(0, Math.round((pOut.ms - schedEnd) / 60000)) : 0;
       const otHours = +(otMins / 60).toFixed(2);
 
@@ -1594,12 +2532,14 @@ function computeEmployeeMonthAttendance(emp, ym) {
         date: dt, emp, shiftName: `Night Shift (${nightStartHM}–${nightEndHM})${autoNightTag}`,
         inStr: pIn.time, outStr: `${pOut.time} (+1d)`,
         scans: allScanIndices.map(i => `${punches[i].date.slice(5)} ${punches[i].time}`),
-        workedMins, lateMins, earlyMins, shortMins, otHours,
+        workedMins, lateMins, earlyMins, rawShortMins, shortMins: rawShortMins, otHours,
         compOffEarned: 0, extraDays: 0,
         workedUnits: 1, holidayUnits: 0, presentUnits: 1, absentUnits: 0,
-        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false,
+        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isInProgress: false,
         statusLabel: 'Present (Night)', badgeClass: 'b-info',
-        deduction, gatePass: hasGatePass, shortLeaveApplied
+        deduction: Math.round(rawShortMins * dayPerMinRate), dayPerMinRate,
+        gatePass: hasGatePass, shortLeaveApplied: false, shortLeaveMode: '',
+        manualLeaveType: lv ? lv.type : ''
       });
       continue;
     }
@@ -1620,12 +2560,13 @@ function computeEmployeeMonthAttendance(emp, ym) {
           dailyRows.push({
             date: dt, emp, shiftName: dayMeta.label,
             inStr: pIn.time, outStr: 'MISSING OUT', scans: [pIn.time],
-            workedMins: 0, lateMins: 0, earlyMins: 0, shortMins: 0, otHours: 0,
+            workedMins: 0, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
             compOffEarned: 0, extraDays: 0,
             workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-            isSinglePunch: true, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday,
+            isSinglePunch: true, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
             statusLabel: `${dayMeta.label} (Add Out Punch)`, badgeClass: 'b-warn',
-            deduction: 0, gatePass: false, shortLeaveApplied: false
+            deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+            manualLeaveType: ''
           });
           continue;
         }
@@ -1635,12 +2576,13 @@ function computeEmployeeMonthAttendance(emp, ym) {
         dailyRows.push({
           date: dt, emp, shiftName: activeShift.name,
           inStr: pIn.time, outStr: 'MISSING OUT', scans: [pIn.time],
-          workedMins: workedEst, lateMins: 0, earlyMins: 0, shortMins: 0, otHours: 0,
+          workedMins: workedEst, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
           compOffEarned: 0, extraDays: 0,
           workedUnits: credit, holidayUnits: 0, presentUnits: credit, absentUnits: absCredit,
-          isSinglePunch: true, isOffDayWorked: false, isHolidayRow: false,
+          isSinglePunch: true, isOffDayWorked: false, isHolidayRow: false, isInProgress: false,
           statusLabel: `Single Punch (${credit} Day)`, badgeClass: 'b-warn',
-          deduction: 0, gatePass: false, shortLeaveApplied: false
+          deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+          manualLeaveType: ''
         });
         continue;
       }
@@ -1654,24 +2596,26 @@ function computeEmployeeMonthAttendance(emp, ym) {
           dailyRows.push({
             date: dt, emp, shiftName: dayMeta.label,
             inStr: pIn.time, outStr: pOut.time, scans: dayShiftIdx.map(i => punches[i].time),
-            workedMins, lateMins: 0, earlyMins: 0, shortMins: 0, otHours: offOtHrs,
+            workedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: offOtHrs,
             compOffEarned: 0, extraDays: 0,
             workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-            isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday,
+            isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
             statusLabel: `${dayMeta.label} OT (${offOtHrs}h)`, badgeClass: 'b-warn',
-            deduction: 0, gatePass: false, shortLeaveApplied: false
+            deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+            manualLeaveType: ''
           });
         } else {
           const coEarned = workedMins >= 270 ? 1.0 : 0.5;
           dailyRows.push({
             date: dt, emp, shiftName: dayMeta.label,
             inStr: pIn.time, outStr: pOut.time, scans: dayShiftIdx.map(i => punches[i].time),
-            workedMins, lateMins: 0, earlyMins: 0, shortMins: 0, otHours: 0,
+            workedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
             compOffEarned: coEarned, extraDays: 0,
             workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-            isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday,
+            isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
             statusLabel: `Comp-Off Earned (+${coEarned})`, badgeClass: 'b-staff',
-            deduction: 0, gatePass: false, shortLeaveApplied: false
+            deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+            manualLeaveType: ''
           });
         }
         continue;
@@ -1683,11 +2627,9 @@ function computeEmployeeMonthAttendance(emp, ym) {
       if (!hasExplicitShift && smartSwap && emp.category === 'Worker') {
         const inMins = parseHM(pIn.time);
         if (inMins <= 510) {
-          // Punched in at or before 08:30 -> Auto-Switch to Shift A (08:00–17:00)
           effShift = getShiftById('SH_8TO5');
           if (activeShift.id !== 'SH_8TO5') autoSwappedLabel = ' (Auto 08–17)';
         } else {
-          // Punched in after 08:30 -> Auto-Switch to General Shift (09:00–18:00)
           effShift = getShiftById('SH_GEN');
           if (activeShift.id !== 'SH_GEN') autoSwappedLabel = ' (Auto 09–18)';
         }
@@ -1698,30 +2640,31 @@ function computeEmployeeMonthAttendance(emp, ym) {
       const schedStart = new Date(`${dt}T${dayStartHM}:00`).getTime();
       const schedEnd = new Date(`${dt}T${dayEndHM}:00`).getTime();
 
+      // Check if today's shift is still actively in progress (current time < shift end and no evening out punch yet)
+      const isOngoingShift = (dt === todayLocalStr) && (nowEpochMs < schedEnd) && (pOut.ms < schedEnd);
+
       const rawLate = Math.max(0, Math.round((pIn.ms - schedStart) / 60000));
       const lateMins = rawLate > graceMins ? rawLate : 0;
-      const earlyMins = Math.max(0, Math.round((schedEnd - pOut.ms) / 60000));
+      const earlyMins = isOngoingShift ? 0 : Math.max(0, Math.round((schedEnd - pOut.ms) / 60000));
 
       const gpKey = `${emp.id}|${dt}`;
       const hasGatePass = !!state.gatePasses[gpKey];
-      let shortMins = hasGatePass ? 0 : (lateMins + earlyMins);
-
-      let shortLeaveApplied = false;
-      if (emp.category === 'Staff' && lv?.type === 'SHORT_LEAVE') {
-        shortMins = Math.max(0, shortMins - slRelaxMins);
-        shortLeaveApplied = true;
-        shortLeavesUsed++;
-      }
+      let rawShortMins = hasGatePass ? 0 : (lateMins + earlyMins);
 
       const effShiftMins = getShiftDurationMins(effShift);
+      if (lv?.type === 'OD_HALF' && rawShortMins > 0) {
+        rawShortMins = Math.max(0, rawShortMins - Math.round(effShiftMins / 2));
+      }
+
       const effPerMinRate = dailyRate / effShiftMins;
-      const deduction = Math.round(shortMins * effPerMinRate);
       let otMins = emp.category === 'Worker' ? Math.max(0, Math.round((pOut.ms - schedEnd) / 60000)) : 0;
 
       let extraDays = 0;
-      let outDisplay = pOut.time;
-      let statusLabel = lv?.type === 'OD_HALF' ? 'Present + Half OD' : 'Present';
-      let badgeClass = 'b-present';
+      let outDisplay = isOngoingShift ? `${pOut.time} (In Progress)` : pOut.time;
+      let statusLabel = isOngoingShift
+        ? 'On Duty (Shift In Progress)'
+        : (lv?.type === 'OD_HALF' ? 'Present + Half OD' : 'Present');
+      let badgeClass = isOngoingShift ? 'b-info' : 'b-present';
       const allScanStrings = dayShiftIdx.map(i => punches[i].time);
 
       const emergStartIdx = dayIndices.filter(i => !punches[i].consumed && parseHM(punches[i].time) >= 1230);
@@ -1753,11 +2696,14 @@ function computeEmployeeMonthAttendance(emp, ym) {
       dailyRows.push({
         date: dt, emp, shiftName: `${dayStartHM}–${dayEndHM}${autoSwappedLabel}`,
         inStr: pIn.time, outStr: outDisplay, scans: allScanStrings,
-        workedMins, lateMins, earlyMins, shortMins, otHours,
+        workedMins, lateMins, earlyMins, rawShortMins, shortMins: rawShortMins, otHours,
         compOffEarned: 0, extraDays,
         workedUnits: 1 + extraDays, holidayUnits: 0, presentUnits: 1 + extraDays, absentUnits: 0,
-        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false,
-        statusLabel, badgeClass, deduction, gatePass: hasGatePass, shortLeaveApplied
+        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isInProgress: isOngoingShift,
+        statusLabel, badgeClass,
+        deduction: Math.round(rawShortMins * effPerMinRate), dayPerMinRate: effPerMinRate,
+        gatePass: hasGatePass, shortLeaveApplied: false, shortLeaveMode: '',
+        manualLeaveType: lv ? lv.type : ''
       });
       continue;
     }
@@ -1766,16 +2712,104 @@ function computeEmployeeMonthAttendance(emp, ym) {
     dailyRows.push({
       date: dt, emp, shiftName: activeShift.name,
       inStr: '—', outStr: '—', scans: [],
-      workedMins: 0, lateMins: 0, earlyMins: 0, shortMins: 0,
+      workedMins: 0, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0,
       otHours: 0, compOffEarned: 0, extraDays: 0,
       workedUnits: 0, holidayUnits: 0, presentUnits: 0, absentUnits: 1,
-      isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false,
+      isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isInProgress: false,
       statusLabel: 'Absent', badgeClass: 'b-absent',
-      deduction: 0, gatePass: false, shortLeaveApplied: false
+      deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+      manualLeaveType: ''
     });
   }
 
-  return { dailyRows, shortLeavesUsed, maxShortLeaves: Number(state.settings.monthlyShortLeaves || 2), dailyRate, hourlyRate, perMinRate };
+  // ==========================================================================
+  // SMART MONTHLY SHORT LEAVE & HALF-DAY ALLOCATION PASS (Staff Only)
+  // Rules:
+  //   1. Minor Late/Early after grace (< slMinMins, default < 60m — e.g. 9:47, 9:52, 9:55, 10:05):
+  //      -> ALWAYS minute-wise salary deduction ONLY (NOT a Short Leave!)
+  //   2. Short Leave Window (slMinMins..slRelaxMins, default 60m..150m = 1.0–2.5 hrs — e.g. 11:25 / 11:30):
+  //      -> Auto Short Leave applies for max 2 days/month (₹0 cut); 3rd+ day deducts money minute-wise
+  //   3. Above slRelaxMins (> 150m = > 2.5 hrs — e.g. 12:50 PM):
+  //      -> Auto Half Day (0.5 Day, ₹0 extra cut to avoid double deduction; NOT a Short Leave)
+  // ==========================================================================
+  let shortLeavesUsed = 0;
+  const maxSl = Number(state.settings.monthlyShortLeaves || 2);
+  const autoSlEnabled = state.settings.autoShortLeave !== false;
+  const slMaxHrsLabel = +(slRelaxMins / 60).toFixed(1);
+
+  if (emp.category === 'Staff') {
+    const slOverrides = state.shortLeaveOverrides || {};
+
+    // Pass 1: Manual Short Leaves (explicitly applied by HR/Admin)
+    for (const r of dailyRows) {
+      const slKey = `${emp.id}|${r.date}`;
+      if (r.rawShortMins > 0 && slOverrides[slKey] !== 'OFF' && r.manualLeaveType === 'SHORT_LEAVE') {
+        r.shortMins = Math.max(0, r.rawShortMins - slRelaxMins);
+        r.deduction = Math.round(r.shortMins * r.dayPerMinRate);
+        r.shortLeaveApplied = true;
+        r.shortLeaveMode = 'MANUAL';
+        shortLeavesUsed++;
+      }
+    }
+
+    // Pass 2: Mark days with > 2.5 hrs (> slRelaxMins) short/late as Half Day (0.5 Day) — NOT Short Leave!
+    for (const r of dailyRows) {
+      if (
+        !r.shortLeaveApplied &&
+        !r.gatePass &&
+        !r.isHolidayRow &&
+        !r.isOffDayWorked &&
+        !r.isSinglePunch &&
+        r.manualLeaveType !== 'OD_HALF' &&
+        r.workedUnits >= 1 &&
+        r.rawShortMins > slRelaxMins
+      ) {
+        r.isHalfDay = true;
+        r.workedUnits = 0.5;
+        r.presentUnits = 0.5;
+        r.absentUnits = 0.5;
+        r.deduction = 0; // Already penalized 0.5 day in Earned Wage (no double deduction)
+        r.statusLabel = `Half Day (>${slMaxHrsLabel}h Short)`;
+        r.badgeClass = 'b-warn';
+      }
+    }
+
+    // Pass 3: Auto Short Leave for up to 2 days/month ONLY on completed days within [slMinMins..slRelaxMins] (1.0–2.5 hrs)
+    // Minor delays (< slMinMins, e.g. 9:47, 9:55, 10:05) are strictly excluded and keep minute-wise salary deduction.
+    if (autoSlEnabled && shortLeavesUsed < maxSl) {
+      const eligible = dailyRows.filter(r =>
+        !r.shortLeaveApplied &&
+        !r.isHalfDay &&
+        !r.isInProgress &&
+        r.rawShortMins >= slMinMins &&
+        r.rawShortMins <= slRelaxMins &&
+        r.manualLeaveType !== 'OD_HALF' &&
+        slOverrides[`${emp.id}|${r.date}`] !== 'OFF'
+      );
+      for (const r of eligible) {
+        if (shortLeavesUsed >= maxSl) break;
+        r.shortMins = 0;
+        r.deduction = 0;
+        r.shortLeaveApplied = true;
+        r.shortLeaveMode = 'AUTO';
+        shortLeavesUsed++;
+      }
+    }
+
+    // Pass 4: Tag minor late/early (< slMinMins) vs 3rd+ Short Leave window days where quota was exhausted
+    for (const r of dailyRows) {
+      if (!r.shortLeaveApplied && !r.isHalfDay && !r.isInProgress && r.rawShortMins > 0 && !r.gatePass) {
+        if (r.rawShortMins < slMinMins) {
+          r.isMinorLateEarly = true;
+        } else if (r.rawShortMins <= slRelaxMins) {
+          const slKey = `${emp.id}|${r.date}`;
+          r.slQuotaExhausted = slOverrides[slKey] !== 'OFF' && shortLeavesUsed >= maxSl;
+        }
+      }
+    }
+  }
+
+  return { dailyRows, shortLeavesUsed, maxShortLeaves: maxSl, dailyRate, hourlyRate, perMinRate };
 }
 
 function computeStaffLeaveAndCompOff(emp, ym) {
@@ -1887,7 +2921,7 @@ function renderAttendance() {
 
     return `
       <tr>
-        <td><strong>${x.emp.name}</strong></td>
+        <td class="sticky-col-1"><strong>${x.emp.name}</strong></td>
         <td>${catBadge}</td>
         <td>${x.emp.dept}<div style="font-size:11px;color:var(--muted);">${x.emp.desig}</div></td>
         <td style="font-size:12px;">${sh.start}–${sh.end}</td>
@@ -1932,35 +2966,57 @@ function renderAttendance() {
       ? `<span class="badge b-warn">MISSING OUT</span>`
       : `<strong>${r.outStr}</strong>`;
 
-    const shortText = r.shortMins > 0
-      ? `<span style="color:var(--red);font-weight:700;">${r.shortMins}m</span>`
-      : (r.gatePass ? `<span class="badge b-info">Gate Pass</span>` : (r.shortLeaveApplied ? `<span class="badge b-staff">Short Leave</span>` : `<span style="color:var(--muted);">0m</span>`));
+    const slLabel = r.shortLeaveMode === 'AUTO' ? 'Auto Short Leave' : 'Short Leave';
+    const slBadge = r.shortLeaveApplied ? `<span class="badge b-staff">${slLabel}</span>` : '';
+    const slCapMins = Number(state.settings.shortLeaveMaxMins || 150);
+    const shortText = r.gatePass
+      ? `<span class="badge b-info">Gate Pass</span>`
+      : (r.isHalfDay
+          ? `<span style="color:var(--amber);font-weight:700;">${r.rawShortMins}m</span> <span class="badge b-warn">Half Day</span><div style="font-size:10.5px;color:var(--muted);">&gt;${+(slCapMins/60).toFixed(1)}h → 0.5 Day</div>`
+          : (r.shortLeaveApplied
+              ? (r.shortMins > 0
+                  ? `<span style="color:var(--red);font-weight:700;">${r.shortMins}m left</span> ${slBadge}<div style="font-size:10.5px;color:var(--muted);">${r.rawShortMins}m − ${slCapMins}m SL</div>`
+                  : `<span style="color:var(--green);font-weight:700;">0m</span> ${slBadge}<div style="font-size:10.5px;color:var(--muted);">${r.rawShortMins}m waived</div>`)
+              : (r.shortMins > 0
+                  ? `<span style="color:var(--red);font-weight:700;">${r.shortMins}m</span>${r.slQuotaExhausted ? `<div style="font-size:10.5px;color:var(--muted);">SL Quota Used (Deducted)</div>` : (r.isMinorLateEarly ? `<div style="font-size:10.5px;color:var(--muted);">Late/Early Cut</div>` : '')}`
+                  : `<span style="color:var(--muted);">0m</span>`)));
 
     const otText = r.emp.category === 'Staff'
       ? (r.compOffEarned > 0 ? `<span class="badge b-staff">+${r.compOffEarned} Comp-Off</span>` : `<span class="badge b-muted">N/A</span>`)
       : (r.otHours > 0 ? `<strong style="color:var(--green);">${r.otHours}h</strong>` : '0h');
 
-    let actions = `<button class="btn btn-light btn-xs" onclick="openPunchEditorModal('${r.emp.id}','${r.date}')">${r.isSinglePunch ? '+ Add Out' : 'Edit Punch'}</button> `;
-    if (r.shortMins > 0 || r.gatePass) {
-      actions += `<button class="btn ${r.gatePass ? 'btn-amber' : 'btn-light'} btn-xs" onclick="toggleGatePass('${r.emp.id}','${r.date}')">${r.gatePass ? 'Revoke GP' : 'Gate Pass'}</button> `;
-    }
-    if (r.emp.category === 'Staff' && r.shortMins > 0 && !r.shortLeaveApplied) {
-      actions += `<button class="btn btn-blue btn-xs" onclick="quickAssignLeave('${r.emp.id}','${r.date}','SHORT_LEAVE','2h Short Leave')">Short Leave</button> `;
-    }
-    if (r.absentUnits > 0) {
-      if (r.emp.category === 'Staff' || r.emp.allowOd) {
-        actions += `<button class="btn btn-light btn-xs" onclick="quickAssignLeave('${r.emp.id}','${r.date}','OD_FULL','Approved OD')">OD</button> `;
-      }
-      if (r.emp.category === 'Staff') {
-        actions += `<button class="btn btn-green btn-xs" onclick="quickAssignLeave('${r.emp.id}','${r.date}','EL','Earned Leave')">EL</button> `;
-        actions += `<button class="btn btn-amber btn-xs" onclick="quickAssignLeave('${r.emp.id}','${r.date}','COMP_OFF','Compensatory Off')">Comp-Off</button>`;
+    let actionBtns = [];
+    if (canEditPunches()) {
+      actionBtns.push(`<button class="btn btn-light btn-xs" onclick="openPunchEditorModal('${r.emp.id}','${r.date}')">${r.isSinglePunch ? '+ Add Out' : 'Edit Punch'}</button>`);
+      if (r.shortMins > 0 || r.isHalfDay || r.gatePass) {
+        actionBtns.push(`<button class="btn ${r.gatePass ? 'btn-amber' : 'btn-light'} btn-xs" onclick="toggleGatePass('${r.emp.id}','${r.date}')">${r.gatePass ? 'Revoke GP' : 'Gate Pass'}</button>`);
       }
     }
+    if (canManageLeaveOd()) {
+      if (r.shortLeaveApplied) {
+        actionBtns.push(`<button class="btn btn-amber btn-xs" onclick="toggleShortLeave('${r.emp.id}','${r.date}',false)">Revoke SL</button>`);
+      } else if (r.emp.category === 'Staff' && r.shortMins >= Number(state.settings.shortLeaveMinMins || 60) && !r.isHalfDay && !r.gatePass) {
+        actionBtns.push(`<button class="btn btn-blue btn-xs" onclick="toggleShortLeave('${r.emp.id}','${r.date}',true)">Apply SL</button>`);
+      }
+      if (r.manualLeaveType && r.manualLeaveType !== 'SHORT_LEAVE') {
+        actionBtns.push(`<button class="btn btn-red btn-xs" onclick="revokeDayLeaveOrOd('${r.emp.id}','${r.date}')">Revoke ${r.manualLeaveType}</button>`);
+      }
+      if (r.absentUnits > 0 && !r.isHalfDay) {
+        if (r.emp.category === 'Staff' || r.emp.allowOd) {
+          actionBtns.push(`<button class="btn btn-light btn-xs" onclick="quickAssignLeave('${r.emp.id}','${r.date}','OD_FULL','Approved OD')">OD</button>`);
+        }
+        if (r.emp.category === 'Staff') {
+          actionBtns.push(`<button class="btn btn-green btn-xs" onclick="quickAssignLeave('${r.emp.id}','${r.date}','EL','Earned Leave')">EL</button>`);
+          actionBtns.push(`<button class="btn btn-amber btn-xs" onclick="quickAssignLeave('${r.emp.id}','${r.date}','COMP_OFF','Compensatory Off')">Comp-Off</button>`);
+        }
+      }
+    }
+    const actions = actionBtns.length ? actionBtns.join(' ') : `<span class="badge b-muted">Read Only</span>`;
 
     return `
       <tr>
-        <td><strong>${r.date}</strong></td>
-        <td><strong>${r.emp.name}</strong></td>
+        <td class="sticky-date-col"><strong>${r.date}</strong></td>
+        <td class="sticky-col-2"><strong>${r.emp.name}</strong></td>
         <td>${catBadge}</td>
         <td style="font-size:12px;">${r.shiftName}</td>
         <td><strong>${r.inStr}</strong></td>
@@ -1969,7 +3025,7 @@ function renderAttendance() {
         <td>${shortText}</td>
         <td>${otText}</td>
         <td><span class="badge ${r.badgeClass}">${r.statusLabel}</span></td>
-        <td>${r.deduction > 0 ? `<span style="color:var(--red);font-weight:700;">-${cur}${r.deduction}</span>` : `${cur}0`}</td>
+        <td>${r.deduction > 0 ? `<span style="color:var(--red);font-weight:700;">-${cur}${r.deduction}</span>` : (r.isHalfDay ? `<span class="badge b-warn">0.5 Day</span>` : `${cur}0`)}</td>
         <td>${actions}</td>
       </tr>
     `;
@@ -2005,16 +3061,59 @@ function inspectEmployeeDaily(empId) {
 }
 
 function toggleGatePass(empId, date) {
+  if (!requirePermission('ADMIN', 'Toggle Gate Pass')) return;
   const key = `${empId}|${date}`;
-  if (state.gatePasses[key]) delete state.gatePasses[key];
+  const emp = state.employees.find(e => e.id === empId);
+  const wasOn = !!state.gatePasses[key];
+  if (wasOn) delete state.gatePasses[key];
   else state.gatePasses[key] = true;
+  logActivity('GATE_PASS', wasOn ? 'Revoked Gate Pass' : 'Granted Gate Pass', emp ? emp.name : empId, `Date: ${date}`);
   saveState();
   renderAll();
 }
 
 function quickAssignLeave(empId, date, type, note) {
+  if (!canManageLeaveOd()) {
+    return requirePermission('ADMIN', 'Assign Leave / OD');
+  }
+  const emp = state.employees.find(e => e.id === empId);
   state.leaves = state.leaves.filter(l => !(l.empId === empId && l.date === date));
   state.leaves.push({ id: 'LV' + Date.now(), empId, date, type, note });
+  logActivity('LEAVE_OD', `Assigned ${type}`, emp ? emp.name : empId, `Date: ${date} | Note: ${note || '—'}`);
+  saveState();
+  renderAll();
+}
+
+function toggleShortLeave(empId, date, enable) {
+  if (!canManageLeaveOd()) {
+    return requirePermission('ADMIN', 'Adjust Short Leave');
+  }
+  const emp = state.employees.find(e => e.id === empId);
+  const key = `${empId}|${date}`;
+  if (!state.shortLeaveOverrides) state.shortLeaveOverrides = {};
+  if (enable) {
+    delete state.shortLeaveOverrides[key];
+    state.leaves = state.leaves.filter(l => !(l.empId === empId && l.date === date && l.type === 'SHORT_LEAVE'));
+    state.leaves.push({ id: 'LV' + Date.now(), empId, date, type: 'SHORT_LEAVE', note: 'Short Leave (≤2.5h)' });
+    logActivity('LEAVE_OD', 'Applied Short Leave', emp ? emp.name : empId, `Date: ${date}`);
+  } else {
+    state.leaves = state.leaves.filter(l => !(l.empId === empId && l.date === date && l.type === 'SHORT_LEAVE'));
+    state.shortLeaveOverrides[key] = 'OFF';
+    logActivity('LEAVE_OD', 'Revoked Short Leave', emp ? emp.name : empId, `Date: ${date} (Short Leave quota restored)`);
+  }
+  saveState();
+  renderAll();
+}
+
+function revokeDayLeaveOrOd(empId, date) {
+  if (!canManageLeaveOd()) {
+    return requirePermission('ADMIN', 'Revoke Leave / OD');
+  }
+  const emp = state.employees.find(e => e.id === empId);
+  const existing = state.leaves.find(l => l.empId === empId && l.date === date);
+  if (!existing) return;
+  state.leaves = state.leaves.filter(l => !(l.empId === empId && l.date === date));
+  logActivity('LEAVE_OD', `Revoked ${existing.type}`, emp ? emp.name : empId, `Date: ${date}`);
   saveState();
   renderAll();
 }
@@ -2051,9 +3150,25 @@ function computePayrollRows(ym) {
       : 0;
 
     const adjKey = `${emp.id}|${ym}`;
-    const adj = state.payrollAdjustments[adjKey] || { extraBonus: 0, advance: 0 };
+    const adj = state.payrollAdjustments[adjKey] || { extraBonus: 0, advance: 0, arrear: 0 };
     const extraBonus = Number(adj.extraBonus || 0);
     const advance = Number(adj.advance || 0);
+    const arrear = Number(adj.arrear || 0);
+
+    const convEnabled = emp.allowConveyance !== undefined ? !!emp.allowConveyance : (emp.category === 'Staff');
+    const convMonthlyRate = Number(emp.conveyanceRate || 0);
+    const convMode = emp.conveyanceMode || 'PRO_RATA';
+    const hasConvOverride = adj.conveyance !== undefined && adj.conveyance !== null && adj.conveyance !== '';
+    let conveyancePay = 0;
+    if (convEnabled) {
+      if (hasConvOverride) {
+        conveyancePay = Math.round(Number(adj.conveyance || 0));
+      } else if (convMode === 'FIXED') {
+        conveyancePay = bd.payableDays > 0 ? Math.round(convMonthlyRate) : 0;
+      } else {
+        conveyancePay = Math.round((convMonthlyRate / monthDays) * bd.payableDays);
+      }
+    }
 
     const pfWageBase = (pfCapMode === 'CAP_15000') ? Math.min(baseEarned, 15000) : baseEarned;
     const pfAmt = emp.pf ? Math.round(pfWageBase * 0.12) : 0;
@@ -2064,14 +3179,15 @@ function computePayrollRows(ym) {
     const employerEsicAmt = emp.esic ? Math.round(esicGross * 0.0325) : 0;
 
     const statutoryDed = pfAmt + esicAmt;
-    const grossEarnings = baseEarned + otPay + fullAttBonus + extraBonus;
+    const grossEarnings = baseEarned + otPay + fullAttBonus + conveyancePay + arrear + extraBonus;
     const totalDeductions = shortCut + statutoryDed + advance;
     const netSalary = Math.max(0, grossEarnings - totalDeductions);
 
     return {
       emp, ...bd, missingOutDays, doubleShiftDays, offDayOtHours,
       otHours, baseEarned, otPay, otHourlyFinal,
-      fullAttBonus, extraBonus, shortCut, pfAmt, employerPfAmt, pfWageBase,
+      fullAttBonus, convEnabled, convMonthlyRate, convMode, conveyancePay, arrear,
+      extraBonus, shortCut, pfAmt, employerPfAmt, pfWageBase,
       esicAmt, employerEsicAmt, statutoryDed,
       advance, grossEarnings, totalDeductions, netSalary,
       dailyRate: att.dailyRate, hourlyRate: att.hourlyRate, dailyRows: att.dailyRows
@@ -2091,12 +3207,14 @@ function renderPayroll() {
 
   const totalNet = rows.reduce((s, r) => s + r.netSalary, 0);
   const totalOtPay = rows.reduce((s, r) => s + r.otPay, 0);
+  const totalConvArrear = rows.reduce((s, r) => s + r.conveyancePay + r.arrear, 0);
   const totalBonus = rows.reduce((s, r) => s + r.fullAttBonus + r.extraBonus, 0);
   const totalPfEsic = rows.reduce((s, r) => s + r.statutoryDed, 0);
 
   document.getElementById('payKpiGrid').innerHTML = `
     <div class="kpi-card"><div class="kpi-label">Net Salary to Disburse</div><div class="kpi-val" style="color:var(--green)">${cur}${totalNet.toLocaleString('en-IN')}</div><div class="kpi-sub">${rows.length} active employees</div></div>
     <div class="kpi-card"><div class="kpi-label">Workmen Overtime Payout</div><div class="kpi-val" style="color:var(--accent)">${cur}${totalOtPay.toLocaleString('en-IN')}</div><div class="kpi-sub">Includes Sunday/Holiday OT</div></div>
+    <div class="kpi-card"><div class="kpi-label">Conveyance &amp; Arrears</div><div class="kpi-val" style="color:var(--cytox-blue)">${cur}${totalConvArrear.toLocaleString('en-IN')}</div><div class="kpi-sub">Staff &amp; enabled Workmen</div></div>
     <div class="kpi-card"><div class="kpi-label">Attendance &amp; Extra Bonus</div><div class="kpi-val" style="color:var(--amber)">${cur}${totalBonus.toLocaleString('en-IN')}</div><div class="kpi-sub">100%-present Workmen rewarded</div></div>
     <div class="kpi-card"><div class="kpi-label">PF (12%) + ESIC (0.75%)</div><div class="kpi-val" style="color:var(--navy)">${cur}${totalPfEsic.toLocaleString('en-IN')}</div><div class="kpi-sub">Employee statutory deductions</div></div>
   `;
@@ -2116,34 +3234,40 @@ function renderPayroll() {
           ? `<span class="badge b-present">+${cur}${r.fullAttBonus.toLocaleString('en-IN')}</span>`
           : `<span class="badge b-absent">${cur}0 (${r.absentDays} Abs)</span>`);
 
+    const convCell = r.convEnabled
+      ? `<input type="number" style="width:74px;" value="${r.conveyancePay}" ${canEditConveyance() ? '' : 'disabled'} onchange="updatePayAdj('${r.emp.id}','${ym}','conveyance',this.value)"><div style="font-size:10px;color:var(--muted);">Base: ${cur}${r.convMonthlyRate}/mo</div>`
+      : `<span class="badge b-muted">Not Enabled</span>`;
+
     const daysSub = r.effectiveHolidayDays > 0
       ? `<div style="font-size:10.5px;color:var(--green);">${r.workedDays}w + ${r.effectiveHolidayDays}h</div>`
       : `<div style="font-size:10.5px;color:var(--muted);">(${r.absentDays} abs)</div>`;
 
     return `
       <tr>
-        <td><strong>${r.emp.name}</strong><div style="font-size:11px;color:var(--muted);">${r.emp.dept} • ${r.emp.desig}</div></td>
+        <td class="sticky-col-1"><strong>${r.emp.name}</strong><div style="font-size:11px;color:var(--muted);">${r.emp.dept} • ${r.emp.desig}</div></td>
         <td>${catBadge}</td>
-        <td><input type="number" style="width:82px;" value="${r.emp.rate}" onchange="updateEmpRateInline('${r.emp.id}',this.value)"><div style="font-size:10.5px;color:var(--muted);">/${r.emp.wageType === 'Daily' ? 'day' : 'mo'}</div></td>
+        <td><input type="number" style="width:82px;" value="${r.emp.rate}" ${isSuperAdmin() ? '' : 'disabled'} onchange="updateEmpRateInline('${r.emp.id}',this.value)"><div style="font-size:10.5px;color:var(--muted);">/${r.emp.wageType === 'Daily' ? 'day' : 'mo'}</div></td>
         <td><strong>${r.payableDays}</strong>${daysSub}</td>
         <td>${cur}${r.baseEarned.toLocaleString('en-IN')}</td>
         <td>${otCell}</td>
         <td>${fabCell}</td>
-        <td><input type="number" style="width:70px;" value="${r.extraBonus}" onchange="updatePayAdj('${r.emp.id}','${ym}','extraBonus',this.value)"></td>
+        <td>${convCell}</td>
+        <td><input type="number" style="width:72px;" value="${r.arrear}" ${canEditArrear() ? '' : 'disabled'} onchange="updatePayAdj('${r.emp.id}','${ym}','arrear',this.value)"></td>
+        <td><input type="number" style="width:70px;" value="${r.extraBonus}" ${canEditBonus() ? '' : 'disabled'} onchange="updatePayAdj('${r.emp.id}','${ym}','extraBonus',this.value)"></td>
         <td style="color:var(--red);font-weight:600;">-${cur}${r.shortCut.toLocaleString('en-IN')}</td>
         <td>
           <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;">
-            <input type="checkbox" ${r.emp.pf ? 'checked' : ''} onchange="toggleEmpStatutory('${r.emp.id}','pf',this.checked)">
+            <input type="checkbox" ${r.emp.pf ? 'checked' : ''} ${isSuperAdmin() ? '' : 'disabled'} onchange="toggleEmpStatutory('${r.emp.id}','pf',this.checked)">
             <span>-${cur}${r.pfAmt.toLocaleString('en-IN')}</span>
           </label>
         </td>
         <td>
           <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;">
-            <input type="checkbox" ${r.emp.esic ? 'checked' : ''} onchange="toggleEmpStatutory('${r.emp.id}','esic',this.checked)">
+            <input type="checkbox" ${r.emp.esic ? 'checked' : ''} ${isSuperAdmin() ? '' : 'disabled'} onchange="toggleEmpStatutory('${r.emp.id}','esic',this.checked)">
             <span>-${cur}${r.esicAmt.toLocaleString('en-IN')}</span>
           </label>
         </td>
-        <td><input type="number" style="width:70px;" value="${r.advance}" onchange="updatePayAdj('${r.emp.id}','${ym}','advance',this.value)"></td>
+        <td><input type="number" style="width:70px;" value="${r.advance}" ${canEditAdvance() ? '' : 'disabled'} onchange="updatePayAdj('${r.emp.id}','${ym}','advance',this.value)"></td>
         <td><strong style="font-size:14.5px;color:var(--navy);">${cur}${r.netSalary.toLocaleString('en-IN')}</strong></td>
         <td><button class="btn btn-primary btn-xs" onclick="openBreakupModal('${r.emp.id}','${ym}')">Breakup / Slip</button></td>
       </tr>
@@ -2152,14 +3276,18 @@ function renderPayroll() {
 }
 
 function toggleEmpStatutory(empId, field, checked) {
+  if (!requirePermission('SUPER_ADMIN', 'Change PF / ESIC')) return renderAll();
   const emp = state.employees.find(e => e.id === empId);
   if (!emp) return;
+  const prev = !!emp[field];
   emp[field] = checked;
+  logActivity('PAYROLL', `Updated ${field.toUpperCase()}`, emp.name, `${prev ? 'Enabled' : 'Disabled'} → ${checked ? 'Enabled' : 'Disabled'}`);
   saveState();
   renderAll();
 }
 
 function applyStatutoryPfEsicAll() {
+  if (!requirePermission('SUPER_ADMIN', 'Auto-Sync PF & ESIC')) return;
   let updated = 0;
   state.employees.forEach(emp => {
     const monthlyEquiv = emp.wageType === 'Daily' ? Number(emp.rate) * Number(state.settings.monthDays || 26) : Number(emp.rate);
@@ -2170,15 +3298,19 @@ function applyStatutoryPfEsicAll() {
       updated++;
     }
   });
+  logActivity('PAYROLL', 'Bulk PF/ESIC Sync', 'All Employees', `${updated} employee statutory flags updated`);
   saveState();
   renderAll();
   alert(`Statutory PF (12%) & ESIC (0.75% up to ₹21,000/mo) synced across all employees (${updated} updated)!`);
 }
 
 function updateEmpRateInline(empId, val) {
+  if (!requirePermission('SUPER_ADMIN', 'Edit Salary Rate')) return renderAll();
   const emp = state.employees.find(e => e.id === empId);
   if (!emp) return;
+  const oldRate = emp.rate;
   emp.rate = Number(val || 0);
+  logActivity('PAYROLL', 'Salary Rate Changed', emp.name, `₹${oldRate} → ₹${emp.rate} (${emp.wageType})`);
   const monthlyEquiv = emp.wageType === 'Daily' ? emp.rate * Number(state.settings.monthDays || 26) : emp.rate;
   emp.esic = monthlyEquiv <= 21000;
   saveState();
@@ -2186,9 +3318,21 @@ function updateEmpRateInline(empId, val) {
 }
 
 function updatePayAdj(empId, ym, field, val) {
+  const allowed = (field === 'arrear' && canEditArrear())
+    || (field === 'conveyance' && canEditConveyance())
+    || (field === 'extraBonus' && canEditBonus())
+    || (field === 'advance' && canEditAdvance());
+  if (!allowed) {
+    requirePermission('SUPER_ADMIN', `Edit ${field}`);
+    return renderPayroll();
+  }
   const key = `${empId}|${ym}`;
-  if (!state.payrollAdjustments[key]) state.payrollAdjustments[key] = { extraBonus: 0, advance: 0 };
-  state.payrollAdjustments[key][field] = Number(val || 0);
+  if (!state.payrollAdjustments[key]) state.payrollAdjustments[key] = { extraBonus: 0, advance: 0, arrear: 0 };
+  const oldVal = state.payrollAdjustments[key][field] ?? 0;
+  state.payrollAdjustments[key][field] = val === '' ? 0 : Number(val || 0);
+  const emp = state.employees.find(e => e.id === empId);
+  const labelMap = { arrear: 'Arrear', conveyance: 'Conveyance', extraBonus: 'Extra Bonus', advance: 'Advance' };
+  logActivity('PAYROLL', `Updated ${labelMap[field] || field}`, emp ? emp.name : empId, `Month ${ym}: ₹${oldVal} → ₹${state.payrollAdjustments[key][field]}`);
   saveState();
   renderPayroll();
 }
@@ -2241,6 +3385,8 @@ function openBreakupModal(empId, ym) {
             <tr><td><strong>Earned Wage</strong><div style="font-size:11px;color:var(--muted);">${baseFormula}</div></td><td style="text-align:right;">${r.baseEarned.toLocaleString('en-IN')}</td></tr>
             <tr><td><strong>Overtime Pay</strong><div style="font-size:11px;color:var(--muted);">${otFormula}</div></td><td style="text-align:right;">${r.otPay.toLocaleString('en-IN')}</td></tr>
             <tr><td><strong>Full Attendance Bonus</strong><div style="font-size:11px;color:var(--muted);">${r.emp.category === 'Worker' ? (r.absentDays === 0 ? '0 Absent Days Qualified' : 'Disqualified (' + r.absentDays + ' Abs)') : 'Staff Excluded'}</div></td><td style="text-align:right;">${r.fullAttBonus.toLocaleString('en-IN')}</td></tr>
+            <tr><td><strong>Conveyance Allowance</strong><div style="font-size:11px;color:var(--muted);">${r.convEnabled ? (r.convMode === 'FIXED' ? 'Fixed Monthly' : `Pro-rata (${cur}${r.convMonthlyRate}/mo)`) : 'Not Enabled'}</div></td><td style="text-align:right;">${r.conveyancePay.toLocaleString('en-IN')}</td></tr>
+            <tr><td><strong>Arrear Payment</strong></td><td style="text-align:right;">${r.arrear.toLocaleString('en-IN')}</td></tr>
             <tr><td><strong>Additional Bonus / Incentive</strong></td><td style="text-align:right;">${r.extraBonus.toLocaleString('en-IN')}</td></tr>
             <tr style="background:#f1f5f9;"><td><strong>Gross Earnings</strong></td><td style="text-align:right;"><strong>${cur}${r.grossEarnings.toLocaleString('en-IN')}</strong></td></tr>
           </tbody>
@@ -2306,7 +3452,7 @@ function renderHolidays() {
         <td><span class="badge b-present">${cred === 1 ? 'Whole Day (+1.0 Day)' : 'Half Day (+0.5 Day)'}</span></td>
         <td>${grp}</td>
         <td><span class="badge b-warn">Workmen → +OT | Staff → +Comp-Off</span></td>
-        <td><button class="btn btn-red btn-xs" onclick="deleteCompanyHoliday('${h.date}')">Remove</button></td>
+        <td>${isSuperAdmin() ? `<button class="btn btn-red btn-xs" onclick="deleteCompanyHoliday('${h.date}')">Remove</button>` : '—'}</td>
       </tr>
     `;
   }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No paid holidays added yet. Click "+ Add Whole-Day Holiday" above.</td></tr>';
@@ -2322,7 +3468,7 @@ function renderHolidays() {
         <td><strong>${h.name}</strong></td>
         <td><span class="badge b-present">${cred === 1 ? '+1.0 Paid Day' : '+0.5 Paid Day'}</span></td>
         <td>${grp}</td>
-        <td><button class="btn btn-red btn-xs" onclick="deleteCompanyHoliday('${h.date}')">Del</button></td>
+        <td>${isSuperAdmin() ? `<button class="btn btn-red btn-xs" onclick="deleteCompanyHoliday('${h.date}')">Del</button>` : '—'}</td>
       </tr>
     `;
   }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No holidays added yet.</td></tr>';
@@ -2332,6 +3478,7 @@ function renderHolidays() {
 }
 
 function addCompanyHoliday() {
+  if (!requirePermission('SUPER_ADMIN', 'Add Paid Holiday')) return;
   const date = document.getElementById('newHolidayDate').value;
   const name = document.getElementById('newHolidayName').value.trim();
   const credit = Number(document.getElementById('newHolidayCredit').value || 1);
@@ -2340,6 +3487,7 @@ function addCompanyHoliday() {
 
   state.holidays = (state.holidays || []).filter(h => h.date !== date);
   state.holidays.push({ date, name, credit, group });
+  logActivity('HOLIDAY', 'Added Paid Holiday', name, `Date: ${date} | Credit: +${credit} day | Group: ${group}`);
 
   const ym = date.slice(0, 7);
   document.getElementById('attMonthPicker').value = ym;
@@ -2352,7 +3500,10 @@ function addCompanyHoliday() {
 }
 
 function deleteCompanyHoliday(date) {
-  state.holidays = (state.holidays || []).filter(h => h.date !== date);
+  if (!requirePermission('SUPER_ADMIN', 'Delete Paid Holiday')) return;
+  const h = (state.holidays || []).find(x => x.date === date);
+  state.holidays = (state.holidays || []).filter(x => x.date !== date);
+  logActivity('HOLIDAY', 'Deleted Paid Holiday', h ? h.name : date, `Date: ${date}`);
   saveState();
   renderAll();
 }
@@ -2619,6 +3770,7 @@ async function syncFromLocalDeviceBridge(silent = false) {
     });
 
     if (added > 0) {
+      logActivity('IMPORT', 'Live Biometric Sync', 'SalaryBox Device', `${added} live punches synced (${latestMonth})`);
       if (latestMonth) {
         document.getElementById('attMonthPicker').value = latestMonth;
         document.getElementById('leaveMonthPicker').value = latestMonth;
@@ -2764,6 +3916,7 @@ function loadExistingDayPunchesIntoModal() {
 }
 
 function saveUnifiedPunch() {
+  if (!requirePermission('ADMIN', 'Edit Punch In / Out')) return;
   const empId = document.getElementById('mpEmpSelect').value;
   const date = document.getElementById('mpDateInput').value;
   const inTime = document.getElementById('mpInTimeInput').value;
@@ -2798,6 +3951,8 @@ function saveUnifiedPunch() {
     }
   }
 
+  const empObj = state.employees.find(e => e.id === empId);
+  logActivity('PUNCH', isDouble ? 'Saved Double Shift Punch' : 'Saved Punch In/Out', empObj ? empObj.name : empId, `Date: ${date} | IN: ${inTime}, OUT: ${outTime || '—'}${outNextDay ? ' (+1d)' : ''}${shOverride ? ' | Shift Override: ' + shOverride : ''}`);
   saveState();
   closeModal('punchModal');
   renderAll();
@@ -2816,9 +3971,13 @@ function renderEmployees() {
 
   document.getElementById('empTableBody').innerHTML = filtered.map(e => {
     const sh = getShiftById(e.shiftId);
+    const convEnabled = e.allowConveyance !== undefined ? !!e.allowConveyance : (e.category === 'Staff');
+    const convBadge = convEnabled
+      ? ` <span class="badge b-present">Conv: ${cur}${Number(e.conveyanceRate || 0)}</span>`
+      : '';
     const catHtml = e.category === 'Worker'
-      ? `<span class="badge b-worker">Workman</span>${e.allowOd ? ' <span class="badge b-info">OD Allowed</span>' : ''}`
-      : `<span class="badge b-staff">Staff</span>${e.fieldMode === 'FIELD' ? ' <span class="badge b-field">Field Boy</span>' : ''}`;
+      ? `<span class="badge b-worker">Workman</span>${e.allowOd ? ' <span class="badge b-info">OD Allowed</span>' : ''}${convBadge}`
+      : `<span class="badge b-staff">Staff</span>${e.fieldMode === 'FIELD' ? ' <span class="badge b-field">Field Boy</span>' : ''}${convBadge}`;
 
     const ruleHtml = e.category === 'Worker'
       ? `<span style="font-size:12px;">OT <b>${e.otMult}x</b> • Full Att. Bonus</span>`
@@ -2826,7 +3985,7 @@ function renderEmployees() {
 
     return `
       <tr>
-        <td><strong>${e.name}</strong></td>
+        <td class="sticky-col-1"><strong>${e.name}</strong>${e.mobile ? `<div style="font-size:11px;color:var(--muted);">📱 ${e.mobile}</div>` : ''}</td>
         <td>${catHtml}</td>
         <td>${e.dept}<div style="font-size:11.5px;color:var(--muted);">${e.desig}</div></td>
         <td>${sh.name}</td>
@@ -2835,8 +3994,8 @@ function renderEmployees() {
         <td>${[e.pf ? 'PF (12%)' : '', e.esic ? 'ESIC (0.75%)' : ''].filter(Boolean).join(', ') || 'None'}</td>
         <td><span class="badge ${e.active ? 'b-present' : 'b-absent'}">${e.active ? 'Active' : 'Inactive'}</span></td>
         <td>
-          <button class="btn btn-light btn-xs" onclick="openEmpModal(decodeURIComponent('${encodeURIComponent(e.id)}'))">Edit</button>
-          <button class="btn btn-red btn-xs" onclick="deleteEmployee(decodeURIComponent('${encodeURIComponent(e.id)}'))">Del</button>
+          ${isSuperAdmin() ? `<button class="btn btn-light btn-xs" onclick="openEmpModal(decodeURIComponent('${encodeURIComponent(e.id)}'))">Edit</button>
+          <button class="btn btn-red btn-xs" onclick="deleteEmployee(decodeURIComponent('${encodeURIComponent(e.id)}'))">Del</button>` : '<span class="badge b-muted">Read Only</span>'}
         </td>
       </tr>
     `;
@@ -2855,7 +4014,7 @@ function renderLeaveTab() {
     const led = computeStaffLeaveAndCompOff(emp, ym);
     return `
       <tr>
-        <td><strong>${emp.name}</strong></td>
+        <td class="sticky-col-1"><strong>${emp.name}</strong></td>
         <td>${emp.fieldMode === 'FIELD' ? '<span class="badge b-field">Field Boy</span>' : '<span class="badge b-staff">Biometric</span>'}</td>
         <td>${led.openingEl.toFixed(1)}</td>
         <td style="color:var(--green);font-weight:700;">+${led.accrual.toFixed(1)}</td>
@@ -2865,7 +4024,7 @@ function renderLeaveTab() {
         <td>${led.coUsedMonth.toFixed(1)}</td>
         <td><strong style="color:var(--green);">${led.closingCo.toFixed(1)} CO</strong></td>
         <td><span class="badge b-info">${led.shortLeavesUsed} / ${led.maxShortLeaves}</span></td>
-        <td><button class="btn btn-light btn-xs" onclick="openOdLeaveModal('${emp.id}')">+ Apply</button></td>
+        <td>${canEditPunches() ? `<button class="btn btn-light btn-xs" onclick="openOdLeaveModal('${emp.id}')">+ Apply</button>` : '<span class="badge b-muted">Read Only</span>'}</td>
       </tr>
     `;
   }).join('');
@@ -2875,18 +4034,22 @@ function renderLeaveTab() {
     const emp = state.employees.find(e => e.id === l.empId) || { name: l.empId };
     return `
       <tr>
-        <td><strong>${l.date}</strong></td>
-        <td><strong>${emp.name}</strong></td>
+        <td class="sticky-date-col"><strong>${l.date}</strong></td>
+        <td class="sticky-col-2"><strong>${emp.name}</strong></td>
         <td><span class="badge b-info">${l.type}</span></td>
         <td>${l.note || '—'}</td>
-        <td><button class="btn btn-red btn-xs" onclick="deleteLeaveEntry('${l.id}')">Remove</button></td>
+        <td>${canEditPunches() ? `<button class="btn btn-red btn-xs" onclick="deleteLeaveEntry('${l.id}')">Remove</button>` : '—'}</td>
       </tr>
     `;
   }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No leave, Comp-Off, or OD entries recorded in this month.</td></tr>';
 }
 
 function deleteLeaveEntry(id) {
+  if (!requirePermission('ADMIN', 'Remove Leave / OD Entry')) return;
+  const lv = state.leaves.find(l => l.id === id);
+  const emp = lv ? state.employees.find(e => e.id === lv.empId) : null;
   state.leaves = state.leaves.filter(l => l.id !== id);
+  if (lv) logActivity('LEAVE_OD', `Removed ${lv.type}`, emp ? emp.name : lv.empId, `Date: ${lv.date}`);
   saveState();
   renderAll();
 }
@@ -2911,6 +4074,16 @@ function openEmpModal(empId = '') {
     document.getElementById('empOtMultInput').value = String(e.otMult || 1);
     document.getElementById('empFieldModeInput').value = e.fieldMode || 'BIOMETRIC';
     document.getElementById('empAllowOdInput').checked = !!e.allowOd;
+    const convOn = e.allowConveyance !== undefined ? !!e.allowConveyance : (e.category === 'Staff');
+    document.getElementById('empAllowConvInput').checked = convOn;
+    document.getElementById('empConvRateInput').value = e.conveyanceRate || 0;
+    document.getElementById('empConvModeInput').value = e.conveyanceMode || 'PRO_RATA';
+    document.getElementById('empPortalEnabledInput').checked = e.portalEnabled !== undefined ? !!e.portalEnabled : (e.category === 'Staff');
+    document.getElementById('empMobileInput').value = e.mobile || '';
+    document.getElementById('empPortalUserInput').value = e.portalUsername || '';
+    document.getElementById('empPortalPwdInput').value = '';
+    document.getElementById('empPortalPwdInput').dataset.clearFlag = '0';
+    document.getElementById('empPortalPwdInput').placeholder = e.portalPassword ? 'Password set (enter new to change)' : 'No password set yet';
     document.getElementById('empPfInput').checked = !!e.pf;
     document.getElementById('empEsicInput').checked = !!e.esic;
     document.getElementById('empActiveInput').checked = e.active !== false;
@@ -2928,12 +4101,35 @@ function openEmpModal(empId = '') {
     document.getElementById('empOtMultInput').value = '1.5';
     document.getElementById('empFieldModeInput').value = 'BIOMETRIC';
     document.getElementById('empAllowOdInput').checked = false;
+    document.getElementById('empAllowConvInput').checked = false;
+    document.getElementById('empConvRateInput').value = '0';
+    document.getElementById('empConvModeInput').value = 'PRO_RATA';
+    document.getElementById('empPortalEnabledInput').checked = false;
+    document.getElementById('empMobileInput').value = '';
+    document.getElementById('empPortalUserInput').value = '';
+    document.getElementById('empPortalPwdInput').value = '';
+    document.getElementById('empPortalPwdInput').dataset.clearFlag = '0';
+    document.getElementById('empPortalPwdInput').placeholder = 'Leave blank to let staff set on 1st login';
     document.getElementById('empPfInput').checked = true;
     document.getElementById('empEsicInput').checked = true;
     document.getElementById('empActiveInput').checked = true;
   }
   onEmpCategoryChange(!!empId);
+  toggleEmpConvFields();
   openModal('empModal');
+}
+
+function clearEmpModalPortalPassword() {
+  const inp = document.getElementById('empPortalPwdInput');
+  inp.value = '';
+  inp.dataset.clearFlag = '1';
+  inp.placeholder = 'Password will be cleared on Save';
+  alert('Password marked to be cleared. Click "Save Record" so the employee can set a fresh password on next login.');
+}
+
+function toggleEmpConvFields() {
+  const on = document.getElementById('empAllowConvInput').checked;
+  document.getElementById('empConvFieldsGrid').style.display = on ? 'grid' : 'none';
 }
 
 function onEmpCategoryChange(keepShift = false) {
@@ -2945,10 +4141,13 @@ function onEmpCategoryChange(keepShift = false) {
   document.getElementById('workerOdBox').style.display = isStaff ? 'none' : 'flex';
   if (!keepShift) {
     document.getElementById('empShiftInput').value = isStaff ? 'SH_STAFF' : 'SH_GEN';
+    document.getElementById('empAllowConvInput').checked = isStaff;
+    toggleEmpConvFields();
   }
 }
 
 function saveEmployee() {
+  if (!requirePermission('SUPER_ADMIN', 'Add / Edit Employee')) return;
   const origId = document.getElementById('empEditOrigId').value;
   const name = document.getElementById('empNameInput').value.trim();
   const rate = Number(document.getElementById('empRateInput').value);
@@ -2960,6 +4159,9 @@ function saveEmployee() {
     id, name, category: cat,
     fieldMode: cat === 'Staff' ? document.getElementById('empFieldModeInput').value : 'BIOMETRIC',
     allowOd: cat === 'Staff' ? true : document.getElementById('empAllowOdInput').checked,
+    allowConveyance: document.getElementById('empAllowConvInput').checked,
+    conveyanceRate: Number(document.getElementById('empConvRateInput').value || 0),
+    conveyanceMode: document.getElementById('empConvModeInput').value || 'PRO_RATA',
     dept: document.getElementById('empDeptInput').value.trim() || 'General',
     desig: document.getElementById('empDesigInput').value.trim() || (cat === 'Staff' ? 'Executive' : 'Operator'),
     shiftId: document.getElementById('empShiftInput').value,
@@ -2973,17 +4175,32 @@ function saveEmployee() {
     compOffOpening: 0
   };
 
+  const portalEnabled = document.getElementById('empPortalEnabledInput').checked;
+  const mobile = document.getElementById('empMobileInput').value.trim();
+  const portalUsername = document.getElementById('empPortalUserInput').value.trim().toLowerCase();
+  const newPortalPwd = document.getElementById('empPortalPwdInput').value;
+  const clearFlag = document.getElementById('empPortalPwdInput').dataset.clearFlag === '1';
+
+  obj.portalEnabled = portalEnabled;
+  obj.mobile = mobile;
+  obj.portalUsername = portalUsername;
+
   if (origId) {
     const idx = state.employees.findIndex(e => e.id === origId);
     if (idx > -1) {
       obj.elOpening = state.employees[idx].elOpening || 0;
       obj.compOffOpening = state.employees[idx].compOffOpening || 0;
+      if (clearFlag) obj.portalPassword = '';
+      else if (newPortalPwd && newPortalPwd.length >= 4) obj.portalPassword = newPortalPwd;
+      else obj.portalPassword = state.employees[idx].portalPassword || '';
       state.employees[idx] = obj;
     }
   } else {
     if (state.employees.some(e => e.id === id)) return alert('Biometric User ID already exists!');
+    obj.portalPassword = (newPortalPwd && newPortalPwd.length >= 4) ? newPortalPwd : '';
     state.employees.push(obj);
   }
+  logActivity('EMPLOYEE', origId ? 'Edited Employee' : 'Added Employee', obj.name, `Cat: ${obj.category} | Shift: ${obj.shiftId} | Rate: ₹${obj.rate}/${obj.wageType} | Active: ${obj.active}`);
   saveState();
   closeModal('empModal');
   populateEmployeeDropdowns();
@@ -2991,8 +4208,11 @@ function saveEmployee() {
 }
 
 function deleteEmployee(id) {
-  if (!confirm(`Delete employee ${id}?`)) return;
+  if (!requirePermission('SUPER_ADMIN', 'Delete Employee')) return;
+  const emp = state.employees.find(e => e.id === id);
+  if (!confirm(`Delete employee ${emp ? emp.name : id}?`)) return;
   state.employees = state.employees.filter(e => e.id !== id);
+  logActivity('EMPLOYEE', 'Deleted Employee', emp ? emp.name : id, `ID: ${id}`);
   saveState();
   populateEmployeeDropdowns();
   renderAll();
@@ -3021,6 +4241,7 @@ function updateLeaveModalOptions() {
 }
 
 function saveLeaveEntry() {
+  if (!requirePermission('ADMIN', 'Save Leave / OD Entry')) return;
   const empId = document.getElementById('lvEmpSelect').value;
   const date = document.getElementById('lvDateInput').value;
   const type = document.getElementById('lvTypeSelect').value;
@@ -3037,6 +4258,7 @@ function saveLeaveEntry() {
 
   state.leaves = state.leaves.filter(l => !(l.empId === empId && l.date === date));
   state.leaves.push({ id: 'LV' + Date.now(), empId, date, type, note });
+  logActivity('LEAVE_OD', `Applied ${type}`, emp.name, `Date: ${date} | Note: ${note || '—'}`);
   saveState();
   closeModal('odLeaveModal');
   renderAll();
@@ -3071,10 +4293,13 @@ function renderSettings() {
   document.getElementById('cfgFullAttBonus').value = s.fullAttendanceBonus;
   document.getElementById('cfgMonthlyEl').value = s.monthlyElAccrual;
   document.getElementById('cfgShortLeaves').value = s.monthlyShortLeaves;
+  if (document.getElementById('cfgShortLeaveMinMins')) document.getElementById('cfgShortLeaveMinMins').value = Number(s.shortLeaveMinMins || 60);
+  if (document.getElementById('cfgShortLeaveMaxMins')) document.getElementById('cfgShortLeaveMaxMins').value = Number(s.shortLeaveMaxMins || 150);
   document.getElementById('cfgSinglePunchMode').value = s.singlePunchMode || 'HALF_DAY';
   document.getElementById('cfgPfCapMode').value = s.pfCapMode || 'ACTUAL';
   document.getElementById('cfgCapMonthlyWithHol').checked = s.capMonthlyWithHol !== false;
   document.getElementById('cfgSmartShiftSwap').checked = s.smartShiftSwap !== false;
+  if (document.getElementById('cfgAutoShortLeave')) document.getElementById('cfgAutoShortLeave').checked = s.autoShortLeave !== false;
   const bu = document.getElementById('cfgBridgeUrl');
   if (bu && s.bridgeUrl) bu.value = s.bridgeUrl;
 
@@ -3089,8 +4314,8 @@ function renderSettings() {
         <td>${hrs} hrs</td>
         <td>${sh.group}</td>
         <td>
-          <button class="btn btn-light btn-xs" onclick="openShiftModal('${sh.id}')">Edit</button>
-          ${state.shifts.length > 1 ? `<button class="btn btn-red btn-xs" onclick="deleteShift('${sh.id}')">Del</button>` : ''}
+          ${isSuperAdmin() ? `<button class="btn btn-light btn-xs" onclick="openShiftModal('${sh.id}')">Edit</button>
+          ${state.shifts.length > 1 ? `<button class="btn btn-red btn-xs" onclick="deleteShift('${sh.id}')">Del</button>` : ''}` : '<span class="badge b-muted">Read Only</span>'}
         </td>
       </tr>
     `;
@@ -3098,6 +4323,7 @@ function renderSettings() {
 }
 
 function savePolicySettings() {
+  if (!requirePermission('SUPER_ADMIN', 'Save Company Rules')) return;
   state.settings.companyName = document.getElementById('cfgCompanyName').value.trim() || 'Cytox India Private Limited';
   state.settings.monthDays = Number(document.getElementById('cfgMonthDays').value) || 26;
   state.settings.workerGraceMins = Number(document.getElementById('cfgWorkerGrace').value) || 0;
@@ -3105,10 +4331,20 @@ function savePolicySettings() {
   state.settings.fullAttendanceBonus = Number(document.getElementById('cfgFullAttBonus').value) || 0;
   state.settings.monthlyElAccrual = Number(document.getElementById('cfgMonthlyEl').value) || 0;
   state.settings.monthlyShortLeaves = Number(document.getElementById('cfgShortLeaves').value) || 0;
+  if (document.getElementById('cfgShortLeaveMinMins')) {
+    state.settings.shortLeaveMinMins = Number(document.getElementById('cfgShortLeaveMinMins').value) || 60;
+  }
+  if (document.getElementById('cfgShortLeaveMaxMins')) {
+    const slMax = Number(document.getElementById('cfgShortLeaveMaxMins').value) || 150;
+    state.settings.shortLeaveMaxMins = slMax;
+    state.settings.shortLeaveMins = slMax;
+  }
   state.settings.singlePunchMode = document.getElementById('cfgSinglePunchMode').value;
   state.settings.pfCapMode = document.getElementById('cfgPfCapMode').value;
   state.settings.capMonthlyWithHol = document.getElementById('cfgCapMonthlyWithHol').checked;
   state.settings.smartShiftSwap = document.getElementById('cfgSmartShiftSwap').checked;
+  if (document.getElementById('cfgAutoShortLeave')) state.settings.autoShortLeave = document.getElementById('cfgAutoShortLeave').checked;
+  logActivity('RULES', 'Updated Company Rules', state.settings.companyName, `Days: ${state.settings.monthDays} | Grace W/S: ${state.settings.workerGraceMins}m/${state.settings.staffGraceMins}m | AutoShift: ${state.settings.smartShiftSwap}`);
   saveState();
   applyBranding();
   renderAll();
@@ -3623,6 +4859,7 @@ function refreshExcelPreview() {
 }
 
 function commitExcelPunches() {
+  if (!requirePermission('ADMIN', 'Import Excel Punches')) return;
   if (!parsedExcelEntries.length) return alert('No punch data found to import.');
   const autoCreate = document.getElementById('autoCreateEmpsCheck').checked;
   const replaceMonth = document.getElementById('replaceMonthPunchesCheck') && document.getElementById('replaceMonthPunchesCheck').checked;
@@ -3703,6 +4940,8 @@ function commitExcelPunches() {
   renderAll();
 
   const totalProcessed = addedPunches + alreadyPresent;
+  logActivity('IMPORT', 'Excel Attendance Import', detectedImportMonth || 'Excel', `${addedPunches} new punches added (+${newEmpsAdded} new employees)`);
+  saveState();
   document.getElementById('excelImportResultMsg').textContent =
     `✔ Loaded ${totalProcessed} punches for ${detectedImportMonth} (${addedPunches} new, ${alreadyPresent} already synced${newEmpsAdded > 0 ? `, +${newEmpsAdded} new employees` : ''})!`;
   document.getElementById('jumpToImportedMonthBtn').style.display = 'inline-flex';
@@ -3757,9 +4996,9 @@ function exportAttendanceCSV() {
 
 function exportPayrollCSV() {
   const ym = document.getElementById('payMonthPicker').value;
-  const rows = [['EmpID', 'Name', 'Category', 'WorkedDays', 'PaidHolidays', 'PayableDays', 'AbsentDays', 'EarnedWage', 'OT_Hours', 'OT_Pay', 'FullAttBonus', 'ExtraBonus', 'LateEarlyCut', 'PF_12pct', 'ESIC_0_75pct', 'Advance', 'NetDisbursement']];
+  const rows = [['EmpID', 'Name', 'Category', 'WorkedDays', 'PaidHolidays', 'PayableDays', 'AbsentDays', 'EarnedWage', 'OT_Hours', 'OT_Pay', 'FullAttBonus', 'Conveyance', 'Arrear', 'ExtraBonus', 'LateEarlyCut', 'PF_12pct', 'ESIC_0_75pct', 'Advance', 'NetDisbursement']];
   computePayrollRows(ym).forEach(r => {
-    rows.push([r.emp.id, r.emp.name, r.emp.category, r.workedDays, r.effectiveHolidayDays, r.payableDays, r.absentDays, r.baseEarned, r.otHours, r.otPay, r.fullAttBonus, r.extraBonus, r.shortCut, r.pfAmt, r.esicAmt, r.advance, r.netSalary]);
+    rows.push([r.emp.id, r.emp.name, r.emp.category, r.workedDays, r.effectiveHolidayDays, r.payableDays, r.absentDays, r.baseEarned, r.otHours, r.otPay, r.fullAttBonus, r.conveyancePay, r.arrear, r.extraBonus, r.shortCut, r.pfAmt, r.esicAmt, r.advance, r.netSalary]);
   });
   downloadCSV(rows, `Cytox_Salary_Disbursement_${ym}.csv`);
 }
@@ -3838,7 +5077,7 @@ function initPickers() {
 }
 
 function renderAll() {
-  const fns = [renderAttendance, renderPayroll, renderEmployees, renderLeaveTab, renderHolidays, renderSettings];
+  const fns = [renderAttendance, renderPayroll, renderEmployees, renderLeaveTab, renderRequestApprovalQueue, renderHolidays, renderSettings, renderSecurityTab, renderEssPortal];
   const errs = [];
   for (const fn of fns) {
     try { fn(); } catch (err) {
@@ -3860,14 +5099,1251 @@ function renderAll() {
   }
 }
 
+
+// ============================================================================
+// USERNAME/PASSWORD AUTH, ACTIVITY LOG & GLOBAL CLOUD SYNC ENGINE
+// ============================================================================
+const SESSION_USER_KEY = 'cytox_hrms_active_session_v2';
+let currentUser = null;
+let cloudPullTimer = null;
+
+function togglePwdVisibility(inputId, btn) {
+  const el = document.getElementById(inputId);
+  if (!el) return;
+  if (el.type === 'password') {
+    el.type = 'text';
+    if (btn) btn.textContent = 'Hide';
+  } else {
+    el.type = 'password';
+    if (btn) btn.textContent = 'Show';
+  }
+}
+
+function getViewerPerms() {
+  return (state.settings && state.settings.viewerPermissions) || {};
+}
+function isSuperAdmin() {
+  return !!(currentUser && currentUser.role === 'SUPER_ADMIN');
+}
+function canEditPunches() {
+  if (!currentUser) return false;
+  if (currentUser.role === 'SUPER_ADMIN' || currentUser.role === 'ADMIN') return true;
+  return currentUser.role === 'VIEWER' && !!getViewerPerms().editPunch;
+}
+function canManageLeaveOd() {
+  if (!currentUser) return false;
+  if (canEditPunches()) return true;
+  return currentUser.role === 'VIEWER' && !!getViewerPerms().manageLeaveOd;
+}
+function canEditArrear() {
+  if (!currentUser) return false;
+  if (isSuperAdmin()) return true;
+  return currentUser.role === 'VIEWER' && !!getViewerPerms().editArrear;
+}
+function canEditConveyance() {
+  if (!currentUser) return false;
+  if (isSuperAdmin()) return true;
+  return currentUser.role === 'VIEWER' && !!getViewerPerms().editConveyance;
+}
+function canEditBonus() {
+  if (!currentUser) return false;
+  if (isSuperAdmin()) return true;
+  return currentUser.role === 'VIEWER' && !!getViewerPerms().editBonus;
+}
+function canEditAdvance() {
+  if (!currentUser) return false;
+  if (isSuperAdmin()) return true;
+  return currentUser.role === 'VIEWER' && !!getViewerPerms().editAdvance;
+}
+function isEmployeeUser() {
+  return !!(currentUser && currentUser.role === 'EMPLOYEE');
+}
+function getSelfServiceCfg() {
+  return (state.settings && state.settings.selfService) || DEFAULT_STATE.settings.selfService;
+}
+function canSyncCloudData() {
+  return canEditPunches() || canEditArrear() || canEditConveyance() || canEditBonus() || canEditAdvance() || canManageLeaveOd() || isEmployeeUser();
+}
+function requirePermission(requiredRole, actionName) {
+  if (!currentUser) {
+    alert('Please sign in first.');
+    showLoginOverlay();
+    return false;
+  }
+  if (requiredRole === 'SUPER_ADMIN' && !isSuperAdmin()) {
+    logActivity('SECURITY', 'Blocked Unauthorized Action', actionName, `User ${currentUser.name} (${currentUser.role}) attempted Super Admin action`);
+    saveState(true);
+    alert(`Access Denied: "${actionName}" requires Super Admin authority.`);
+    return false;
+  }
+  if (requiredRole === 'ADMIN' && !canEditPunches()) {
+    logActivity('SECURITY', 'Blocked Unauthorized Action', actionName, `Read-Only Viewer ${currentUser.name} attempted edit`);
+    saveState(true);
+    alert(`Read-Only Mode: "${actionName}" requires Admin or Super Admin authority.`);
+    return false;
+  }
+  return true;
+}
+
+function logActivity(module, action, target, details) {
+  if (!Array.isArray(state.activityLog)) state.activityLog = [];
+  const now = new Date();
+  const timeStr = now.toLocaleString('en-IN', {
+    day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+  });
+  state.activityLog.unshift({
+    id: 'LOG_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+    ts: now.toISOString(),
+    date: now.toISOString().slice(0, 10),
+    timeStr,
+    user: currentUser ? `${currentUser.name} (${currentUser.username})` : 'System',
+    role: currentUser ? currentUser.role : 'SYSTEM',
+    module,
+    action,
+    target: String(target || '—'),
+    details: String(details || '—')
+  });
+  if (state.activityLog.length > 5000) {
+    state.activityLog = state.activityLog.slice(0, 5000);
+  }
+}
+
+function isEmployeePortalEligible(emp) {
+  if (!emp || emp.active === false) return false;
+  const ss = getSelfServiceCfg();
+  if (!ss.enabled) return false;
+  if (emp.portalEnabled === true) return true;
+  if (emp.portalEnabled === false) return false;
+  if (emp.category === 'Staff') return true;
+  return !!ss.allowWorkmen;
+}
+
+function setLoginMode(mode) {
+  const errBox = document.getElementById('loginErrorBox');
+  if (errBox) errBox.style.display = 'none';
+  const mgmtForm = document.getElementById('mgmtLoginForm');
+  const empForm = document.getElementById('empLoginForm');
+  const bMgmt = document.getElementById('tabBtnMgmtLogin');
+  const bEmp = document.getElementById('tabBtnEmpLogin');
+  if (mode === 'EMP') {
+    if (mgmtForm) mgmtForm.style.display = 'none';
+    if (empForm) empForm.style.display = 'block';
+    if (bMgmt) bMgmt.classList.remove('active');
+    if (bEmp) bEmp.classList.add('active');
+    toggleEmpFirstTimeSetup(false);
+    setTimeout(() => document.getElementById('empLoginIdentifier')?.focus(), 80);
+  } else {
+    if (mgmtForm) mgmtForm.style.display = 'block';
+    if (empForm) empForm.style.display = 'none';
+    if (bMgmt) bMgmt.classList.add('active');
+    if (bEmp) bEmp.classList.remove('active');
+    setTimeout(() => document.getElementById('loginUsernameInput')?.focus(), 80);
+  }
+}
+
+function toggleEmpFirstTimeSetup(show) {
+  const ss = getSelfServiceCfg();
+  const signInV = document.getElementById('empSignInView');
+  const setupV = document.getElementById('empFirstTimeView');
+  const errBox = document.getElementById('loginErrorBox');
+  if (errBox) errBox.style.display = 'none';
+  if (show) {
+    if (!ss.allowFirstTimeSetup) {
+      if (errBox) {
+        errBox.textContent = 'First-time self setup is disabled by Super Admin. Please contact HR/Admin for your password.';
+        errBox.style.display = 'block';
+      }
+      return;
+    }
+    const eligibleNoPwd = state.employees.filter(e => isEmployeePortalEligible(e) && !e.portalPassword);
+    const sel = document.getElementById('essSetupEmpSelect');
+    if (sel) {
+      sel.innerHTML = eligibleNoPwd.length
+        ? eligibleNoPwd.map(e => `<option value="${e.id}">${e.name} (${e.dept || e.category})${e.mobile ? ' • ' + e.mobile : ''}</option>`).join('')
+        : `<option value="">-- All eligible staff already have passwords set --</option>`;
+    }
+    document.getElementById('essSetupMobileInput').value = '';
+    document.getElementById('essSetupPwd1').value = '';
+    document.getElementById('essSetupPwd2').value = '';
+    if (signInV) signInV.style.display = 'none';
+    if (setupV) setupV.style.display = 'block';
+  } else {
+    if (signInV) signInV.style.display = 'block';
+    if (setupV) setupV.style.display = 'none';
+  }
+}
+
+function showLoginOverlay() {
+  document.getElementById('loginUsernameInput').value = '';
+  document.getElementById('loginPasswordInput').value = '';
+  const empIdIn = document.getElementById('empLoginIdentifier');
+  const empPwdIn = document.getElementById('empLoginPassword');
+  if (empIdIn) empIdIn.value = '';
+  if (empPwdIn) empPwdIn.value = '';
+  document.getElementById('loginErrorBox').style.display = 'none';
+  document.getElementById('loginCompanyTitle').textContent = state.settings.companyName || 'Cytox India Private Limited';
+  const ss = getSelfServiceCfg();
+  const empTabBtn = document.getElementById('tabBtnEmpLogin');
+  if (empTabBtn) empTabBtn.style.display = ss.enabled ? 'block' : 'none';
+  const ftWrap = document.getElementById('firstTimeSetupLinkWrap');
+  if (ftWrap) ftWrap.style.display = ss.allowFirstTimeSetup ? 'block' : 'none';
+
+  const loginSvg = document.getElementById('loginCytoxSvg');
+  const loginImg = document.getElementById('loginCustomLogoImg');
+  if (state.settings.customLogoDataUrl) {
+    loginSvg.style.display = 'none';
+    loginImg.src = state.settings.customLogoDataUrl;
+    loginImg.style.display = 'block';
+  } else {
+    loginSvg.style.display = 'block';
+    loginImg.style.display = 'none';
+  }
+  setLoginMode('MGMT');
+  document.getElementById('loginOverlay').style.display = 'flex';
+}
+
+function handleEmployeeLoginSubmit() {
+  const ss = getSelfServiceCfg();
+  const errBox = document.getElementById('loginErrorBox');
+  if (!ss.enabled) {
+    errBox.textContent = 'Employee Self-Service Portal is currently disabled by Super Admin.';
+    errBox.style.display = 'block';
+    return;
+  }
+  const identRaw = document.getElementById('empLoginIdentifier').value.trim();
+  const ident = identRaw.toLowerCase();
+  const identDigits = identRaw.replace(/\D/g, '');
+  const pwd = document.getElementById('empLoginPassword').value;
+
+  const emp = state.employees.find(e => {
+    if (!isEmployeePortalEligible(e)) return false;
+    const empMobileDigits = String(e.mobile || '').replace(/\D/g, '');
+    return (e.portalUsername && e.portalUsername.toLowerCase() === ident)
+      || (empMobileDigits && identDigits && empMobileDigits === identDigits)
+      || normName(e.name) === normName(identRaw)
+      || String(e.id || '').toLowerCase() === ident;
+  });
+
+  if (!emp) {
+    errBox.textContent = 'Employee not found or portal access not enabled. Check Mobile Number / Full Name.';
+    errBox.style.display = 'block';
+    return;
+  }
+  if (!emp.portalPassword) {
+    errBox.textContent = 'No password set yet for ' + emp.name + '. Click "First-Time Staff Login? Set Your Password Here" below.';
+    errBox.style.display = 'block';
+    return;
+  }
+  if (String(emp.portalPassword) !== String(pwd)) {
+    errBox.textContent = 'Incorrect password. If forgotten, ask Super Admin to reset it.';
+    errBox.style.display = 'block';
+    logActivity('SECURITY', 'Failed Staff Login', emp.name, 'Wrong password entered');
+    saveState(true);
+    return;
+  }
+
+  currentUser = {
+    id: emp.id,
+    empId: emp.id,
+    username: emp.portalUsername || emp.mobile || emp.name,
+    name: emp.name,
+    role: 'EMPLOYEE'
+  };
+  try { sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(currentUser)); } catch (e) {}
+  document.getElementById('loginOverlay').style.display = 'none';
+  logActivity('SECURITY', 'Staff Signed In (ESS)', emp.name, `Self-Service Portal Login`);
+  applyUserRoleUI();
+  saveState(true);
+  renderAll();
+}
+
+function handleEmpFirstTimeSetup() {
+  const ss = getSelfServiceCfg();
+  const errBox = document.getElementById('loginErrorBox');
+  if (!ss.enabled || !ss.allowFirstTimeSetup) {
+    errBox.textContent = 'First-time password setup is disabled by Super Admin.';
+    errBox.style.display = 'block';
+    return;
+  }
+  const empId = document.getElementById('essSetupEmpSelect').value;
+  const mob = document.getElementById('essSetupMobileInput').value.trim();
+  const p1 = document.getElementById('essSetupPwd1').value;
+  const p2 = document.getElementById('essSetupPwd2').value;
+  const emp = state.employees.find(e => e.id === empId && isEmployeePortalEligible(e));
+  if (!emp) {
+    errBox.textContent = 'Select a valid employee name.';
+    errBox.style.display = 'block';
+    return;
+  }
+  if (emp.portalPassword) {
+    errBox.textContent = 'This employee already has a password. Please sign in normally or ask Admin to reset.';
+    errBox.style.display = 'block';
+    return;
+  }
+  if (!p1 || p1.length < 4) {
+    errBox.textContent = 'Password must be at least 4 characters.';
+    errBox.style.display = 'block';
+    return;
+  }
+  if (p1 !== p2) {
+    errBox.textContent = 'Passwords do not match.';
+    errBox.style.display = 'block';
+    return;
+  }
+  emp.portalPassword = p1;
+  if (mob) emp.mobile = mob;
+  emp.portalEnabled = true;
+
+  currentUser = {
+    id: emp.id,
+    empId: emp.id,
+    username: emp.portalUsername || emp.mobile || emp.name,
+    name: emp.name,
+    role: 'EMPLOYEE'
+  };
+  try { sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(currentUser)); } catch (e) {}
+  document.getElementById('loginOverlay').style.display = 'none';
+  logActivity('SECURITY', 'Staff First-Time Password Setup', emp.name, `Mobile: ${emp.mobile || '—'}`);
+  applyUserRoleUI();
+  saveState();
+  renderAll();
+  alert(`Welcome ${emp.name}! Your personal password is saved. Next time sign in using your Mobile Number or Name + Password.`);
+}
+
+function handleLoginSubmit() {
+  const uname = document.getElementById('loginUsernameInput').value.trim().toLowerCase();
+  const pwd = document.getElementById('loginPasswordInput').value;
+  const errBox = document.getElementById('loginErrorBox');
+  const u = (state.users || []).find(x => String(x.username || '').toLowerCase() === uname && x.active !== false);
+  if (!u || String(u.password) !== String(pwd)) {
+    errBox.textContent = 'Invalid Username or Password. Please try again.';
+    errBox.style.display = 'block';
+    logActivity('SECURITY', 'Failed Login Attempt', uname || 'Empty', 'Invalid username or password');
+    saveState(true);
+    return;
+  }
+  currentUser = { id: u.id, username: u.username, name: u.name, role: u.role };
+  try { sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(currentUser)); } catch (e) {}
+  document.getElementById('loginOverlay').style.display = 'none';
+  logActivity('SECURITY', 'User Signed In', u.name, `Username: ${u.username} | Role: ${u.role}`);
+  applyUserRoleUI();
+  saveState(true);
+  renderAll();
+}
+
+function logoutCurrentUser() {
+  if (currentUser) {
+    logActivity('SECURITY', 'User Signed Out', currentUser.name, `Role: ${currentUser.role}`);
+    saveState(true);
+  }
+  currentUser = null;
+  try { sessionStorage.removeItem(SESSION_USER_KEY); } catch (e) {}
+  showLoginOverlay();
+}
+
+function restoreUserSession() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_USER_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (saved && saved.role === 'EMPLOYEE') {
+        const emp = state.employees.find(e => e.id === saved.empId && isEmployeePortalEligible(e));
+        if (emp) {
+          currentUser = { id: emp.id, empId: emp.id, username: emp.portalUsername || emp.mobile || emp.name, name: emp.name, role: 'EMPLOYEE' };
+          document.getElementById('loginOverlay').style.display = 'none';
+          applyUserRoleUI();
+          return;
+        }
+      } else {
+        const valid = (state.users || []).find(u => u.id === saved.id && u.active !== false);
+        if (valid) {
+          currentUser = { id: valid.id, username: valid.username, name: valid.name, role: valid.role };
+          document.getElementById('loginOverlay').style.display = 'none';
+          applyUserRoleUI();
+          return;
+        }
+      }
+    }
+  } catch (e) {}
+  showLoginOverlay();
+}
+
+function applyUserRoleUI() {
+  document.body.classList.remove('role-super', 'role-admin', 'role-viewer', 'role-employee');
+  const pill = document.getElementById('activeUserPill');
+  const banner = document.getElementById('readonlySecurityBanner');
+  const accBtn = document.getElementById('myAccountBtn');
+  if (!currentUser) {
+    if (pill) pill.textContent = '👤 Not Signed In';
+    if (banner) banner.style.display = 'none';
+    return;
+  }
+  const roleTag = currentUser.role === 'SUPER_ADMIN' ? 'Super Admin'
+    : (currentUser.role === 'ADMIN' ? 'Admin'
+    : (currentUser.role === 'EMPLOYEE' ? 'Staff Portal' : 'Payroll / Viewer'));
+  if (currentUser.role === 'SUPER_ADMIN') document.body.classList.add('role-super');
+  else if (currentUser.role === 'ADMIN') document.body.classList.add('role-admin');
+  else if (currentUser.role === 'EMPLOYEE') document.body.classList.add('role-employee');
+  else document.body.classList.add('role-viewer');
+
+  const ss = getSelfServiceCfg();
+  if (accBtn) {
+    const canSelfMod = isSuperAdmin() || ss.allowSelfPasswordChange || ss.allowSelfUsernameChange;
+    accBtn.style.display = canSelfMod ? 'inline-flex' : 'none';
+  }
+
+  if (pill) pill.innerHTML = `👤 ${currentUser.name} <span style="opacity:0.8;font-size:11px;">(${roleTag})</span>`;
+  if (banner) {
+    if (currentUser.role === 'VIEWER') {
+      const vp = getViewerPerms();
+      const allowedList = [];
+      if (vp.editArrear) allowedList.push('Arrear (+)');
+      if (vp.editConveyance) allowedList.push('Conveyance (+)');
+      if (vp.editBonus) allowedList.push('Extra Bonus (+)');
+      if (vp.editAdvance) allowedList.push('Advance (-)');
+      if (vp.manageLeaveOd) allowedList.push('Short Leave & OD');
+      if (vp.editPunch) allowedList.push('Punches');
+      const spanEl = banner.querySelector('span');
+      if (spanEl) {
+        spanEl.innerHTML = allowedList.length
+          ? `🧾 <strong>Payroll / Viewer Mode:</strong> You can view all records, export reports, and edit enabled fields: <b>${allowedList.join(', ')}</b>. All other settings &amp; rates are locked.`
+          : `🔒 <strong>Read-Only Mode:</strong> You can view attendance, verify salary breakups, print payslips, export CSVs, and inspect the Activity Log. Editing is locked.`;
+      }
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+}
+
+function renderSecurityTab() {
+  // 1. Audit Log Table
+  const q = (document.getElementById('auditSearchInput')?.value || '').toLowerCase();
+  const mod = document.getElementById('auditModuleFilter')?.value || 'ALL';
+  const dtF = document.getElementById('auditDateFilter')?.value || '';
+  const logs = (state.activityLog || []).filter(l => {
+    if (mod !== 'ALL' && l.module !== mod) return false;
+    if (dtF && l.date !== dtF) return false;
+    if (q && !`${l.user} ${l.module} ${l.action} ${l.target} ${l.details}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const countEl = document.getElementById('auditCountLabel');
+  if (countEl) countEl.textContent = logs.length;
+
+  const logBody = document.getElementById('auditLogBody');
+  if (logBody) {
+    logBody.innerHTML = logs.slice(0, 300).map(l => {
+      const rCls = l.role === 'SUPER_ADMIN' ? 'b-super' : (l.role === 'ADMIN' ? 'b-admin' : (l.role === 'VIEWER' ? 'b-viewer' : 'b-muted'));
+      return `
+        <tr>
+          <td style="white-space:nowrap;font-size:12px;"><strong>${l.timeStr}</strong></td>
+          <td><strong>${l.user}</strong> <span class="badge ${rCls}">${l.role}</span></td>
+          <td><span class="badge b-info">${l.module}</span></td>
+          <td><strong>${l.action}</strong></td>
+          <td>${l.target}</td>
+          <td style="font-size:12px;color:#334155;">${l.details}</td>
+        </tr>
+      `;
+    }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No activity events recorded yet.</td></tr>';
+  }
+
+  // 2. User Authority Table
+  const userBody = document.getElementById('userAuthTableBody');
+  if (userBody) {
+    const permDesc = {
+      SUPER_ADMIN: 'Full Control: Punches, Salaries, Employees, Rules, Users & Cloud Sync',
+      ADMIN: 'Admin / Punch Editor: Edit Punches, Gate Passes, Leaves/OD & Import Excel/Live',
+      VIEWER: 'Read-Only: View Attendance, Salary Breakups, Print Payslips & Export CSV'
+    };
+    const roleCls = { SUPER_ADMIN: 'b-super', ADMIN: 'b-admin', VIEWER: 'b-viewer' };
+    userBody.innerHTML = (state.users || []).map(u => `
+      <tr>
+        <td><strong>${u.name}</strong></td>
+        <td><code>${u.username}</code></td>
+        <td><span class="badge ${roleCls[u.role] || 'b-muted'}">${u.role}</span></td>
+        <td style="font-size:12px;color:var(--muted);">${permDesc[u.role] || ''}</td>
+        <td><span class="badge ${u.active !== false ? 'b-present' : 'b-absent'}">${u.active !== false ? 'Active' : 'Disabled'}</span></td>
+        <td>
+          <button class="btn btn-light btn-xs" onclick="openUserAuthModal('${u.id}')">Edit / Password</button>
+          ${(state.users.length > 1 && (!currentUser || currentUser.id !== u.id)) ? `<button class="btn btn-red btn-xs" onclick="deleteUserAuthority('${u.id}')">Del</button>` : ''}
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  // 2B. Viewer Permissions Checkboxes
+  const vp = getViewerPerms();
+  const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
+  setChk('vpEditArrear', vp.editArrear);
+  setChk('vpEditConveyance', vp.editConveyance);
+  setChk('vpEditBonus', vp.editBonus);
+  setChk('vpEditAdvance', vp.editAdvance);
+  setChk('vpManageLeaveOd', vp.manageLeaveOd);
+  setChk('vpEditPunch', vp.editPunch);
+
+  // 2C. Self-Service & Password Policy Checkboxes
+  const ss = getSelfServiceCfg();
+  setChk('ssAllowPwdChange', ss.allowSelfPasswordChange !== false);
+  setChk('ssAllowUserChange', ss.allowSelfUsernameChange !== false);
+  setChk('ssEssEnabled', ss.enabled !== false);
+  setChk('ssAllowFirstTime', ss.allowFirstTimeSetup !== false);
+  setChk('ssAllowWorkmen', !!ss.allowWorkmen);
+  setChk('ssAllowConvReq', ss.allowConveyanceReq !== false);
+
+  // 3. Cloud Sync Settings
+  const cs = state.settings.cloudSync || {};
+  const urlEl = document.getElementById('cfgCloudDbUrl');
+  const secEl = document.getElementById('cfgCloudAuthSecret');
+  const enEl = document.getElementById('cfgCloudEnabled');
+  if (urlEl && document.activeElement !== urlEl) urlEl.value = cs.dbUrl || '';
+  if (secEl && document.activeElement !== secEl) secEl.value = cs.authSecret || '';
+  if (enEl) enEl.checked = !!cs.enabled;
+  updateCloudStatusUI();
+}
+
+
+function saveViewerPermissions() {
+  if (!requirePermission('SUPER_ADMIN', 'Configure Viewer Permissions')) return;
+  state.settings.viewerPermissions = {
+    editArrear: document.getElementById('vpEditArrear').checked,
+    editConveyance: document.getElementById('vpEditConveyance').checked,
+    editBonus: document.getElementById('vpEditBonus').checked,
+    editAdvance: document.getElementById('vpEditAdvance').checked,
+    manageLeaveOd: document.getElementById('vpManageLeaveOd').checked,
+    editPunch: document.getElementById('vpEditPunch').checked
+  };
+  const enabledNames = Object.entries(state.settings.viewerPermissions).filter(([, v]) => v).map(([k]) => k).join(', ') || 'None (Strict Read-Only)';
+  logActivity('SECURITY', 'Updated Viewer Permissions', 'Viewer / Payroll Role', `Enabled: ${enabledNames}`);
+  saveState();
+  applyUserRoleUI();
+  renderAll();
+  alert('Viewer / Payroll Person permissions updated and saved!');
+}
+
+function openUserAuthModal(uid = '') {
+  if (!requirePermission('SUPER_ADMIN', 'Manage User Accounts')) return;
+  if (uid) {
+    const u = (state.users || []).find(x => x.id === uid);
+    if (!u) return;
+    document.getElementById('userAuthModalTitle').textContent = `Edit User: ${u.name}`;
+    document.getElementById('uaEditId').value = u.id;
+    document.getElementById('uaNameInput').value = u.name;
+    document.getElementById('uaUsernameInput').value = u.username;
+    document.getElementById('uaPwdInput').value = u.password || '';
+    document.getElementById('uaRoleInput').value = u.role;
+    document.getElementById('uaActiveInput').checked = u.active !== false;
+  } else {
+    document.getElementById('userAuthModalTitle').textContent = 'Add New User Account';
+    document.getElementById('uaEditId').value = '';
+    document.getElementById('uaNameInput').value = '';
+    document.getElementById('uaUsernameInput').value = '';
+    document.getElementById('uaPwdInput').value = '';
+    document.getElementById('uaRoleInput').value = 'VIEWER';
+    document.getElementById('uaActiveInput').checked = true;
+  }
+  openModal('userAuthModal');
+}
+
+function saveUserAuthority() {
+  if (!requirePermission('SUPER_ADMIN', 'Save User Account')) return;
+  const editId = document.getElementById('uaEditId').value;
+  const name = document.getElementById('uaNameInput').value.trim();
+  const username = document.getElementById('uaUsernameInput').value.trim().toLowerCase();
+  const password = document.getElementById('uaPwdInput').value;
+  const role = document.getElementById('uaRoleInput').value;
+  const active = document.getElementById('uaActiveInput').checked;
+  if (!name || !username || password.length < 4) return alert('Enter Full Name, Username, and a Password (at least 4 characters).');
+
+  const dup = (state.users || []).find(u => u.username.toLowerCase() === username && u.id !== editId);
+  if (dup) return alert('That username is already in use. Choose another username.');
+
+  if (editId) {
+    const idx = state.users.findIndex(u => u.id === editId);
+    if (idx > -1) {
+      state.users[idx] = { id: editId, name, username, password, role, active };
+      logActivity('SECURITY', 'Updated User Account', name, `Username: ${username} | Role: ${role} | Active: ${active}`);
+    }
+  } else {
+    state.users.push({ id: 'USR_' + Date.now(), name, username, password, role, active });
+    logActivity('SECURITY', 'Added User Account', name, `Username: ${username} | Role: ${role}`);
+  }
+  saveState();
+  closeModal('userAuthModal');
+  renderSecurityTab();
+}
+
+function deleteUserAuthority(uid) {
+  if (!requirePermission('SUPER_ADMIN', 'Delete User Account')) return;
+  const u = (state.users || []).find(x => x.id === uid);
+  if (!u) return;
+  if (!confirm(`Remove user "${u.name}" (${u.username})?`)) return;
+  state.users = state.users.filter(x => x.id !== uid);
+  logActivity('SECURITY', 'Deleted User Account', u.name, `Username: ${u.username} | Role: ${u.role}`);
+  saveState();
+  renderSecurityTab();
+}
+
+function exportActivityLogCSV() {
+  const rows = [['DateTime_IST', 'User', 'Role', 'Module', 'Action', 'Target', 'Details']];
+  (state.activityLog || []).forEach(l => {
+    rows.push([l.timeStr, l.user, l.role, l.module, l.action, l.target, l.details]);
+  });
+  downloadCSV(rows, `Cytox_HRMS_Activity_Log_${new Date().toISOString().slice(0,10)}.csv`);
+}
+
+// ============================================================================
+// GLOBAL CLOUD SYNC (FIREBASE RTDB REST)
+// ============================================================================
+function buildCloudEndpoint() {
+  const cs = state.settings.cloudSync || {};
+  let url = (cs.dbUrl || '').trim();
+  if (!url) return '';
+  if (!url.endsWith('.json')) {
+    url = url.replace(/\/+$/, '') + '/cytox_hrms.json';
+  }
+  if (cs.authSecret && cs.authSecret.trim()) {
+    url += (url.includes('?') ? '&' : '?') + 'auth=' + encodeURIComponent(cs.authSecret.trim());
+  }
+  return url;
+}
+
+function updateCloudStatusUI(customMsg = '') {
+  const cs = state.settings.cloudSync || {};
+  const pill = document.getElementById('cloudStatusPill');
+  const box = document.getElementById('cloudSyncStatusDetail');
+  if (cs.enabled && cs.dbUrl) {
+    if (pill) {
+      pill.textContent = cs.lastSyncAt ? `☁ Cloud Synced (${cs.lastSyncAt})` : '☁ Cloud Connected';
+      pill.style.background = 'rgba(5, 150, 105, 0.35)';
+    }
+    if (box) {
+      box.innerHTML = customMsg || `<strong>☁ Cloud Sync Active:</strong> Connected to <code>${cs.dbUrl}</code> • Last Sync: <b>${cs.lastSyncAt || 'Pending'}</b> • Auto-pull every 30s.`;
+    }
+  } else {
+    if (pill) {
+      pill.textContent = '☁ Local Mode';
+      pill.style.background = 'rgba(37,99,235,0.28)';
+    }
+    if (box) {
+      box.innerHTML = customMsg || `<strong>Current Mode:</strong> Local Browser Storage + IndexedDB (100% offline safe). Configure your Firebase URL above to sync live across all users worldwide.`;
+    }
+  }
+}
+
+async function saveCloudSyncSettings() {
+  if (!requirePermission('SUPER_ADMIN', 'Configure Cloud Sync')) return;
+  const dbUrl = document.getElementById('cfgCloudDbUrl').value.trim();
+  const authSecret = document.getElementById('cfgCloudAuthSecret').value.trim();
+  const enabled = document.getElementById('cfgCloudEnabled').checked;
+  if (enabled && !dbUrl.startsWith('https://')) {
+    return alert('Please enter a valid https:// Firebase Realtime Database URL.');
+  }
+  state.settings.cloudSync = { ...state.settings.cloudSync, dbUrl, authSecret, enabled };
+  logActivity('CLOUD', 'Updated Cloud Sync Config', enabled ? 'Enabled' : 'Disabled', dbUrl || 'None');
+  saveState(true);
+  applyCloudAutoPullTimer();
+  updateCloudStatusUI();
+  if (enabled && dbUrl) {
+    await pushToCloud(false);
+  } else {
+    alert('Cloud Sync settings saved.');
+  }
+}
+
+async function pushToCloud(silent = false) {
+  const endpoint = buildCloudEndpoint();
+  if (!endpoint) {
+    if (!silent) alert('Configure your Firebase Realtime Database URL in Tab 5 first.');
+    return;
+  }
+  if (!canSyncCloudData()) {
+    if (!silent) alert('Read-Only Viewers cannot push changes to Cloud.');
+    return;
+  }
+  try {
+    const resp = await fetch(endpoint, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state)
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const tStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    state.settings.cloudSync.lastSyncAt = tStr;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    updateCloudStatusUI(`<strong>✔ Cloud Push Successful (${tStr}):</strong> All employees, punches, salaries, and activity logs are live for all users.`);
+    if (!silent) alert('All data pushed to Cloud successfully!');
+  } catch (err) {
+    updateCloudStatusUI(`<span style="color:var(--red);font-weight:700;">Cloud Push Failed:</span> ${err.message}. Your local data is still 100% safe.`);
+    if (!silent) alert('Cloud Push failed: ' + err.message);
+  }
+}
+
+async function pullFromCloud(silent = false) {
+  const endpoint = buildCloudEndpoint();
+  if (!endpoint) {
+    if (!silent) alert('Configure your Firebase Realtime Database URL in Tab 5 first.');
+    return;
+  }
+  try {
+    const resp = await fetch(endpoint);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const cloudData = await resp.json();
+    if (!cloudData || !Array.isArray(cloudData.employees)) {
+      if (!silent) alert('Cloud database is empty. Click "Push Local → Cloud" first from the Super Admin PC.');
+      return;
+    }
+    const cloudTs = Number(cloudData.lastUpdatedAt || 0);
+    const localTs = Number(state.lastUpdatedAt || 0);
+    if (silent && cloudTs <= localTs) return;
+
+    const myCloudCfg = { ...state.settings.cloudSync };
+    state = normalizeLoadedState(cloudData);
+    state.settings.cloudSync = { ...state.settings.cloudSync, ...myCloudCfg, lastSyncAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) };
+    await saveState(true);
+    applyBranding();
+    populateEmployeeDropdowns();
+    renderAll();
+    updateCloudStatusUI();
+    if (!silent) alert('Latest live data pulled from Cloud successfully!');
+  } catch (err) {
+    if (!silent) alert('Cloud Pull failed: ' + err.message);
+  }
+}
+
+function copyShareableTeamLink() {
+  const cs = state.settings.cloudSync || {};
+  let baseUrl = window.location.origin + window.location.pathname;
+  if (window.location.protocol === 'file:') {
+    return alert('Deploy this file as index.html on Cloudflare Pages / GitHub Pages first, then click this button on your live link to copy the shareable team URL!');
+  }
+  let shareUrl = baseUrl;
+  if (cs.dbUrl) {
+    const payload = btoa(JSON.stringify({ u: cs.dbUrl, s: cs.authSecret || '' }));
+    shareUrl = `${baseUrl}?cloud=${encodeURIComponent(payload)}`;
+  }
+  navigator.clipboard.writeText(shareUrl).then(() => {
+    alert('Shareable Team Link copied! Anyone in the world can open it and sign in with their assigned Username & Password.');
+  }).catch(() => {
+    prompt('Copy this Shareable Team Link:', shareUrl);
+  });
+}
+
+function checkUrlCloudBootstrap() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const cParam = params.get('cloud');
+    if (cParam) {
+      const decoded = JSON.parse(atob(decodeURIComponent(cParam)));
+      if (decoded && decoded.u && decoded.u.startsWith('https://')) {
+        state.settings.cloudSync = {
+          ...state.settings.cloudSync,
+          dbUrl: decoded.u,
+          authSecret: decoded.s || '',
+          enabled: true
+        };
+        saveState(true);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+  } catch (e) {}
+}
+
+function applyCloudAutoPullTimer() {
+  if (cloudPullTimer) { clearInterval(cloudPullTimer); cloudPullTimer = null; }
+  if (state.settings.cloudSync && state.settings.cloudSync.enabled && state.settings.cloudSync.dbUrl) {
+    cloudPullTimer = setInterval(() => {
+      const anyModalOpen = document.querySelector('.modal-backdrop.open');
+      if (!anyModalOpen) pullFromCloud(true);
+    }, 30000);
+  }
+}
+
+
+// ============================================================================
+// SELF-SERVICE POLICY, MY ACCOUNT (CHANGE USERNAME/PWD) & STAFF ESS PORTAL
+// ============================================================================
+function saveSelfServicePolicy() {
+  if (!requirePermission('SUPER_ADMIN', 'Configure Self-Service & Password Policy')) return;
+  state.settings.selfService = {
+    allowSelfPasswordChange: document.getElementById('ssAllowPwdChange').checked,
+    allowSelfUsernameChange: document.getElementById('ssAllowUserChange').checked,
+    enabled: document.getElementById('ssEssEnabled').checked,
+    allowFirstTimeSetup: document.getElementById('ssAllowFirstTime').checked,
+    allowWorkmen: document.getElementById('ssAllowWorkmen').checked,
+    allowConveyanceReq: document.getElementById('ssAllowConvReq').checked,
+    allowPunchFixReq: document.getElementById('ssAllowConvReq').checked
+  };
+  logActivity('SECURITY', 'Updated Password & Staff Portal Policy', 'System Policy',
+    `SelfPwd: ${state.settings.selfService.allowSelfPasswordChange} | SelfUser: ${state.settings.selfService.allowSelfUsernameChange} | StaffPortal: ${state.settings.selfService.enabled}`);
+  saveState();
+  applyUserRoleUI();
+  renderAll();
+  alert('Password Control & Staff Self-Service Policy saved!');
+}
+
+function openMyProfileModal() {
+  if (!currentUser) return showLoginOverlay();
+  const ss = getSelfServiceCfg();
+  const canUser = isSuperAdmin() || ss.allowSelfUsernameChange !== false;
+  const canPwd = isSuperAdmin() || ss.allowSelfPasswordChange !== false;
+  if (!canUser && !canPwd) {
+    return alert('Self-change of Username & Password is locked by Super Admin. Please contact your Super Admin.');
+  }
+
+  const infoBox = document.getElementById('myProfileInfoBox');
+  const uInp = document.getElementById('myProfUsernameInput');
+  const mGrp = document.getElementById('myProfMobileGroup');
+  const mInp = document.getElementById('myProfMobileInput');
+
+  document.getElementById('myProfCurPwd').value = '';
+  document.getElementById('myProfNewPwd').value = '';
+  document.getElementById('myProfConfPwd').value = '';
+  document.getElementById('myProfNewPwdGroup').style.display = canPwd ? 'flex' : 'none';
+  document.getElementById('myProfConfPwdGroup').style.display = canPwd ? 'flex' : 'none';
+  uInp.disabled = !canUser;
+
+  if (isEmployeeUser()) {
+    const emp = state.employees.find(e => e.id === currentUser.empId);
+    if (!emp) return;
+    infoBox.innerHTML = `<strong>${emp.name}</strong> (Staff Self-Service) — You can update your login credentials below.`;
+    uInp.value = emp.portalUsername || '';
+    mGrp.style.display = 'flex';
+    mInp.value = emp.mobile || '';
+  } else {
+    const u = (state.users || []).find(x => x.id === currentUser.id);
+    if (!u) return;
+    infoBox.innerHTML = `<strong>${u.name}</strong> (${u.role}) — Update your username or password below.`;
+    uInp.value = u.username || '';
+    mGrp.style.display = 'none';
+  }
+  openModal('myProfileModal');
+}
+
+function saveMyProfileChanges() {
+  if (!currentUser) return;
+  const ss = getSelfServiceCfg();
+  const canUser = isSuperAdmin() || ss.allowSelfUsernameChange !== false;
+  const canPwd = isSuperAdmin() || ss.allowSelfPasswordChange !== false;
+
+  const newUsername = document.getElementById('myProfUsernameInput').value.trim().toLowerCase();
+  const curPwd = document.getElementById('myProfCurPwd').value;
+  const newPwd = document.getElementById('myProfNewPwd').value;
+  const confPwd = document.getElementById('myProfConfPwd').value;
+
+  if (newPwd && !canPwd) return alert('Password self-change is disabled by Super Admin.');
+  if (newPwd && newPwd.length < 4) return alert('New password must be at least 4 characters.');
+  if (newPwd && newPwd !== confPwd) return alert('New Password and Confirm Password do not match.');
+
+  if (isEmployeeUser()) {
+    const emp = state.employees.find(e => e.id === currentUser.empId);
+    if (!emp) return;
+    if (String(emp.portalPassword || '') !== String(curPwd)) {
+      return alert('Current Password is incorrect.');
+    }
+    const newMob = document.getElementById('myProfMobileInput').value.trim();
+    if (canUser && newUsername) {
+      const dupEmp = state.employees.find(e => e.id !== emp.id && e.portalUsername && e.portalUsername.toLowerCase() === newUsername);
+      if (dupEmp) return alert('That username is already used by another employee.');
+      emp.portalUsername = newUsername;
+    }
+    emp.mobile = newMob;
+    if (canPwd && newPwd) emp.portalPassword = newPwd;
+    currentUser.username = emp.portalUsername || emp.mobile || emp.name;
+    try { sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(currentUser)); } catch (e) {}
+    logActivity('SECURITY', 'Staff Updated Own Credentials', emp.name, `Username: ${emp.portalUsername || '—'} | Mobile: ${emp.mobile || '—'}${newPwd ? ' | Password Changed' : ''}`);
+  } else {
+    const u = (state.users || []).find(x => x.id === currentUser.id);
+    if (!u) return;
+    if (String(u.password) !== String(curPwd)) {
+      return alert('Current Password is incorrect.');
+    }
+    if (canUser) {
+      if (!newUsername) return alert('Username cannot be empty.');
+      const dup = state.users.find(x => x.id !== u.id && x.username.toLowerCase() === newUsername);
+      if (dup) return alert('That username is already in use. Choose a different username.');
+      u.username = newUsername;
+      currentUser.username = newUsername;
+    }
+    if (canPwd && newPwd) u.password = newPwd;
+    try { sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(currentUser)); } catch (e) {}
+    logActivity('SECURITY', 'User Updated Own Credentials', u.name, `Username: ${u.username}${newPwd ? ' | Password Changed' : ''}`);
+  }
+
+  saveState();
+  closeModal('myProfileModal');
+  applyUserRoleUI();
+  renderAll();
+  alert('Your account credentials have been updated successfully!');
+}
+
+// ============================================================================
+// EMPLOYEE SELF-SERVICE PORTAL RENDERING & REQUEST SUBMISSION
+// ============================================================================
+function renderEssPortal() {
+  if (!isEmployeeUser()) return;
+  const emp = state.employees.find(e => e.id === currentUser.empId);
+  if (!emp) return;
+
+  const ymPicker = document.getElementById('essMonthPicker');
+  if (ymPicker && !ymPicker.value) {
+    ymPicker.value = document.getElementById('attMonthPicker').value || new Date().toISOString().slice(0, 7);
+  }
+  const ym = ymPicker ? ymPicker.value : new Date().toISOString().slice(0, 7);
+  const sh = getShiftById(emp.shiftId);
+
+  document.getElementById('essWelcomeTitle').textContent = `Welcome, ${emp.name}`;
+  document.getElementById('essWelcomeSub').textContent =
+    `${emp.category} • ${emp.dept} (${emp.desig}) • Shift: ${sh.name}${emp.mobile ? ' • 📱 ' + emp.mobile : ''}`;
+
+  const att = computeEmployeeMonthAttendance(emp, ym);
+  const bd = computePayableDaysBreakdown(emp, att.dailyRows);
+  const staffLed = emp.category === 'Staff' ? computeStaffLeaveAndCompOff(emp, ym) : null;
+  const myReqs = (state.employeeRequests || []).filter(r => r.empId === emp.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const pendingCount = myReqs.filter(r => r.status === 'PENDING').length;
+
+  document.getElementById('essKpiGrid').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Payable Days (${ym})</div><div class="kpi-val" style="color:var(--green)">${bd.payableDays}</div><div class="kpi-sub">${bd.workedDays} Worked + ${bd.effectiveHolidayDays} Paid Holidays</div></div>
+    <div class="kpi-card"><div class="kpi-label">Absent Days</div><div class="kpi-val" style="color:${bd.absentDays > 0 ? 'var(--red)' : 'var(--navy)'}">${bd.absentDays}</div><div class="kpi-sub">Submit OD / EL if applicable</div></div>
+    ${staffLed ? `
+      <div class="kpi-card"><div class="kpi-label">Earned Leave (EL)</div><div class="kpi-val" style="color:var(--navy)">${staffLed.closingEl.toFixed(1)}</div><div class="kpi-sub">Used this month: ${staffLed.elUsedMonth}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Comp-Off Balance</div><div class="kpi-val" style="color:var(--accent)">${staffLed.closingCo.toFixed(1)}</div><div class="kpi-sub">Earned: +${staffLed.coEarnedMonth} • Used: ${staffLed.coUsedMonth}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Short Leaves (≤2.5h)</div><div class="kpi-val" style="color:var(--amber)">${staffLed.shortLeavesUsed} / ${staffLed.maxShortLeaves}</div><div class="kpi-sub">Monthly relaxation quota</div></div>
+    ` : ''}
+    <div class="kpi-card"><div class="kpi-label">My Pending Requests</div><div class="kpi-val" style="color:var(--amber)">${pendingCount}</div><div class="kpi-sub">${myReqs.length} total requests submitted</div></div>
+  `;
+
+  // My Attendance Table
+  document.getElementById('essAttTableBody').innerHTML = att.dailyRows.map(r => {
+    const slLabel = r.shortLeaveMode === 'AUTO' ? 'Auto SL' : 'Short Leave';
+    const shortCell = r.gatePass
+      ? `<span class="badge b-info">Gate Pass</span>`
+      : (r.isHalfDay
+          ? `<span style="color:var(--amber);font-weight:700;">${r.rawShortMins}m</span> <span class="badge b-warn">Half Day</span>`
+          : (r.shortLeaveApplied
+              ? (r.shortMins > 0 ? `<span style="color:var(--red);font-weight:700;">${r.shortMins}m</span> <span class="badge b-staff">${slLabel}</span>` : `<span class="badge b-staff">${slLabel}</span>`)
+              : (r.shortMins > 0 ? `<span style="color:var(--red);font-weight:700;">${r.shortMins}m</span>` : '0m')));
+    const outCell = r.isSinglePunch ? `<span class="badge b-warn">MISSING OUT</span>` : `<strong>${r.outStr}</strong>`;
+    return `
+      <tr>
+        <td class="sticky-date-col"><strong>${r.date}</strong></td>
+        <td class="sticky-col-2" style="font-size:12px;">${r.shiftName}</td>
+        <td><strong>${r.inStr}</strong></td>
+        <td>${outCell}</td>
+        <td>${r.workedMins > 0 ? fmtHM(r.workedMins) + 'h' : '—'}</td>
+        <td>${shortCell}</td>
+        <td><span class="badge ${r.badgeClass}">${r.statusLabel}</span></td>
+        <td><button class="btn btn-light btn-xs" onclick="openEssRequestModal('${r.date}')">+ Request</button></td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);">No attendance records found for this month yet.</td></tr>';
+
+  // My Submitted Requests Table
+  document.getElementById('essReqCountLabel').textContent = myReqs.length;
+  const reqTypeLabels = {
+    EL: 'Earned Leave (EL)',
+    OD_FULL: 'On-Duty (Full Day)',
+    OD_HALF: 'On-Duty (Half Day)',
+    COMP_OFF: 'Compensatory Off',
+    SHORT_LEAVE: 'Short Leave (≤2.5h)',
+    CONVEYANCE: 'Conveyance Claim',
+    PUNCH_FIX: 'Punch Correction'
+  };
+  document.getElementById('essMyRequestsBody').innerHTML = myReqs.map(req => {
+    const stCls = req.status === 'APPROVED' ? 'b-present' : (req.status === 'REJECTED' ? 'b-absent' : 'b-warn');
+    const dateRange = (req.toDate && req.toDate !== req.fromDate) ? `${req.fromDate} → ${req.toDate}` : req.fromDate;
+    let extraInfo = req.reason || '—';
+    if (req.type === 'CONVEYANCE') extraInfo = `<strong>₹${Number(req.amount || 0).toLocaleString('en-IN')}</strong> — ${req.reason}`;
+    if (req.type === 'PUNCH_FIX') extraInfo = `<strong>IN ${req.inTime} / OUT ${req.outTime}</strong> — ${req.reason}`;
+    return `
+      <tr>
+        <td style="font-size:12px;">${req.createdStr || req.createdAt.slice(0, 10)}</td>
+        <td><span class="badge b-info">${reqTypeLabels[req.type] || req.type}</span></td>
+        <td><strong>${dateRange}</strong></td>
+        <td style="font-size:12.5px;">${extraInfo}</td>
+        <td><span class="badge ${stCls}">${req.status}</span></td>
+        <td style="font-size:12px;color:var(--muted);">${req.reviewedBy ? `${req.reviewedBy}: ${req.reviewNote || 'Processed'}` : 'Waiting for HR/Admin'}</td>
+        <td>${req.status === 'PENDING' ? `<button class="btn btn-red btn-xs" onclick="cancelEssRequest('${req.id}')">Cancel</button>` : '—'}</td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">You have not submitted any requests yet. Click "+ Apply Leave / OD / C-Off / SL / Conveyance" above.</td></tr>';
+}
+
+function openEssRequestModal(preDate = '') {
+  if (!isEmployeeUser()) return;
+  const emp = state.employees.find(e => e.id === currentUser.empId);
+  if (!emp) return;
+  const ss = getSelfServiceCfg();
+
+  const sel = document.getElementById('essReqType');
+  const opts = [];
+  if (emp.category === 'Staff') {
+    opts.push(`<option value="EL">Earned Leave (EL — Paid Leave)</option>`);
+    opts.push(`<option value="OD_FULL">On-Duty (OD) — Full Day Official Visit</option>`);
+    opts.push(`<option value="OD_HALF">On-Duty (OD) — Half Day Official Visit</option>`);
+    opts.push(`<option value="COMP_OFF">Compensatory Off (Comp-Off)</option>`);
+    opts.push(`<option value="SHORT_LEAVE">Short Leave (Up to 2.5 Hours Relaxation)</option>`);
+  } else {
+    opts.push(`<option value="OD_FULL">On-Duty (OD) — Full Day</option>`);
+    opts.push(`<option value="OD_HALF">On-Duty (OD) — Half Day</option>`);
+  }
+  if (ss.allowConveyanceReq !== false) {
+    opts.push(`<option value="CONVEYANCE">Conveyance Claim / Local Travel Allowance (₹)</option>`);
+    opts.push(`<option value="PUNCH_FIX">Missed Punch / Timing Correction</option>`);
+  }
+  sel.innerHTML = opts.join('');
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const dt = preDate || todayStr;
+  document.getElementById('essReqFromDate').value = dt;
+  document.getElementById('essReqToDate').value = dt;
+  document.getElementById('essReqAmount').value = '';
+  document.getElementById('essReqInTime').value = '09:30';
+  document.getElementById('essReqOutTime').value = '18:00';
+  document.getElementById('essReqReason').value = '';
+
+  const hint = document.getElementById('essReqBalanceHint');
+  if (emp.category === 'Staff') {
+    const ym = dt.slice(0, 7);
+    const led = computeStaffLeaveAndCompOff(emp, ym);
+    hint.innerHTML = `<strong>Your Current Balances (${ym}):</strong> EL = <b>${led.closingEl.toFixed(1)}</b> • Comp-Off = <b>${led.closingCo.toFixed(1)}</b> • Short Leaves Used = <b>${led.shortLeavesUsed}/${led.maxShortLeaves}</b>.`;
+  } else {
+    hint.innerHTML = `Your request will be sent to HR / Super Admin for review and approval.`;
+  }
+
+  onEssReqTypeChange();
+  openModal('essRequestModal');
+}
+
+function onEssReqTypeChange() {
+  const t = document.getElementById('essReqType').value;
+  const multiDay = (t === 'EL' || t === 'OD_FULL');
+  document.getElementById('essReqToGroup').style.display = multiDay ? 'flex' : 'none';
+  document.getElementById('essReqFromLabel').textContent = multiDay ? 'From Date *' : 'Date *';
+  document.getElementById('essReqAmountGroup').style.display = t === 'CONVEYANCE' ? 'flex' : 'none';
+  document.getElementById('essReqInGroup').style.display = t === 'PUNCH_FIX' ? 'flex' : 'none';
+  document.getElementById('essReqOutGroup').style.display = t === 'PUNCH_FIX' ? 'flex' : 'none';
+}
+
+function submitEssRequest() {
+  if (!isEmployeeUser()) return;
+  const emp = state.employees.find(e => e.id === currentUser.empId);
+  if (!emp) return;
+
+  const type = document.getElementById('essReqType').value;
+  const fromDate = document.getElementById('essReqFromDate').value;
+  let toDate = document.getElementById('essReqToDate').value || fromDate;
+  if (type !== 'EL' && type !== 'OD_FULL') toDate = fromDate;
+  if (toDate < fromDate) toDate = fromDate;
+
+  const amount = Number(document.getElementById('essReqAmount').value || 0);
+  const inTime = document.getElementById('essReqInTime').value;
+  const outTime = document.getElementById('essReqOutTime').value;
+  const reason = document.getElementById('essReqReason').value.trim();
+
+  if (!fromDate || !reason) return alert('Please select a Date and enter your Reason / Remarks.');
+  if (type === 'CONVEYANCE' && amount <= 0) return alert('Enter a valid Conveyance Claim Amount (₹).');
+  if (type === 'PUNCH_FIX' && (!inTime || !outTime)) return alert('Enter both Actual Punch In and Punch Out times.');
+
+  const now = new Date();
+  const reqObj = {
+    id: 'REQ_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+    empId: emp.id,
+    empName: emp.name,
+    type,
+    fromDate,
+    toDate,
+    amount: type === 'CONVEYANCE' ? amount : 0,
+    inTime: type === 'PUNCH_FIX' ? inTime : '',
+    outTime: type === 'PUNCH_FIX' ? outTime : '',
+    reason,
+    status: 'PENDING',
+    createdAt: now.toISOString(),
+    createdStr: now.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }),
+    reviewedBy: '',
+    reviewNote: ''
+  };
+
+  if (!Array.isArray(state.employeeRequests)) state.employeeRequests = [];
+  state.employeeRequests.unshift(reqObj);
+  logActivity('LEAVE_OD', `Submitted ${type} Request`, emp.name, `Date: ${fromDate}${toDate !== fromDate ? ' to ' + toDate : ''} | ${reason}`);
+  saveState();
+  closeModal('essRequestModal');
+  renderEssPortal();
+  alert('Request submitted successfully! It is now in the HR / Admin approval queue.');
+}
+
+function cancelEssRequest(reqId) {
+  if (!isEmployeeUser()) return;
+  const req = (state.employeeRequests || []).find(r => r.id === reqId && r.empId === currentUser.empId && r.status === 'PENDING');
+  if (!req) return;
+  if (!confirm('Cancel this pending request?')) return;
+  state.employeeRequests = state.employeeRequests.filter(r => r.id !== reqId);
+  logActivity('LEAVE_OD', `Cancelled ${req.type} Request`, req.empName, `Date: ${req.fromDate}`);
+  saveState();
+  renderEssPortal();
+}
+
+// ============================================================================
+// ADMIN / SUPER ADMIN: EMPLOYEE REQUEST APPROVAL QUEUE
+// ============================================================================
+function openPendingRequestsQueue() {
+  switchTab('empTab');
+  const card = document.getElementById('reqApprovalCard');
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderRequestApprovalQueue() {
+  const allReqs = state.employeeRequests || [];
+  const pendingCount = allReqs.filter(r => r.status === 'PENDING').length;
+
+  const topBtn = document.getElementById('topbarPendingReqBtn');
+  const topCnt = document.getElementById('topbarReqCount');
+  const navBadge = document.getElementById('navReqBadge');
+  const lbl = document.getElementById('pendingReqCountLabel');
+
+  if (lbl) lbl.textContent = pendingCount;
+  if (topCnt) topCnt.textContent = pendingCount;
+  if (topBtn) topBtn.style.display = (pendingCount > 0 && canManageLeaveOd() && !isEmployeeUser()) ? 'inline-flex' : 'none';
+  if (navBadge) {
+    navBadge.textContent = pendingCount;
+    navBadge.style.display = (pendingCount > 0 && !isEmployeeUser()) ? 'inline-block' : 'none';
+  }
+
+  const filterVal = document.getElementById('reqStatusFilter')?.value || 'PENDING';
+  const filtered = allReqs.filter(r => filterVal === 'ALL' || r.status === filterVal);
+
+  const reqTypeLabels = {
+    EL: 'Earned Leave (EL)',
+    OD_FULL: 'On-Duty (Full Day)',
+    OD_HALF: 'On-Duty (Half Day)',
+    COMP_OFF: 'Compensatory Off',
+    SHORT_LEAVE: 'Short Leave (≤2.5h)',
+    CONVEYANCE: 'Conveyance Claim',
+    PUNCH_FIX: 'Punch Correction'
+  };
+
+  const tbody = document.getElementById('reqApprovalBody');
+  if (!tbody) return;
+  tbody.innerHTML = filtered.map(req => {
+    const emp = state.employees.find(e => e.id === req.empId);
+    const dispName = emp ? emp.name : req.empName;
+    const dateRange = (req.toDate && req.toDate !== req.fromDate) ? `${req.fromDate} → ${req.toDate}` : req.fromDate;
+    let detailStr = '—';
+    if (req.type === 'CONVEYANCE') detailStr = `<strong style="color:var(--green);">+₹${Number(req.amount || 0).toLocaleString('en-IN')}</strong>`;
+    else if (req.type === 'PUNCH_FIX') detailStr = `<strong>IN ${req.inTime} → OUT ${req.outTime}</strong>`;
+    else detailStr = `Month: ${req.fromDate.slice(0, 7)}`;
+
+    const stCls = req.status === 'APPROVED' ? 'b-present' : (req.status === 'REJECTED' ? 'b-absent' : 'b-warn');
+    const canApproveThis = req.type === 'CONVEYANCE' ? canEditConveyance()
+      : (req.type === 'PUNCH_FIX' ? canEditPunches() : canManageLeaveOd());
+
+    let actHtml = `<span style="font-size:11.5px;color:var(--muted);">${req.reviewedBy || '—'}${req.reviewNote ? ': ' + req.reviewNote : ''}</span>`;
+    if (req.status === 'PENDING') {
+      actHtml = canApproveThis
+        ? `<button class="btn btn-green btn-xs" onclick="processEmployeeRequest('${req.id}','APPROVED')">✔ Approve</button>
+           <button class="btn btn-red btn-xs" onclick="processEmployeeRequest('${req.id}','REJECTED')">✖ Reject</button>`
+        : `<span class="badge b-muted">Awaiting Admin</span>`;
+    }
+
+    return `
+      <tr>
+        <td class="sticky-col-1"><strong>${dispName}</strong><div style="font-size:10.5px;color:var(--muted);">${req.createdStr || ''}</div></td>
+        <td><span class="badge b-info">${reqTypeLabels[req.type] || req.type}</span></td>
+        <td><strong>${dateRange}</strong></td>
+        <td>${detailStr}</td>
+        <td style="font-size:12.5px;">${req.reason || '—'}</td>
+        <td><span class="badge ${stCls}">${req.status}</span></td>
+        <td>${actHtml}</td>
+      </tr>
+    `;
+  }).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No ${filterVal === 'PENDING' ? 'pending ' : ''}employee requests found.</td></tr>`;
+}
+
+function processEmployeeRequest(reqId, decision) {
+  const req = (state.employeeRequests || []).find(r => r.id === reqId);
+  if (!req || req.status !== 'PENDING') return;
+
+  const canAct = req.type === 'CONVEYANCE' ? canEditConveyance()
+    : (req.type === 'PUNCH_FIX' ? canEditPunches() : canManageLeaveOd());
+  if (!canAct) {
+    return requirePermission('ADMIN', `${decision} ${req.type} Request`);
+  }
+
+  let note = '';
+  if (decision === 'REJECTED') {
+    note = prompt('Optional rejection reason for employee:', 'Not approved') || 'Rejected';
+  } else {
+    note = 'Approved';
+  }
+
+  if (decision === 'APPROVED') {
+    if (req.type === 'CONVEYANCE') {
+      const ym = req.fromDate.slice(0, 7);
+      const key = `${req.empId}|${ym}`;
+      if (!state.payrollAdjustments[key]) state.payrollAdjustments[key] = { extraBonus: 0, advance: 0, arrear: 0 };
+      const emp = state.employees.find(e => e.id === req.empId);
+      if (emp) emp.allowConveyance = true;
+      const existingRows = computePayrollRows(ym);
+      const curRow = existingRows.find(x => x.emp.id === req.empId);
+      const baseConv = curRow ? curRow.conveyancePay : Number(state.payrollAdjustments[key].conveyance || 0);
+      state.payrollAdjustments[key].conveyance = baseConv + Number(req.amount || 0);
+    } else if (req.type === 'PUNCH_FIX') {
+      state.rawPunches = state.rawPunches.filter(p => !(p.empId === req.empId && p.ts.startsWith(req.fromDate)));
+      state.rawPunches.push({ empId: req.empId, ts: `${req.fromDate}T${req.inTime}:00`, source: 'Approved ESS Punch Fix' });
+      state.rawPunches.push({ empId: req.empId, ts: `${req.fromDate}T${req.outTime}:00`, source: 'Approved ESS Punch Fix' });
+    } else {
+      // EL, OD_FULL, OD_HALF, COMP_OFF, SHORT_LEAVE (supports multi-day range!)
+      let cur = req.fromDate;
+      const end = req.toDate || req.fromDate;
+      let guard = 0;
+      while (cur <= end && guard < 31) {
+        if (req.type === 'SHORT_LEAVE' && state.shortLeaveOverrides) {
+          delete state.shortLeaveOverrides[`${req.empId}|${cur}`];
+        }
+        state.leaves = state.leaves.filter(l => !(l.empId === req.empId && l.date === cur));
+        state.leaves.push({
+          id: 'LV' + Date.now() + '_' + guard,
+          empId: req.empId,
+          date: cur,
+          type: req.type,
+          note: req.reason || 'Approved ESS Request'
+        });
+        cur = addDays(cur, 1);
+        guard++;
+      }
+    }
+  }
+
+  req.status = decision;
+  req.reviewedBy = currentUser ? currentUser.name : 'Admin';
+  req.reviewNote = note;
+
+  logActivity(
+    req.type === 'CONVEYANCE' ? 'PAYROLL' : (req.type === 'PUNCH_FIX' ? 'PUNCH' : 'LEAVE_OD'),
+    `${decision === 'APPROVED' ? 'Approved' : 'Rejected'} ${req.type} Request`,
+    req.empName,
+    `Date: ${req.fromDate}${req.toDate !== req.fromDate ? '→' + req.toDate : ''} | Note: ${note}`
+  );
+  saveState();
+  renderAll();
+}
+
 // Boot
 repairDuplicateEmployeeIds(state);
+checkUrlCloudBootstrap();
 applyBranding();
 initPickers();
 populateEmployeeDropdowns();
 applyLiveBridgeTimer();
+applyCloudAutoPullTimer();
+restoreUserSession();
 renderAll();
-saveState();
+saveState(true);
+if (state.settings.cloudSync && state.settings.cloudSync.enabled && state.settings.cloudSync.dbUrl) {
+  pullFromCloud(true);
+}
 </script>
 </body>
 </html>
