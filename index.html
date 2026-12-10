@@ -587,6 +587,7 @@
     </div>
 
     <div id="loginErrorBox" class="login-err"></div>
+    <div id="loginCloudBanner" style="display:none;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:600;margin-bottom:9px;text-align:center;"></div>
 
     <!-- MODE 1: MANAGEMENT / HR / PAYROLL LOGIN -->
     <div id="mgmtLoginForm">
@@ -2202,8 +2203,10 @@ let parsedExcelEmployees = [];
 let detectedImportMonth = '';
 
 let cloudPushTimer = null;
-async function saveState(skipCloudPush = false) {
-  state.lastUpdatedAt = Date.now();
+async function saveState(skipCloudPush = false, preserveTimestamp = false) {
+  if (!preserveTimestamp) {
+    state.lastUpdatedAt = Date.now();
+  }
   const serialized = JSON.stringify(state);
   try {
     localStorage.setItem(STORAGE_KEY, serialized);
@@ -5303,28 +5306,44 @@ function showLoginOverlay() {
   document.getElementById('loginOverlay').style.display = 'flex';
 }
 
-function handleEmployeeLoginSubmit() {
-  const ss = getSelfServiceCfg();
+async function handleEmployeeLoginSubmit() {
   const errBox = document.getElementById('loginErrorBox');
+  const cloudBanner = document.getElementById('loginCloudBanner');
+  errBox.style.display = 'none';
+
+  const findMatchingEmp = (identRaw) => {
+    const ident = identRaw.toLowerCase();
+    const identDigits = identRaw.replace(/\D/g, '');
+    return state.employees.find(e => {
+      if (!isEmployeePortalEligible(e)) return false;
+      const empMobileDigits = String(e.mobile || '').replace(/\D/g, '');
+      return (e.portalUsername && e.portalUsername.toLowerCase() === ident)
+        || (empMobileDigits && identDigits && empMobileDigits === identDigits)
+        || normName(e.name) === normName(identRaw)
+        || String(e.id || '').toLowerCase() === ident;
+    });
+  };
+
+  const identRaw = document.getElementById('empLoginIdentifier').value.trim();
+  const pwd = document.getElementById('empLoginPassword').value;
+
+  let emp = findMatchingEmp(identRaw);
+  if ((!emp || !emp.portalPassword || String(emp.portalPassword) !== String(pwd)) && state.settings.cloudSync && state.settings.cloudSync.enabled && state.settings.cloudSync.dbUrl) {
+    if (cloudBanner) {
+      cloudBanner.textContent = '☁ Syncing latest staff credentials from Cloud...';
+      cloudBanner.style.display = 'block';
+    }
+    await pullFromCloud(true, true);
+    if (cloudBanner) cloudBanner.style.display = 'none';
+    emp = findMatchingEmp(identRaw);
+  }
+
+  const ss = getSelfServiceCfg();
   if (!ss.enabled) {
     errBox.textContent = 'Employee Self-Service Portal is currently disabled by Super Admin.';
     errBox.style.display = 'block';
     return;
   }
-  const identRaw = document.getElementById('empLoginIdentifier').value.trim();
-  const ident = identRaw.toLowerCase();
-  const identDigits = identRaw.replace(/\D/g, '');
-  const pwd = document.getElementById('empLoginPassword').value;
-
-  const emp = state.employees.find(e => {
-    if (!isEmployeePortalEligible(e)) return false;
-    const empMobileDigits = String(e.mobile || '').replace(/\D/g, '');
-    return (e.portalUsername && e.portalUsername.toLowerCase() === ident)
-      || (empMobileDigits && identDigits && empMobileDigits === identDigits)
-      || normName(e.name) === normName(identRaw)
-      || String(e.id || '').toLowerCase() === ident;
-  });
-
   if (!emp) {
     errBox.textContent = 'Employee not found or portal access not enabled. Check Mobile Number / Full Name.';
     errBox.style.display = 'block';
@@ -5339,7 +5358,7 @@ function handleEmployeeLoginSubmit() {
     errBox.textContent = 'Incorrect password. If forgotten, ask Super Admin to reset it.';
     errBox.style.display = 'block';
     logActivity('SECURITY', 'Failed Staff Login', emp.name, 'Wrong password entered');
-    saveState(true);
+    saveState(true, true);
     return;
   }
 
@@ -5411,16 +5430,32 @@ function handleEmpFirstTimeSetup() {
   alert(`Welcome ${emp.name}! Your personal password is saved. Next time sign in using your Mobile Number or Name + Password.`);
 }
 
-function handleLoginSubmit() {
+async function handleLoginSubmit() {
   const uname = document.getElementById('loginUsernameInput').value.trim().toLowerCase();
   const pwd = document.getElementById('loginPasswordInput').value;
   const errBox = document.getElementById('loginErrorBox');
-  const u = (state.users || []).find(x => String(x.username || '').toLowerCase() === uname && x.active !== false);
+  const cloudBanner = document.getElementById('loginCloudBanner');
+  errBox.style.display = 'none';
+
+  let u = (state.users || []).find(x => String(x.username || '').toLowerCase() === uname && x.active !== false);
+  if ((!u || String(u.password) !== String(pwd)) && state.settings.cloudSync && state.settings.cloudSync.enabled && state.settings.cloudSync.dbUrl) {
+    if (cloudBanner) {
+      cloudBanner.textContent = '☁ Syncing latest user accounts from Cloud...';
+      cloudBanner.style.display = 'block';
+    }
+    await pullFromCloud(true, true);
+    if (cloudBanner) cloudBanner.style.display = 'none';
+    u = (state.users || []).find(x => String(x.username || '').toLowerCase() === uname && x.active !== false);
+  }
+
   if (!u || String(u.password) !== String(pwd)) {
-    errBox.textContent = 'Invalid Username or Password. Please try again.';
+    const cloudOn = !!(state.settings.cloudSync && state.settings.cloudSync.enabled && state.settings.cloudSync.dbUrl);
+    errBox.textContent = cloudOn
+      ? 'Invalid Username or Password. Please verify credentials or ask Super Admin to Push latest accounts to Cloud.'
+      : 'Invalid Username or Password. (Note: This device is in Local Mode — open the Shareable Team Link from Admin once to sync cloud accounts.)';
     errBox.style.display = 'block';
     logActivity('SECURITY', 'Failed Login Attempt', uname || 'Empty', 'Invalid username or password');
-    saveState(true);
+    saveState(true, true);
     return;
   }
   currentUser = { id: u.id, username: u.username, name: u.name, role: u.role };
@@ -5428,7 +5463,7 @@ function handleLoginSubmit() {
   document.getElementById('loginOverlay').style.display = 'none';
   logActivity('SECURITY', 'User Signed In', u.name, `Username: ${u.username} | Role: ${u.role}`);
   applyUserRoleUI();
-  saveState(true);
+  saveState(true, true);
   renderAll();
 }
 
@@ -5780,28 +5815,29 @@ async function pushToCloud(silent = false) {
   }
 }
 
-async function pullFromCloud(silent = false) {
+async function pullFromCloud(silent = false, forcePull = false) {
   const endpoint = buildCloudEndpoint();
   if (!endpoint) {
     if (!silent) alert('Configure your Firebase Realtime Database URL in Tab 5 first.');
-    return;
+    return false;
   }
   try {
-    const resp = await fetch(endpoint);
+    const resp = await fetch(endpoint, { cache: 'no-store' });
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const cloudData = await resp.json();
     if (!cloudData || !Array.isArray(cloudData.employees)) {
       if (!silent) alert('Cloud database is empty. Click "Push Local → Cloud" first from the Super Admin PC.');
-      return;
+      return false;
     }
     const cloudTs = Number(cloudData.lastUpdatedAt || 0);
     const localTs = Number(state.lastUpdatedAt || 0);
-    if (silent && cloudTs <= localTs) return;
+    if (silent && !forcePull && localTs > 0 && cloudTs <= localTs) return false;
 
     const myCloudCfg = { ...state.settings.cloudSync };
     state = normalizeLoadedState(cloudData);
+    state.lastUpdatedAt = cloudTs || Date.now();
     state.settings.cloudSync = { ...state.settings.cloudSync, ...myCloudCfg, lastSyncAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) };
-    await saveState(true);
+    await saveState(true, true);
     applyBranding();
     populateEmployeeDropdowns();
     renderAll();
@@ -5843,11 +5879,13 @@ function checkUrlCloudBootstrap() {
           authSecret: decoded.s || '',
           enabled: true
         };
-        saveState(true);
+        saveState(true, true);
         window.history.replaceState({}, document.title, window.location.pathname);
+        return true;
       }
     }
   } catch (e) {}
+  return false;
 }
 
 function applyCloudAutoPullTimer() {
@@ -6332,7 +6370,7 @@ function processEmployeeRequest(reqId, decision) {
 
 // Boot
 repairDuplicateEmployeeIds(state);
-checkUrlCloudBootstrap();
+const didCloudBootstrap = checkUrlCloudBootstrap();
 applyBranding();
 initPickers();
 populateEmployeeDropdowns();
@@ -6340,9 +6378,19 @@ applyLiveBridgeTimer();
 applyCloudAutoPullTimer();
 restoreUserSession();
 renderAll();
-saveState(true);
+saveState(true, true);
 if (state.settings.cloudSync && state.settings.cloudSync.enabled && state.settings.cloudSync.dbUrl) {
-  pullFromCloud(true);
+  const b = document.getElementById('loginCloudBanner');
+  if (b && !currentUser) {
+    b.textContent = '☁ Syncing latest accounts & attendance from Cloud...';
+    b.style.display = 'block';
+  }
+  pullFromCloud(true, didCloudBootstrap || !state.lastUpdatedAt).then(() => {
+    if (b) {
+      b.textContent = '✔ Cloud Sync Connected — Ready to Sign In';
+      setTimeout(() => { b.style.display = 'none'; }, 2500);
+    }
+  });
 }
 </script>
 </body>
