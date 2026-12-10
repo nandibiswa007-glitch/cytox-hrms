@@ -2049,8 +2049,8 @@ const DEFAULT_STATE = {
     bridgeUrl: 'http://localhost:8080/api/punches',
     autoSyncEnabled: false,
     cloudSync: {
-      enabled: false,
-      dbUrl: '',
+      enabled: true,
+      dbUrl: 'https://cytox-hrms-default-rtdb.asia-southeast1.firebasedatabase.app/',
       authSecret: '',
       lastSyncAt: ''
     }
@@ -2145,6 +2145,13 @@ function normalizeLoadedState(parsed) {
       group: h.group || 'ALL'
     }))
   };
+  if (!merged.settings.cloudSync || !merged.settings.cloudSync.dbUrl) {
+    merged.settings.cloudSync = {
+      ...(merged.settings.cloudSync || {}),
+      enabled: true,
+      dbUrl: 'https://cytox-hrms-default-rtdb.asia-southeast1.firebasedatabase.app/'
+    };
+  }
   if (!merged.settings.shortLeaveMinMins) {
     merged.settings.shortLeaveMinMins = 60;
   }
@@ -2237,17 +2244,25 @@ function switchTab(tabId) {
 }
 
 function applyBranding() {
-  document.getElementById('companyNameHeader').textContent = state.settings.companyName;
-  document.title = `Cyto-X HRMS — ${state.settings.companyName}`;
+  const cname = state.settings.companyName || 'Cytox India Private Limited';
+  document.getElementById('companyNameHeader').textContent = cname;
+  const loginTitle = document.getElementById('loginCompanyTitle');
+  if (loginTitle) loginTitle.textContent = cname;
+  document.title = `Cyto-X HRMS — ${cname}`;
   const svg = document.getElementById('defaultCytoxSvg');
   const img = document.getElementById('customLogoImg');
+  const loginSvg = document.getElementById('loginCytoxSvg');
+  const loginImg = document.getElementById('loginCustomLogoImg');
   if (state.settings.customLogoDataUrl) {
-    svg.style.display = 'none';
-    img.src = state.settings.customLogoDataUrl;
-    img.style.display = 'block';
+    if (svg) svg.style.display = 'none';
+    if (img) { img.src = state.settings.customLogoDataUrl; img.style.display = 'block'; }
+    if (loginSvg) loginSvg.style.display = 'none';
+    if (loginImg) { loginImg.src = state.settings.customLogoDataUrl; loginImg.style.display = 'block'; }
   } else {
-    svg.style.display = 'block';
-    img.style.display = 'none';
+    if (svg) svg.style.display = 'block';
+    if (img) img.style.display = 'none';
+    if (loginSvg) loginSvg.style.display = 'block';
+    if (loginImg) loginImg.style.display = 'none';
   }
 }
 
@@ -5791,27 +5806,42 @@ async function pushToCloud(silent = false) {
   const endpoint = buildCloudEndpoint();
   if (!endpoint) {
     if (!silent) alert('Configure your Firebase Realtime Database URL in Tab 5 first.');
-    return;
+    return false;
   }
   if (!canSyncCloudData()) {
     if (!silent) alert('Read-Only Viewers cannot push changes to Cloud.');
-    return;
+    return false;
   }
   try {
+    const pushTs = Number(state.lastUpdatedAt || Date.now());
+    state.lastUpdatedAt = pushTs;
+    // Wrap state as a JSON string inside a Firebase-safe envelope so keys containing '/' or '.'
+    // (like CIPL/FBD/SP-014|2026-11) NEVER trigger Firebase HTTP 400 errors and empty arrays are preserved.
+    const envelope = {
+      v: 2,
+      lastUpdatedAt: pushTs,
+      payload: JSON.stringify(state)
+    };
     const resp = await fetch(endpoint, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(state)
+      body: JSON.stringify(envelope)
     });
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    if (!resp.ok) {
+      let errDetail = '';
+      try { errDetail = (await resp.text()).slice(0, 180); } catch (e) {}
+      throw new Error(`HTTP ${resp.status}${errDetail ? ' — ' + errDetail : ''}`);
+    }
     const tStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     state.settings.cloudSync.lastSyncAt = tStr;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-    updateCloudStatusUI(`<strong>✔ Cloud Push Successful (${tStr}):</strong> All employees, punches, salaries, and activity logs are live for all users.`);
-    if (!silent) alert('All data pushed to Cloud successfully!');
+    updateCloudStatusUI(`<strong>✔ Cloud Push Successful (${tStr}):</strong> All employees, users, logo, punches, salaries, and activity logs are live for all devices.`);
+    if (!silent) alert('All data pushed to Cloud successfully! Every other laptop & mobile will now sync automatically.');
+    return true;
   } catch (err) {
     updateCloudStatusUI(`<span style="color:var(--red);font-weight:700;">Cloud Push Failed:</span> ${err.message}. Your local data is still 100% safe.`);
     if (!silent) alert('Cloud Push failed: ' + err.message);
+    return false;
   }
 }
 
@@ -5823,13 +5853,32 @@ async function pullFromCloud(silent = false, forcePull = false) {
   }
   try {
     const resp = await fetch(endpoint, { cache: 'no-store' });
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    const cloudData = await resp.json();
+    if (!resp.ok) {
+      let errDetail = '';
+      try { errDetail = (await resp.text()).slice(0, 180); } catch (e) {}
+      throw new Error(`HTTP ${resp.status}${errDetail ? ' — ' + errDetail : ''}`);
+    }
+    const rawCloud = await resp.json();
+    if (!rawCloud) {
+      if (!silent) alert('Cloud database is empty. Click "Push Local → Cloud" first from the Super Admin PC.');
+      return false;
+    }
+
+    let cloudData = rawCloud;
+    if (typeof rawCloud.payload === 'string') {
+      try {
+        cloudData = JSON.parse(rawCloud.payload);
+      } catch (e) {
+        if (!silent) alert('Cloud payload could not be parsed.');
+        return false;
+      }
+    }
     if (!cloudData || !Array.isArray(cloudData.employees)) {
       if (!silent) alert('Cloud database is empty. Click "Push Local → Cloud" first from the Super Admin PC.');
       return false;
     }
-    const cloudTs = Number(cloudData.lastUpdatedAt || 0);
+
+    const cloudTs = Number(rawCloud.lastUpdatedAt || cloudData.lastUpdatedAt || 0);
     const localTs = Number(state.lastUpdatedAt || 0);
     if (silent && !forcePull && localTs > 0 && cloudTs <= localTs) return false;
 
@@ -5843,8 +5892,10 @@ async function pullFromCloud(silent = false, forcePull = false) {
     renderAll();
     updateCloudStatusUI();
     if (!silent) alert('Latest live data pulled from Cloud successfully!');
+    return true;
   } catch (err) {
     if (!silent) alert('Cloud Pull failed: ' + err.message);
+    return false;
   }
 }
 
