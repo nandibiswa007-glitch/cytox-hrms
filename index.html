@@ -452,6 +452,12 @@
   body.role-viewer .edit-only,
   body.role-viewer .super-only { display: none !important; }
   body.role-admin .super-only { display: none !important; }
+  body:not(.can-punch) .punch-edit-only { display: none !important; }
+  body.can-punch .punch-req-only { display: none !important; }
+  body:not(.can-leave) .leave-edit-only { display: none !important; }
+  body:not(.can-import) .import-edit-only { display: none !important; }
+  body:not(.can-salary) .salary-edit-only { display: none !important; }
+  body:not(.can-cloud-push) .cloud-push-only { display: none !important; }
 
 
   /* Frozen Employee Name Columns on Horizontal Scroll */
@@ -682,12 +688,13 @@
   <div class="topbar-right">
     <div class="save-pill"><span class="dot-live"></span><span id="autoSaveText">Auto-Saved</span></div>
     <div class="cloud-pill mgmt-only" id="cloudStatusPill" title="Cloud Sync Status — Click to manage" onclick="switchTab('securityTab')">☁ Local Mode</div>
-    <button class="btn btn-red mgmt-only edit-only" id="topbarPendingReqBtn" style="display:none;" onclick="openPendingRequestsQueue()">🔔 Requests <span id="topbarReqCount" class="req-count-pill" style="background:#fff;color:#dc2626;">0</span></button>
+    <button class="btn btn-red mgmt-only leave-edit-only" id="topbarPendingReqBtn" style="display:none;" onclick="openPendingRequestsQueue()">🔔 Requests <span id="topbarReqCount" class="req-count-pill" style="background:#fff;color:#dc2626;">0</span></button>
     <div class="user-pill" id="activeUserPill">👤 Not Signed In</div>
     <button class="btn btn-light" id="myAccountBtn" onclick="openMyProfileModal()" title="Change My Username / Password">🔑 My Account</button>
     <button class="btn btn-light mgmt-only super-only" onclick="openHolidayModal()">📅 Paid Holidays</button>
-    <button class="btn btn-blue mgmt-only edit-only" onclick="openPunchEditorModal()">+ Punch In / Out</button>
-    <button class="btn btn-green mgmt-only edit-only" onclick="switchTab('importTab')">⬆ Upload Excel / Device</button>
+    <button class="btn btn-blue mgmt-only punch-edit-only" onclick="openPunchEditorModal()">+ Punch In / Out</button>
+    <button class="btn btn-amber mgmt-only punch-req-only" onclick="openPayrollPunchRequestModal()">📝 Req Punch Fix</button>
+    <button class="btn btn-green mgmt-only import-edit-only" onclick="switchTab('importTab')">⬆ Upload Excel / Device</button>
     <button class="btn btn-amber" onclick="logoutCurrentUser()" title="Lock / Sign Out">🔒 Logout</button>
   </div>
 </header>
@@ -819,8 +826,9 @@
             <option value="CUT">With Late/Early Cut</option>
           </select>
           <button class="btn btn-light super-only" onclick="openHolidayModal()">📅 Paid Holidays</button>
-          <button class="btn btn-light edit-only" onclick="openShiftRosterModal()">⇄ Shift Change</button>
-          <button class="btn btn-blue edit-only" onclick="openPunchEditorModal()">+ Add / Edit Punch</button>
+          <button class="btn btn-light import-edit-only" onclick="openShiftRosterModal()">⇄ Shift Change</button>
+          <button class="btn btn-blue punch-edit-only" onclick="openPunchEditorModal()">+ Add / Edit Punch</button>
+          <button class="btn btn-amber punch-req-only" onclick="openPayrollPunchRequestModal()">📝 Request Punch Fix</button>
           <button class="btn btn-light" onclick="exportAttendanceCSV()">Export CSV</button>
         </div>
       </div>
@@ -891,7 +899,7 @@
             <option value="Worker">Workmen Only</option>
             <option value="Staff">Staff Only</option>
           </select>
-          <button class="btn btn-blue super-only" onclick="applyStatutoryPfEsicAll()">Auto-Sync PF &amp; ESIC</button>
+          <button class="btn btn-blue salary-edit-only" onclick="applyStatutoryPfEsicAll()">Auto-Sync PF &amp; ESIC</button>
           <select id="emergencyPayMode" class="super-only" onchange="saveEmergencyMode()">
             <option value="EXTRA_DAY">Double Shift: +1 Full Day + Excess OT</option>
             <option value="ALL_OT">Double Shift: All Night Hrs as OT</option>
@@ -978,8 +986,8 @@
             <option value="Worker">Workmen Only</option>
             <option value="Staff">Staff Only</option>
           </select>
-          <button class="btn btn-light edit-only" onclick="openShiftRosterModal()">⇄ Mid-Week Shift Change</button>
-          <button class="btn btn-blue super-only" onclick="applyStatutoryPfEsicAll()">Auto-Sync PF &amp; ESIC</button>
+          <button class="btn btn-light import-edit-only" onclick="openShiftRosterModal()">⇄ Mid-Week Shift Change</button>
+          <button class="btn btn-blue salary-edit-only" onclick="applyStatutoryPfEsicAll()">Auto-Sync PF &amp; ESIC</button>
           <button class="btn btn-primary super-only" onclick="openEmpModal()">+ Add Worker / Staff</button>
         </div>
       </div>
@@ -1011,8 +1019,8 @@
         </div>
         <div class="toolbar">
           <input type="month" id="leaveMonthPicker" onchange="renderLeaveTab()">
-          <button class="btn btn-primary edit-only" onclick="openOdLeaveModal()">+ Apply EL / Comp-Off / OD / Short Leave</button>
-          <button class="btn btn-amber super-only" onclick="openAdjustElModal()">± Adjust EL / Comp-Off</button>
+          <button class="btn btn-primary leave-edit-only" onclick="openOdLeaveModal()">+ Apply EL / Comp-Off / OD / Short Leave</button>
+          <button class="btn btn-amber leave-edit-only" onclick="openAdjustElModal()">± Adjust EL / Comp-Off</button>
         </div>
       </div>
 
@@ -1066,8 +1074,8 @@
         </div>
         <div class="toolbar">
           <button class="btn btn-blue" onclick="downloadDeviceBridgeScript()">⬇ Download SalaryBox Live Bridge (.py)</button>
-          <button class="btn btn-green edit-only" onclick="syncFromLocalDeviceBridge(false)">🔄 Sync Live Punches Now</button>
-          <button class="btn btn-light edit-only" id="autoSyncToggleBtn" onclick="toggleLiveBridgeAutoSync()">⏱ Auto-Sync: OFF</button>
+          <button class="btn btn-green import-edit-only" onclick="syncFromLocalDeviceBridge(false)">🔄 Sync Live Punches Now</button>
+          <button class="btn btn-light import-edit-only" id="autoSyncToggleBtn" onclick="toggleLiveBridgeAutoSync()">⏱ Auto-Sync: OFF</button>
         </div>
       </div>
 
@@ -1135,7 +1143,7 @@
         </div>
 
         <div class="toolbar">
-          <button class="btn btn-green edit-only" onclick="commitExcelPunches()">✔ Import All Employees &amp; Punches</button>
+          <button class="btn btn-green import-edit-only" onclick="commitExcelPunches()">✔ Import All Employees &amp; Punches</button>
           <button class="btn btn-blue" id="jumpToImportedMonthBtn" style="display:none;" onclick="switchTab('attendanceTab')">Open Attendance →</button>
           <span id="excelImportResultMsg" style="font-weight:700;color:var(--green);"></span>
         </div>
@@ -1147,7 +1155,7 @@
           <textarea id="rawPunchTextarea" rows="3" placeholder="54&#9;2026-12-08 08:58:12&#10;54&#9;2026-12-08 18:04:45"></textarea>
         </div>
         <div class="toolbar">
-          <button class="btn btn-green edit-only" onclick="processRawPunches()">Merge Raw Punches</button>
+          <button class="btn btn-green import-edit-only" onclick="processRawPunches()">Merge Raw Punches</button>
           <span id="importStatusMsg" style="font-weight:600;color:var(--green);"></span>
         </div>
       </div>
@@ -1363,52 +1371,66 @@
       <div class="card-header">
         <div>
           <div class="card-title">2B. Viewer / Payroll Person Feature Permissions (Enable / Disable)</div>
-          <div class="card-sub">Control which specific payroll/attendance fields a <b>Read-Only Viewer (Payroll Person)</b> is allowed to insert or edit</div>
+          <div class="card-sub">Default policy: <b>Punch Edit is LOCKED (Request Only)</b> while all salary-making actions are enabled for the Payroll Person</div>
         </div>
         <button class="btn btn-green" onclick="saveViewerPermissions()">✔ Save Viewer Permissions</button>
       </div>
 
       <div class="form-grid">
+        <div class="check-card" style="margin-top:0;background:#fef2f2;border-color:#fecaca;">
+          <input type="checkbox" id="vpEditPunch">
+          <div>
+            <strong>🔒 Allow Direct Punch Edit &amp; Gate Pass</strong>
+            <div style="font-size:11.5px;color:var(--red);">Keep OFF (Locked) so Payroll Person submits a <b>Punch Fix Request</b> for Admin/Super Admin approval instead of editing punch times directly.</div>
+          </div>
+        </div>
+        <div class="check-card" style="margin-top:0;">
+          <input type="checkbox" id="vpEditSalaryRate" checked>
+          <div>
+            <strong>Allow Salary Rate, PF &amp; ESIC Edit</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Payroll person can update Salary/Daily Rate and PF/ESIC flags in Tab 2.</div>
+          </div>
+        </div>
         <div class="check-card" style="margin-top:0;">
           <input type="checkbox" id="vpEditArrear" checked>
           <div>
-            <strong>Allow Viewer to Insert / Edit Arrear (+)</strong>
+            <strong>Allow Insert / Edit Arrear (+)</strong>
             <div style="font-size:11.5px;color:var(--muted);">Payroll person can enter monthly arrear amounts in Tab 2.</div>
           </div>
         </div>
         <div class="check-card" style="margin-top:0;">
           <input type="checkbox" id="vpEditConveyance" checked>
           <div>
-            <strong>Allow Viewer to Insert / Edit Conveyance (+)</strong>
-            <div style="font-size:11.5px;color:var(--muted);">Payroll person can enter/adjust monthly conveyance in Tab 2.</div>
+            <strong>Allow Insert / Edit Conveyance (+)</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Payroll person can enter/adjust monthly conveyance &amp; approve claims.</div>
           </div>
         </div>
         <div class="check-card" style="margin-top:0;">
-          <input type="checkbox" id="vpEditBonus">
+          <input type="checkbox" id="vpEditBonus" checked>
           <div>
-            <strong>Allow Viewer to Insert / Edit Extra Bonus (+)</strong>
+            <strong>Allow Insert / Edit Extra Bonus (+)</strong>
             <div style="font-size:11.5px;color:var(--muted);">Allow entering extra bonus/incentives in Tab 2.</div>
           </div>
         </div>
         <div class="check-card" style="margin-top:0;">
-          <input type="checkbox" id="vpEditAdvance">
+          <input type="checkbox" id="vpEditAdvance" checked>
           <div>
-            <strong>Allow Viewer to Insert / Edit Salary Advance (-)</strong>
+            <strong>Allow Insert / Edit Salary Advance (-)</strong>
             <div style="font-size:11.5px;color:var(--muted);">Allow entering salary advance deductions in Tab 2.</div>
           </div>
         </div>
         <div class="check-card" style="margin-top:0;">
-          <input type="checkbox" id="vpManageLeaveOd">
+          <input type="checkbox" id="vpManageLeaveOd" checked>
           <div>
-            <strong>Allow Viewer to Apply / Revoke Short Leave &amp; OD</strong>
-            <div style="font-size:11.5px;color:var(--muted);">Allow managing Short Leave &amp; OD waivers in Tab 1 &amp; Tab 3.</div>
+            <strong>Allow OD, EL, Comp-Off, Short Leave &amp; Balance Adjustments</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Manage OD, EL, Comp-Off, Short Leave, and ± EL/C-Off adjustments in Tab 1 &amp; Tab 3.</div>
           </div>
         </div>
         <div class="check-card" style="margin-top:0;">
-          <input type="checkbox" id="vpEditPunch">
+          <input type="checkbox" id="vpImportAttendance" checked>
           <div>
-            <strong>Allow Viewer to Edit Punches &amp; Gate Passes</strong>
-            <div style="font-size:11.5px;color:var(--muted);">Keep OFF if only Admin/Super Admin should edit biometric punches.</div>
+            <strong>Allow Excel / Live Device Import &amp; Shift Change</strong>
+            <div style="font-size:11.5px;color:var(--muted);">Pull raw biometric scans from Excel/USB/Live Device and assign shift changes.</div>
           </div>
         </div>
       </div>
@@ -1487,7 +1509,7 @@
         </div>
         <div class="toolbar">
           <button class="btn btn-blue" onclick="pullFromCloud(false)">⬇ Pull Latest from Cloud</button>
-          <button class="btn btn-green edit-only" onclick="pushToCloud(false)">⬆ Push Local → Cloud</button>
+          <button class="btn btn-green cloud-push-only" onclick="pushToCloud(false)">⬆ Push Local → Cloud</button>
           <button class="btn btn-primary" onclick="copyShareableTeamLink()">🔗 Copy Shareable Team Link</button>
         </div>
       </div>
@@ -1648,6 +1670,39 @@
     <div class="toolbar" style="justify-content:flex-end;margin-top:16px;">
       <button class="btn btn-light" onclick="closeModal('punchModal')">Cancel</button>
       <button class="btn btn-blue" onclick="saveUnifiedPunch()">✔ Save Punch In &amp; Out</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- PAYROLL / VIEWER PUNCH CORRECTION REQUEST MODAL (REQUIRES ADMIN / SUPER ADMIN APPROVAL) -->
+<div class="modal-backdrop" id="punchReqModal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head">
+      <h3>📝 Request Punch In / Out Correction (Admin Approval Required)</h3>
+      <button class="modal-close" onclick="closeModal('punchReqModal')">&times;</button>
+    </div>
+    <div class="helper-box" style="margin-top:0;margin-bottom:12px;">
+      Direct punch editing is locked for Payroll / Viewer accounts. Submit the corrected timing below—it will appear in <b>Tab 3 → Approvals</b> for 1-click Admin / Super Admin approval.
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Employee *</label><select id="prqEmpSelect" onchange="loadExistingPunchesIntoReqModal()"></select></div>
+      <div class="form-group"><label>Work Date *</label><input type="date" id="prqDateInput" onchange="loadExistingPunchesIntoReqModal()"></div>
+      <div class="form-group"><label>Requested Punch In *</label><input type="time" id="prqInTimeInput" value="09:00"></div>
+      <div class="form-group"><label>Requested Punch Out *</label><input type="time" id="prqOutTimeInput" value="18:00"></div>
+      <div class="form-group" style="grid-column:1/-1;">
+        <label>Reason / Justification *</label>
+        <textarea id="prqReasonInput" rows="2" placeholder="e.g. Missed evening face scan / Biometric machine power cut"></textarea>
+      </div>
+    </div>
+    <div class="check-card">
+      <input type="checkbox" id="prqOutNextDayCheck">
+      <div><strong>Punch Out is Next Morning (+1 Day)</strong> — check for overnight night shifts (e.g. 21:00 → 06:00 +1d).</div>
+    </div>
+    <div id="prqExistingHint" class="helper-box" style="display:none;"></div>
+    <div class="toolbar" style="justify-content:flex-end;margin-top:16px;">
+      <button class="btn btn-light" onclick="closeModal('punchReqModal')">Cancel</button>
+      <button class="btn btn-amber" onclick="submitPayrollPunchRequest()">✔ Send Punch Fix Request to Admin</button>
     </div>
   </div>
 </div>
@@ -1890,7 +1945,7 @@
         <select id="uaRoleInput">
           <option value="SUPER_ADMIN">Super Admin (Full Control — Punches, Salary, Employees, Rules, Users)</option>
           <option value="ADMIN">Admin / Punch Editor (Edit Punches, Gate Pass, Leaves/OD &amp; Import)</option>
-          <option value="VIEWER">Read-Only Viewer (View Attendance, Salary Breakups, Print &amp; Export Only)</option>
+          <option value="VIEWER">Payroll / Viewer (Prepare Salary, Leave/OD &amp; Import — Direct Punch Edit Locked)</option>
         </select>
       </div>
     </div>
@@ -2028,13 +2083,16 @@ const DEFAULT_STATE = {
     capMonthlyWithHol: true,
     smartShiftSwap: true,
     autoShortLeave: true,
+    viewerPermVersion: 2,
     viewerPermissions: {
+      editPunch: false,
+      editSalaryRate: true,
       editArrear: true,
       editConveyance: true,
-      editBonus: false,
-      editAdvance: false,
-      editPunch: false,
-      manageLeaveOd: false
+      editBonus: true,
+      editAdvance: true,
+      manageLeaveOd: true,
+      importAttendance: true
     },
     selfService: {
       enabled: true,
@@ -2150,6 +2208,19 @@ function normalizeLoadedState(parsed) {
       ...(merged.settings.cloudSync || {}),
       enabled: true,
       dbUrl: 'https://cytox-hrms-default-rtdb.asia-southeast1.firebasedatabase.app/'
+    };
+  }
+  if (!merged.settings.viewerPermVersion || merged.settings.viewerPermVersion < 2) {
+    merged.settings.viewerPermVersion = 2;
+    merged.settings.viewerPermissions = {
+      editPunch: false,
+      editSalaryRate: true,
+      editArrear: true,
+      editConveyance: true,
+      editBonus: true,
+      editAdvance: true,
+      manageLeaveOd: true,
+      importAttendance: true
     };
   }
   if (!merged.settings.shortLeaveMinMins) {
@@ -3009,6 +3080,8 @@ function renderAttendance() {
       if (r.shortMins > 0 || r.isHalfDay || r.gatePass) {
         actionBtns.push(`<button class="btn ${r.gatePass ? 'btn-amber' : 'btn-light'} btn-xs" onclick="toggleGatePass('${r.emp.id}','${r.date}')">${r.gatePass ? 'Revoke GP' : 'Gate Pass'}</button>`);
       }
+    } else if (currentUser && currentUser.role === 'VIEWER') {
+      actionBtns.push(`<button class="btn btn-light btn-xs" onclick="openPayrollPunchRequestModal('${r.emp.id}','${r.date}')">Req Punch Fix</button>`);
     }
     if (canManageLeaveOd()) {
       if (r.shortLeaveApplied) {
@@ -3264,7 +3337,7 @@ function renderPayroll() {
       <tr>
         <td class="sticky-col-1"><strong>${r.emp.name}</strong><div style="font-size:11px;color:var(--muted);">${r.emp.dept} • ${r.emp.desig}</div></td>
         <td>${catBadge}</td>
-        <td><input type="number" style="width:82px;" value="${r.emp.rate}" ${isSuperAdmin() ? '' : 'disabled'} onchange="updateEmpRateInline('${r.emp.id}',this.value)"><div style="font-size:10.5px;color:var(--muted);">/${r.emp.wageType === 'Daily' ? 'day' : 'mo'}</div></td>
+        <td><input type="number" style="width:82px;" value="${r.emp.rate}" ${canEditSalaryRate() ? '' : 'disabled'} onchange="updateEmpRateInline('${r.emp.id}',this.value)"><div style="font-size:10.5px;color:var(--muted);">/${r.emp.wageType === 'Daily' ? 'day' : 'mo'}</div></td>
         <td><strong>${r.payableDays}</strong>${daysSub}</td>
         <td>${cur}${r.baseEarned.toLocaleString('en-IN')}</td>
         <td>${otCell}</td>
@@ -3275,13 +3348,13 @@ function renderPayroll() {
         <td style="color:var(--red);font-weight:600;">-${cur}${r.shortCut.toLocaleString('en-IN')}</td>
         <td>
           <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;">
-            <input type="checkbox" ${r.emp.pf ? 'checked' : ''} ${isSuperAdmin() ? '' : 'disabled'} onchange="toggleEmpStatutory('${r.emp.id}','pf',this.checked)">
+            <input type="checkbox" ${r.emp.pf ? 'checked' : ''} ${canEditSalaryRate() ? '' : 'disabled'} onchange="toggleEmpStatutory('${r.emp.id}','pf',this.checked)">
             <span>-${cur}${r.pfAmt.toLocaleString('en-IN')}</span>
           </label>
         </td>
         <td>
           <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;">
-            <input type="checkbox" ${r.emp.esic ? 'checked' : ''} ${isSuperAdmin() ? '' : 'disabled'} onchange="toggleEmpStatutory('${r.emp.id}','esic',this.checked)">
+            <input type="checkbox" ${r.emp.esic ? 'checked' : ''} ${canEditSalaryRate() ? '' : 'disabled'} onchange="toggleEmpStatutory('${r.emp.id}','esic',this.checked)">
             <span>-${cur}${r.esicAmt.toLocaleString('en-IN')}</span>
           </label>
         </td>
@@ -3294,7 +3367,7 @@ function renderPayroll() {
 }
 
 function toggleEmpStatutory(empId, field, checked) {
-  if (!requirePermission('SUPER_ADMIN', 'Change PF / ESIC')) return renderAll();
+  if (!canEditSalaryRate()) { requirePermission('SUPER_ADMIN', 'Change PF / ESIC'); return renderAll(); }
   const emp = state.employees.find(e => e.id === empId);
   if (!emp) return;
   const prev = !!emp[field];
@@ -3305,7 +3378,7 @@ function toggleEmpStatutory(empId, field, checked) {
 }
 
 function applyStatutoryPfEsicAll() {
-  if (!requirePermission('SUPER_ADMIN', 'Auto-Sync PF & ESIC')) return;
+  if (!canEditSalaryRate()) return requirePermission('SUPER_ADMIN', 'Auto-Sync PF & ESIC');
   let updated = 0;
   state.employees.forEach(emp => {
     const monthlyEquiv = emp.wageType === 'Daily' ? Number(emp.rate) * Number(state.settings.monthDays || 26) : Number(emp.rate);
@@ -3323,7 +3396,7 @@ function applyStatutoryPfEsicAll() {
 }
 
 function updateEmpRateInline(empId, val) {
-  if (!requirePermission('SUPER_ADMIN', 'Edit Salary Rate')) return renderAll();
+  if (!canEditSalaryRate()) { requirePermission('SUPER_ADMIN', 'Edit Salary Rate'); return renderAll(); }
   const emp = state.employees.find(e => e.id === empId);
   if (!emp) return;
   const oldRate = emp.rate;
@@ -3824,6 +3897,7 @@ function openShiftRosterModal() {
 }
 
 function saveShiftRosterEntry() {
+  if (!canImportAttendance()) return requirePermission('ADMIN', 'Assign Shift Change');
   const empId = document.getElementById('srEmpSelect').value;
   const effectiveDate = document.getElementById('srDateInput').value;
   const shiftId = document.getElementById('srShiftSelect').value;
@@ -3837,6 +3911,7 @@ function saveShiftRosterEntry() {
 }
 
 function deleteShiftRosterEntry(id) {
+  if (!canImportAttendance()) return requirePermission('ADMIN', 'Remove Shift Change');
   state.shiftHistory = (state.shiftHistory || []).filter(h => h.id !== id);
   saveState();
   renderShiftRosterList();
@@ -4042,7 +4117,7 @@ function renderLeaveTab() {
         <td>${led.coUsedMonth.toFixed(1)}</td>
         <td><strong style="color:var(--green);">${led.closingCo.toFixed(1)} CO</strong></td>
         <td><span class="badge b-info">${led.shortLeavesUsed} / ${led.maxShortLeaves}</span></td>
-        <td>${canEditPunches() ? `<button class="btn btn-light btn-xs" onclick="openOdLeaveModal('${emp.id}')">+ Apply</button>` : '<span class="badge b-muted">Read Only</span>'}</td>
+        <td>${canManageLeaveOd() ? `<button class="btn btn-light btn-xs" onclick="openOdLeaveModal('${emp.id}')">+ Apply</button>` : '<span class="badge b-muted">Read Only</span>'}</td>
       </tr>
     `;
   }).join('');
@@ -4056,14 +4131,14 @@ function renderLeaveTab() {
         <td class="sticky-col-2"><strong>${emp.name}</strong></td>
         <td><span class="badge b-info">${l.type}</span></td>
         <td>${l.note || '—'}</td>
-        <td>${canEditPunches() ? `<button class="btn btn-red btn-xs" onclick="deleteLeaveEntry('${l.id}')">Remove</button>` : '—'}</td>
+        <td>${canManageLeaveOd() ? `<button class="btn btn-red btn-xs" onclick="deleteLeaveEntry('${l.id}')">Remove</button>` : '—'}</td>
       </tr>
     `;
   }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No leave, Comp-Off, or OD entries recorded in this month.</td></tr>';
 }
 
 function deleteLeaveEntry(id) {
-  if (!requirePermission('ADMIN', 'Remove Leave / OD Entry')) return;
+  if (!canManageLeaveOd()) return requirePermission('ADMIN', 'Remove Leave / OD Entry');
   const lv = state.leaves.find(l => l.id === id);
   const emp = lv ? state.employees.find(e => e.id === lv.empId) : null;
   state.leaves = state.leaves.filter(l => l.id !== id);
@@ -4259,7 +4334,7 @@ function updateLeaveModalOptions() {
 }
 
 function saveLeaveEntry() {
-  if (!requirePermission('ADMIN', 'Save Leave / OD Entry')) return;
+  if (!canManageLeaveOd()) return requirePermission('ADMIN', 'Save Leave / OD Entry');
   const empId = document.getElementById('lvEmpSelect').value;
   const date = document.getElementById('lvDateInput').value;
   const type = document.getElementById('lvTypeSelect').value;
@@ -4289,13 +4364,16 @@ function openAdjustElModal() {
 }
 
 function saveElAdjustment() {
+  if (!canManageLeaveOd()) return requirePermission('ADMIN', 'Adjust EL / Comp-Off');
   const empId = document.getElementById('adjElEmpSelect').value;
   const balanceType = document.getElementById('adjBalanceType').value;
   const delta = Number(document.getElementById('adjElDeltaInput').value);
   const reason = document.getElementById('adjElReasonInput').value.trim();
   const month = document.getElementById('leaveMonthPicker').value;
   if (!empId || !delta) return alert('Enter a non-zero adjustment value.');
+  const emp = state.employees.find(e => e.id === empId);
   state.elAdjustments.push({ id: 'ADJ' + Date.now(), empId, month, balanceType, delta, reason });
+  logActivity('LEAVE_OD', `Adjusted ${balanceType} Balance`, emp ? emp.name : empId, `Month: ${month} | Delta: ${delta > 0 ? '+' : ''}${delta} | Reason: ${reason || '—'}`);
   saveState();
   closeModal('adjustElModal');
   renderAll();
@@ -4877,7 +4955,7 @@ function refreshExcelPreview() {
 }
 
 function commitExcelPunches() {
-  if (!requirePermission('ADMIN', 'Import Excel Punches')) return;
+  if (!canImportAttendance()) return requirePermission('ADMIN', 'Import Excel Punches');
   if (!parsedExcelEntries.length) return alert('No punch data found to import.');
   const autoCreate = document.getElementById('autoCreateEmpsCheck').checked;
   const replaceMonth = document.getElementById('replaceMonthPunchesCheck') && document.getElementById('replaceMonthPunchesCheck').checked;
@@ -4966,6 +5044,7 @@ function commitExcelPunches() {
 }
 
 function processRawPunches() {
+  if (!canImportAttendance()) return requirePermission('ADMIN', 'Merge Raw Punches');
   const text = document.getElementById('rawPunchTextarea').value.trim();
   if (!text) return alert('Paste punch log lines or upload a file first.');
 
@@ -5153,6 +5232,16 @@ function canManageLeaveOd() {
   if (canEditPunches()) return true;
   return currentUser.role === 'VIEWER' && !!getViewerPerms().manageLeaveOd;
 }
+function canEditSalaryRate() {
+  if (!currentUser) return false;
+  if (isSuperAdmin()) return true;
+  return currentUser.role === 'VIEWER' && !!getViewerPerms().editSalaryRate;
+}
+function canImportAttendance() {
+  if (!currentUser) return false;
+  if (currentUser.role === 'SUPER_ADMIN' || currentUser.role === 'ADMIN') return true;
+  return currentUser.role === 'VIEWER' && !!getViewerPerms().importAttendance;
+}
 function canEditArrear() {
   if (!currentUser) return false;
   if (isSuperAdmin()) return true;
@@ -5180,7 +5269,7 @@ function getSelfServiceCfg() {
   return (state.settings && state.settings.selfService) || DEFAULT_STATE.settings.selfService;
 }
 function canSyncCloudData() {
-  return canEditPunches() || canEditArrear() || canEditConveyance() || canEditBonus() || canEditAdvance() || canManageLeaveOd() || isEmployeeUser();
+  return canEditPunches() || canEditSalaryRate() || canImportAttendance() || canEditArrear() || canEditConveyance() || canEditBonus() || canEditAdvance() || canManageLeaveOd() || isEmployeeUser();
 }
 function requirePermission(requiredRole, actionName) {
   if (!currentUser) {
@@ -5520,7 +5609,10 @@ function restoreUserSession() {
 }
 
 function applyUserRoleUI() {
-  document.body.classList.remove('role-super', 'role-admin', 'role-viewer', 'role-employee');
+  document.body.classList.remove(
+    'role-super', 'role-admin', 'role-viewer', 'role-employee',
+    'can-punch', 'can-leave', 'can-import', 'can-salary', 'can-cloud-push'
+  );
   const pill = document.getElementById('activeUserPill');
   const banner = document.getElementById('readonlySecurityBanner');
   const accBtn = document.getElementById('myAccountBtn');
@@ -5537,6 +5629,12 @@ function applyUserRoleUI() {
   else if (currentUser.role === 'EMPLOYEE') document.body.classList.add('role-employee');
   else document.body.classList.add('role-viewer');
 
+  if (canEditPunches()) document.body.classList.add('can-punch');
+  if (canManageLeaveOd()) document.body.classList.add('can-leave');
+  if (canImportAttendance()) document.body.classList.add('can-import');
+  if (canEditSalaryRate()) document.body.classList.add('can-salary');
+  if (canSyncCloudData()) document.body.classList.add('can-cloud-push');
+
   const ss = getSelfServiceCfg();
   if (accBtn) {
     const canSelfMod = isSuperAdmin() || ss.allowSelfPasswordChange || ss.allowSelfUsernameChange;
@@ -5548,17 +5646,23 @@ function applyUserRoleUI() {
     if (currentUser.role === 'VIEWER') {
       const vp = getViewerPerms();
       const allowedList = [];
+      if (vp.editSalaryRate) allowedList.push('Salary / PF / ESIC');
       if (vp.editArrear) allowedList.push('Arrear (+)');
       if (vp.editConveyance) allowedList.push('Conveyance (+)');
-      if (vp.editBonus) allowedList.push('Extra Bonus (+)');
+      if (vp.editBonus) allowedList.push('Bonus (+)');
       if (vp.editAdvance) allowedList.push('Advance (-)');
-      if (vp.manageLeaveOd) allowedList.push('Short Leave & OD');
-      if (vp.editPunch) allowedList.push('Punches');
+      if (vp.manageLeaveOd) allowedList.push('OD / EL / Comp-Off / SL');
+      if (vp.importAttendance) allowedList.push('Biometric Import & Shifts');
+      if (vp.editPunch) allowedList.push('Direct Punch Edit');
       const spanEl = banner.querySelector('span');
       if (spanEl) {
-        spanEl.innerHTML = allowedList.length
-          ? `🧾 <strong>Payroll / Viewer Mode:</strong> You can view all records, export reports, and edit enabled fields: <b>${allowedList.join(', ')}</b>. All other settings &amp; rates are locked.`
-          : `🔒 <strong>Read-Only Mode:</strong> You can view attendance, verify salary breakups, print payslips, export CSVs, and inspect the Activity Log. Editing is locked.`;
+        if (!vp.editPunch && allowedList.length) {
+          spanEl.innerHTML = `🧾 <strong>Payroll Mode (Punch Edit Locked):</strong> Direct Punch &amp; Gate Pass editing is <b>locked</b> (use <b>Req Punch Fix</b> for Admin approval). Enabled for salary preparation: <b>${allowedList.join(', ')}</b>.`;
+        } else if (allowedList.length) {
+          spanEl.innerHTML = `🧾 <strong>Payroll / Viewer Mode:</strong> Enabled permissions: <b>${allowedList.join(', ')}</b>.`;
+        } else {
+          spanEl.innerHTML = `🔒 <strong>Read-Only Mode:</strong> You can view attendance, verify salary breakups, print payslips, export CSVs, and inspect the Activity Log. Editing is locked.`;
+        }
       }
       banner.style.display = 'flex';
     } else {
@@ -5605,7 +5709,7 @@ function renderSecurityTab() {
     const permDesc = {
       SUPER_ADMIN: 'Full Control: Punches, Salaries, Employees, Rules, Users & Cloud Sync',
       ADMIN: 'Admin / Punch Editor: Edit Punches, Gate Passes, Leaves/OD & Import Excel/Live',
-      VIEWER: 'Read-Only: View Attendance, Salary Breakups, Print Payslips & Export CSV'
+      VIEWER: 'Payroll Person: Full Salary/Leave/Import Access • Punch Edit Locked (Request Only)'
     };
     const roleCls = { SUPER_ADMIN: 'b-super', ADMIN: 'b-admin', VIEWER: 'b-viewer' };
     userBody.innerHTML = (state.users || []).map(u => `
@@ -5626,12 +5730,14 @@ function renderSecurityTab() {
   // 2B. Viewer Permissions Checkboxes
   const vp = getViewerPerms();
   const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
+  setChk('vpEditPunch', vp.editPunch);
+  setChk('vpEditSalaryRate', vp.editSalaryRate);
   setChk('vpEditArrear', vp.editArrear);
   setChk('vpEditConveyance', vp.editConveyance);
   setChk('vpEditBonus', vp.editBonus);
   setChk('vpEditAdvance', vp.editAdvance);
   setChk('vpManageLeaveOd', vp.manageLeaveOd);
-  setChk('vpEditPunch', vp.editPunch);
+  setChk('vpImportAttendance', vp.importAttendance);
 
   // 2C. Self-Service & Password Policy Checkboxes
   const ss = getSelfServiceCfg();
@@ -5656,13 +5762,16 @@ function renderSecurityTab() {
 
 function saveViewerPermissions() {
   if (!requirePermission('SUPER_ADMIN', 'Configure Viewer Permissions')) return;
+  state.settings.viewerPermVersion = 2;
   state.settings.viewerPermissions = {
+    editPunch: document.getElementById('vpEditPunch').checked,
+    editSalaryRate: document.getElementById('vpEditSalaryRate').checked,
     editArrear: document.getElementById('vpEditArrear').checked,
     editConveyance: document.getElementById('vpEditConveyance').checked,
     editBonus: document.getElementById('vpEditBonus').checked,
     editAdvance: document.getElementById('vpEditAdvance').checked,
     manageLeaveOd: document.getElementById('vpManageLeaveOd').checked,
-    editPunch: document.getElementById('vpEditPunch').checked
+    importAttendance: document.getElementById('vpImportAttendance').checked
   };
   const enabledNames = Object.entries(state.settings.viewerPermissions).filter(([, v]) => v).map(([k]) => k).join(', ') || 'None (Strict Read-Only)';
   logActivity('SECURITY', 'Updated Viewer Permissions', 'Viewer / Payroll Role', `Enabled: ${enabledNames}`);
@@ -6321,7 +6430,7 @@ function renderRequestApprovalQueue() {
     const dateRange = (req.toDate && req.toDate !== req.fromDate) ? `${req.fromDate} → ${req.toDate}` : req.fromDate;
     let detailStr = '—';
     if (req.type === 'CONVEYANCE') detailStr = `<strong style="color:var(--green);">+₹${Number(req.amount || 0).toLocaleString('en-IN')}</strong>`;
-    else if (req.type === 'PUNCH_FIX') detailStr = `<strong>IN ${req.inTime} → OUT ${req.outTime}</strong>`;
+    else if (req.type === 'PUNCH_FIX') detailStr = `<strong>IN ${req.inTime} → OUT ${req.outTime}${req.outNextDay ? ' (+1d)' : ''}</strong>${req.requestedBy ? `<div style="font-size:10.5px;color:var(--muted);">Req by: ${req.requestedBy}</div>` : ''}`;
     else detailStr = `Month: ${req.fromDate.slice(0, 7)}`;
 
     const stCls = req.status === 'APPROVED' ? 'b-present' : (req.status === 'REJECTED' ? 'b-absent' : 'b-warn');
@@ -6379,9 +6488,14 @@ function processEmployeeRequest(reqId, decision) {
       const baseConv = curRow ? curRow.conveyancePay : Number(state.payrollAdjustments[key].conveyance || 0);
       state.payrollAdjustments[key].conveyance = baseConv + Number(req.amount || 0);
     } else if (req.type === 'PUNCH_FIX') {
+      const nextDt = addDays(req.fromDate, 1);
       state.rawPunches = state.rawPunches.filter(p => !(p.empId === req.empId && p.ts.startsWith(req.fromDate)));
-      state.rawPunches.push({ empId: req.empId, ts: `${req.fromDate}T${req.inTime}:00`, source: 'Approved ESS Punch Fix' });
-      state.rawPunches.push({ empId: req.empId, ts: `${req.fromDate}T${req.outTime}:00`, source: 'Approved ESS Punch Fix' });
+      if (req.outNextDay) {
+        state.rawPunches = state.rawPunches.filter(p => !(p.empId === req.empId && p.ts.startsWith(nextDt) && parseHM(p.ts.slice(11, 16)) <= 515));
+      }
+      state.rawPunches.push({ empId: req.empId, ts: `${req.fromDate}T${req.inTime}:00`, source: 'Approved Punch Fix' });
+      const outDt = req.outNextDay ? nextDt : req.fromDate;
+      state.rawPunches.push({ empId: req.empId, ts: `${outDt}T${req.outTime}:00`, source: 'Approved Punch Fix' });
     } else {
       // EL, OD_FULL, OD_HALF, COMP_OFF, SHORT_LEAVE (supports multi-day range!)
       let cur = req.fromDate;
@@ -6417,6 +6531,93 @@ function processEmployeeRequest(reqId, decision) {
   );
   saveState();
   renderAll();
+}
+
+
+// ============================================================================
+// PAYROLL / VIEWER PUNCH CORRECTION REQUEST (APPROVAL-GATED BY ADMIN)
+// ============================================================================
+function openPayrollPunchRequestModal(preEmpId = '', preDate = '') {
+  const activeEmps = state.employees.filter(e => e.active);
+  const sel = document.getElementById('prqEmpSelect');
+  sel.innerHTML = activeEmps.map(e => `<option value="${e.id}">${e.name} (${e.category})</option>`).join('');
+  if (preEmpId) sel.value = preEmpId;
+  const dtInput = document.getElementById('prqDateInput');
+  dtInput.value = preDate || document.getElementById('attDatePicker').value || `${document.getElementById('attMonthPicker').value}-02`;
+  document.getElementById('prqReasonInput').value = '';
+  openModal('punchReqModal');
+  loadExistingPunchesIntoReqModal();
+}
+
+function loadExistingPunchesIntoReqModal() {
+  const empId = document.getElementById('prqEmpSelect').value;
+  const date = document.getElementById('prqDateInput').value;
+  if (!empId || !date) return;
+  const emp = state.employees.find(e => e.id === empId);
+  const sameDay = state.rawPunches
+    .filter(p => p.empId === empId && p.ts.startsWith(date))
+    .map(p => p.ts.slice(11, 16))
+    .sort();
+  const nextDt = addDays(date, 1);
+  const nextMorning = state.rawPunches
+    .filter(p => p.empId === empId && p.ts.startsWith(nextDt) && parseHM(p.ts.slice(11, 16)) <= 515)
+    .map(p => p.ts.slice(11, 16))
+    .sort();
+  const hint = document.getElementById('prqExistingHint');
+  const defSh = emp ? getEffectiveShiftForDate(emp, date) : getShiftById('SH_GEN');
+  if (sameDay.length > 0) {
+    document.getElementById('prqInTimeInput').value = sameDay[0];
+    document.getElementById('prqOutTimeInput').value = sameDay.length > 1 ? sameDay[sameDay.length - 1] : (defSh ? defSh.end : '18:00');
+    document.getElementById('prqOutNextDayCheck').checked = false;
+    hint.style.display = 'block';
+    hint.innerHTML = `Current machine scans on <b>${date}</b>: <b>${sameDay.join(', ')}</b>${nextMorning.length ? ` + Next Morning: <b>${nextMorning.join(', ')}</b>` : ''}.`;
+  } else {
+    document.getElementById('prqInTimeInput').value = defSh ? defSh.start : '09:00';
+    document.getElementById('prqOutTimeInput').value = defSh ? defSh.end : '18:00';
+    document.getElementById('prqOutNextDayCheck').checked = !!defSh?.overnight;
+    hint.style.display = 'none';
+  }
+}
+
+function submitPayrollPunchRequest() {
+  if (!currentUser) return showLoginOverlay();
+  const empId = document.getElementById('prqEmpSelect').value;
+  const fromDate = document.getElementById('prqDateInput').value;
+  const inTime = document.getElementById('prqInTimeInput').value;
+  const outTime = document.getElementById('prqOutTimeInput').value;
+  const outNextDay = document.getElementById('prqOutNextDayCheck').checked;
+  const reason = document.getElementById('prqReasonInput').value.trim();
+  const emp = state.employees.find(e => e.id === empId);
+  if (!emp || !fromDate || !inTime || !outTime || !reason) {
+    return alert('Please fill Employee, Date, Punch In, Punch Out, and Reason.');
+  }
+  if (!Array.isArray(state.employeeRequests)) state.employeeRequests = [];
+  const now = new Date();
+  const reqObj = {
+    id: 'REQ_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+    empId: emp.id,
+    empName: emp.name,
+    type: 'PUNCH_FIX',
+    fromDate,
+    toDate: fromDate,
+    amount: 0,
+    inTime,
+    outTime,
+    outNextDay,
+    reason,
+    requestedBy: currentUser.name,
+    status: 'PENDING',
+    createdAt: now.toISOString(),
+    createdStr: now.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }),
+    reviewedBy: '',
+    reviewNote: ''
+  };
+  state.employeeRequests.unshift(reqObj);
+  logActivity('PUNCH', 'Submitted Punch Fix Request', emp.name, `Date: ${fromDate} | IN ${inTime} → OUT ${outTime}${outNextDay ? ' (+1d)' : ''} | Reason: ${reason}`);
+  saveState();
+  closeModal('punchReqModal');
+  renderAll();
+  alert(`Punch correction request for ${emp.name} (${fromDate}) sent to Admin / Super Admin for approval!`);
 }
 
 // Boot
