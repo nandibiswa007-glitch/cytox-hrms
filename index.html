@@ -905,6 +905,9 @@
             <option value="ALL_OT">Double Shift: All Night Hrs as OT</option>
           </select>
           <button class="btn btn-green" onclick="exportPayrollCSV()">Export Disbursement CSV</button>
+          <button class="btn btn-light" onclick="exportConsolidatedCSV()">Consolidated Sheet</button>
+          <button class="btn btn-light" onclick="exportBankFileCSV()">Bank Transfer List</button>
+          <button class="btn btn-light" onclick="exportStatutoryCSV()">PF / ESIC / LWF / TDS</button>
         </div>
       </div>
 
@@ -926,6 +929,7 @@
               <th>PF (12%)</th>
               <th>ESIC (0.75%)</th>
               <th>Advance (-)</th>
+              <th>TDS / Income Tax (-)</th>
               <th>Net Disbursement</th>
               <th>1-Click Breakup</th>
             </tr>
@@ -989,6 +993,7 @@
           <button class="btn btn-light import-edit-only" onclick="openShiftRosterModal()">⇄ Mid-Week Shift Change</button>
           <button class="btn btn-blue salary-edit-only" onclick="applyStatutoryPfEsicAll()">Auto-Sync PF &amp; ESIC</button>
           <button class="btn btn-primary super-only" onclick="openEmpModal()">+ Add Worker / Staff</button>
+          <button class="btn btn-light super-only" id="restoreDeletedBtn" onclick="openRestoreDeleted()">♻ Deleted / Restore (0)</button>
         </div>
       </div>
 
@@ -1225,10 +1230,25 @@
         </div>
         <div class="form-group"><label>PF Basic Wage Ceiling Rule</label>
           <select id="cfgPfCapMode">
-            <option value="ACTUAL">12% on Actual Earned Basic</option>
-            <option value="CAP_15000">12% Capped at ₹15,000 Basic Ceiling</option>
+            <option value="CAP_STATUTORY">12% up to the PF ceiling (as per salary sheet)</option>
+            <option value="ACTUAL">12% on actual wage (no ceiling)</option>
           </select>
         </div>
+        <div class="form-group"><label>PF Ceiling — New (₹)</label><input type="number" id="cfgPfCeilNew" min="0"></div>
+        <div class="form-group"><label>PF Ceiling — Old (₹)</label><input type="number" id="cfgPfCeilOld" min="0"></div>
+        <div class="form-group"><label>New Ceiling Applies From Month</label><input type="month" id="cfgPfCeilFrom"></div>
+        <div class="form-group"><label>Staff: Basic % of Salary (PF wage)</label><input type="number" id="cfgStaffBasicPct" min="1" max="100"></div>
+        <div class="form-group"><label>Staff: HRA % of Basic (payslip)</label><input type="number" id="cfgStaffHraPct" min="0" max="100"></div>
+        <div class="form-group"><label>ESIC Wage Limit (₹/month)</label><input type="number" id="cfgEsicLimit" min="0"></div>
+        <div class="form-group"><label>Employer ESIC (3.25%)</label>
+          <select id="cfgTrackErEsic"><option value="no">Not tracked (as in salary sheet)</option><option value="yes">Track in cost &amp; statutory report</option></select>
+        </div>
+        <div class="form-group"><label>Haryana LWF Deduction</label>
+          <select id="cfgLwfOn"><option value="yes">ON (0.2%, max cap)</option><option value="no">OFF</option></select>
+        </div>
+        <div class="form-group"><label>LWF Rate (%)</label><input type="number" step="0.01" id="cfgLwfRate" min="0"></div>
+        <div class="form-group"><label>LWF Max per Month (₹)</label><input type="number" id="cfgLwfCap" min="0"></div>
+        <div class="form-group" style="grid-column: span 2;"><label>Company Address (printed on payslip)</label><input type="text" id="cfgCompanyAddress"></div>
       </div>
 
       <div class="check-card" style="margin-top:12px;">
@@ -1519,10 +1539,6 @@
           <label>Firebase Realtime Database JSON URL</label>
           <input type="text" id="cfgCloudDbUrl" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app/cytox_hrms.json">
         </div>
-        <div class="form-group">
-          <label>Database Secret / Auth Token (Optional)</label>
-          <input type="password" id="cfgCloudAuthSecret" placeholder="Leave blank if using rules">
-        </div>
       </div>
 
       <div class="toolbar super-only" style="margin-bottom:10px;">
@@ -1667,6 +1683,16 @@
 
     <div id="mpExistingHint" class="helper-box" style="display:none;"></div>
 
+    <div style="margin-top:12px;padding:12px;border:1px solid #e5e7eb;border-radius:8px;">
+      <div id="mpPunchList"></div>
+      <div style="margin-top:10px;font-weight:700;font-size:13px;">+ Add one more single punch</div>
+      <div class="form-grid" style="margin-top:6px;">
+        <div class="form-group"><label>Punch Date</label><input type="date" id="mpXDate"></div>
+        <div class="form-group"><label>Punch Time</label><input type="time" id="mpXTime" value="09:00"></div>
+      </div>
+      <button type="button" class="btn btn-light btn-xs" onclick="addExtraPunch()">+ Add This Punch</button>
+    </div>
+
     <div class="toolbar" style="justify-content:flex-end;margin-top:16px;">
       <button class="btn btn-light" onclick="closeModal('punchModal')">Cancel</button>
       <button class="btn btn-blue" onclick="saveUnifiedPunch()">✔ Save Punch In &amp; Out</button>
@@ -1741,6 +1767,14 @@
       <div class="form-group"><label>Full Name *</label><input type="text" id="empNameInput"></div>
       <div class="form-group"><label>Department</label><input type="text" id="empDeptInput"></div>
       <div class="form-group"><label>Designation</label><input type="text" id="empDesigInput"></div>
+      <div class="form-group"><label>Date of Joining</label><input type="date" id="empDojInput"></div>
+      <div class="form-group"><label>Date of Leaving</label><input type="date" id="empDolInput"></div>
+      <div class="form-group"><label>PAN</label><input type="text" id="empPanInput" maxlength="10" style="text-transform:uppercase;"></div>
+      <div class="form-group"><label>UAN (PF)</label><input type="text" id="empUanInput"></div>
+      <div class="form-group"><label>Bank Name</label><input type="text" id="empBankNameInput"></div>
+      <div class="form-group"><label>Bank A/c No.</label><input type="text" id="empBankAccInput"></div>
+      <div class="form-group"><label>IFSC Code</label><input type="text" id="empIfscInput" style="text-transform:uppercase;"></div>
+      <div class="form-group"><label>PF Wage % of Salary</label><input type="number" id="empPfPctInput" min="1" max="100" placeholder="Auto (Staff 50 / Worker 100)"></div>
       <div class="form-group"><label>Default Shift</label><select id="empShiftInput"></select></div>
       <div class="form-group">
         <label>Wage Type</label>
@@ -2061,8 +2095,8 @@
 const STORAGE_KEY = 'cytox_hrms_v3_data';
 const LEGACY_KEYS = ['cytox_hrms_v3_data', 'cytox_hrms_v2_data', 'cytox_hrms_v1_data', 'shiftpay_erp_v1', 'workpulse_erp_v1'];
 
-const EMBEDDED_NOV2026_EMPLOYEES = [{"id":"CIPL/FBD/SP-014","name":"Rahul Maurya","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Quality","desig":"Quality","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"CIPL/FBD/SP-15","name":"Deepak Verma","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Design Department","desig":"Design Engineer","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"54","name":"Ankur","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"CNC","desig":"Operator","shiftId":"SH_NIGHT","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"53","name":"Shushil Kumar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"PDC","desig":"Helper","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"52","name":"Surjeet Kumar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"PDC","desig":"Helper","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"51","name":"Mahipat","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"PDC","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"50","name":"Prabhakar Kumar Jha","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Accounts & Export","desig":"Accounts","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"CIPL/FBD/SP-013","name":"Pratham Narang","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"IT","desig":"Software Developer","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"48","name":"Ranjeet Kumar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"GDC","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"47","name":"Karan Kumar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Helper","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"46","name":"Vikash Kumar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Helper","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"45","name":"Rajendra Kumar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FD/SP-012","name":"Ranbir Rana","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Staff","desig":"Design Engineer","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"CIPL/FBD/CW-021","name":"Sunil Ram","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-019","name":"Jitendra Kumar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Helper","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-018","name":"Balram Pandey","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Helper","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-017","name":"Sachin Pandey","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Helper","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-016","name":"Rajesh Kumar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Helper","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-015","name":"Rohit","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Helper","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-014","name":"Narsingh","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Helper","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-012","name":"Raja Ram Yadav","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Tool Maintenance","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-011","name":"Mintu Kumar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Helper","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-010","name":"Sunil Kumar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_NIGHT","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-008","name":"Vishwnath","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-007","name":"Ashok Kumar Yadav","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-006","name":"Santosh Kumar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-005","name":"Sohan Lal","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Helper","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-004","name":"Mirza Yadav","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-003","name":"Shyam Sundar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-002","name":"Roshan Razak","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/CW-001","name":"Daddan Yadav","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/PW-011","name":"Deepak","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Pantry Boy","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/PW-010","name":"Sourabh Mahar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Maintenance Engineer","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/PW-009","name":"Shiv Parkash","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/PW-008","name":"Ram Sundar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/PW-007","name":"Md Akbar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/PW-006","name":"Gulshan","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/PW-005","name":"Santosh Singh","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/PW-004","name":"Laxman Prasad","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/PW-003","name":"Shivram","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/PW-002","name":"Raj Kumar","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/PW-001","name":"Pramod Panchal","category":"Worker","fieldMode":"BIOMETRIC","allowOd":false,"dept":"Workman","desig":"Operator","shiftId":"SH_GEN","wageType":"Monthly","rate":16500,"otMult":1.5,"pf":true,"esic":true,"active":true,"elOpening":0,"compOffOpening":0},{"id":"CIPL/FBD/SP-011","name":"Prabhat Pandey","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Staff","desig":"Design Engineer","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"CIPL/FBD/SP-010","name":"Aayush Sharma","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Staff","desig":"Business Excellance Engineer","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"CIPL/FBD/SP-009","name":"Indrapal Rawat","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Staff","desig":"Executive Purchase","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"CIPL/FBD/SP-008","name":"Himanshu Ruhella","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Staff","desig":"Design Engineer","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"CIPL/FBD/SP-007","name":"Narendra Kumar Sharma","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Staff","desig":"HOD Accounts and Export","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"CIPL/FBD/SP-006","name":"Biswa Nandi","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Staff","desig":"Operations and Quality","shiftId":"SH_STAFF","wageType":"Monthly","rate":70000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"CIPL/FBD/SP-005","name":"Vijay Kumar Jha","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Staff","desig":"HOD PDC","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"CIPL/FBD/SP-004","name":"Anil Kumar Singh","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Staff","desig":"Quality and Development","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"CIPL/FBD/SP-003","name":"Babli Ruhella","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Staff","desig":"HOD Design","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0},{"id":"CIPL/FBD/SP-002","name":"Satbir Sehgal","category":"Staff","fieldMode":"BIOMETRIC","allowOd":true,"dept":"Staff","desig":"HOD GDC","shiftId":"SH_STAFF","wageType":"Monthly","rate":25000,"otMult":1.0,"pf":true,"esic":false,"active":true,"elOpening":2,"compOffOpening":0}];
-const EMBEDDED_NOV2026_PUNCHES = [{"empId":"CIPL/FBD/SP-014","ts":"2026-11-02T09:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-02T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-03T09:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-03T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-04T09:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-04T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-05T09:43:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-05T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-06T09:48:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-06T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-07T09:43:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-07T16:53:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-10T09:41:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-10T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-11T09:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-11T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-12T09:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-12T18:11:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-13T09:48:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-13T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-14T09:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-14T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-16T09:45:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-16T18:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-17T09:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-17T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-18T09:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-18T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-19T09:45:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-19T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-20T09:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-20T18:08:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-21T09:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-21T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-23T09:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-23T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-24T09:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-24T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-25T09:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-25T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-26T09:48:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-26T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-27T09:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-27T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-28T09:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-28T18:13:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-30T09:45:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-014","ts":"2026-11-30T18:00:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-01T04:59:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-02T19:40:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-03T06:01:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-03T19:59:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-04T06:01:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-04T19:35:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-05T06:01:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-05T20:46:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-06T06:44:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-06T20:51:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-07T06:01:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-07T21:56:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-08T06:01:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-10T19:57:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-11T08:14:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-11T19:56:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-12T07:06:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-12T19:57:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-13T07:00:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-13T19:41:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-14T07:01:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-14T19:58:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-15T08:12:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-16T19:43:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-17T08:08:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-17T19:42:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-18T08:08:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-18T08:10:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-18T20:00:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-19T08:48:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-19T21:02:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-20T09:05:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-20T20:02:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-21T08:56:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-22T05:30:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-24T08:50:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-24T18:02:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-25T08:56:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-25T18:04:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-26T19:35:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-27T08:03:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-27T19:33:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-28T08:09:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-28T19:52:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-29T07:02:00","source":"Nov 2026 Excel"},{"empId":"54","ts":"2026-11-30T19:52:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-02T08:45:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-02T18:00:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-03T08:05:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-03T17:58:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-04T08:54:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-04T18:00:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-05T08:58:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-05T17:00:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-06T08:47:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-06T18:00:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-07T08:55:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-07T16:06:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-10T07:44:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-10T20:00:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-11T08:04:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-11T20:00:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-12T07:59:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-12T19:31:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-13T08:01:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-13T20:00:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-14T07:52:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-14T19:31:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-16T08:44:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-16T11:07:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-17T08:07:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-17T20:00:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-18T08:13:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-18T19:59:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-19T08:03:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-19T19:02:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-20T08:00:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-20T20:00:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-21T07:56:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-21T10:59:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-22T07:49:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-22T16:30:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-23T08:06:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-23T19:59:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-24T08:03:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-24T20:00:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-25T08:06:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-25T19:30:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-26T08:09:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-26T19:32:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-27T08:11:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-27T20:00:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-28T08:11:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-28T20:01:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-30T08:02:00","source":"Nov 2026 Excel"},{"empId":"53","ts":"2026-11-30T20:00:00","source":"Nov 2026 Excel"},{"empId":"51","ts":"2026-11-05T08:46:00","source":"Nov 2026 Excel"},{"empId":"51","ts":"2026-11-05T10:49:00","source":"Nov 2026 Excel"},{"empId":"51","ts":"2026-11-06T10:18:00","source":"Nov 2026 Excel"},{"empId":"51","ts":"2026-11-06T18:00:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-02T12:55:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-02T18:01:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-03T09:22:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-03T18:00:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-03T18:01:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-05T09:48:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-05T18:02:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-06T09:53:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-06T15:39:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-10T10:07:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-10T18:01:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-12T09:47:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-12T18:03:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-13T10:46:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-13T18:02:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-14T09:59:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-14T18:09:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-16T09:41:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-16T18:01:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-18T11:05:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-18T18:03:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-19T10:19:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-19T18:02:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-20T09:32:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-20T18:02:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-21T09:33:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-21T18:02:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-23T10:00:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-23T18:01:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-24T10:08:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-24T18:00:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-25T12:23:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-25T18:01:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-26T09:51:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-26T18:00:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-27T09:46:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-27T18:01:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-28T10:16:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-28T18:02:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-30T09:48:00","source":"Nov 2026 Excel"},{"empId":"50","ts":"2026-11-30T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-02T09:25:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-02T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-03T09:24:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-03T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-04T09:24:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-04T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-05T09:43:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-05T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-06T09:36:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-07T09:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-07T16:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-10T09:29:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-10T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-11T11:43:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-11T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-12T09:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-12T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-13T09:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-13T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-14T09:53:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-14T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-16T09:29:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-16T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-17T09:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-17T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-18T09:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-18T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-19T09:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-19T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-20T09:29:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-20T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-21T09:27:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-21T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-23T09:28:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-23T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-24T09:28:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-24T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-26T09:36:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-26T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-27T09:29:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-27T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-28T09:34:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-28T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-30T09:33:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-013","ts":"2026-11-30T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-02T09:11:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-02T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-03T08:52:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-03T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-04T09:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-04T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-05T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-05T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-06T09:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-06T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-07T08:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-07T16:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-10T09:07:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-10T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-11T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-11T19:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-12T09:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-12T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-13T08:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-13T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-14T08:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-14T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-15T08:16:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-15T17:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-16T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-16T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-17T07:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-17T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-18T07:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-18T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-19T08:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-19T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-20T07:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-20T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-21T08:26:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-21T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-22T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-22T17:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-23T07:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-23T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-24T07:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-24T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-25T08:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-25T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-26T07:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-26T19:33:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-27T07:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-27T19:36:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-28T08:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-28T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-29T08:37:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-29T17:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-30T07:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-019","ts":"2026-11-30T19:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-03T08:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-03T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-04T08:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-04T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-05T08:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-05T18:22:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-06T08:52:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-06T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-07T08:48:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-07T17:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-11T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-11T19:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-16T08:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-16T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-17T08:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-17T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-18T08:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-18T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-19T08:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-19T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-20T08:37:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-20T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-21T08:41:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-21T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-22T09:17:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-22T17:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-23T08:38:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-23T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-24T08:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-24T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-25T08:48:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-25T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-26T08:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-26T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-27T08:41:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-27T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-28T08:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-28T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-29T08:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-29T17:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-30T08:40:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-016","ts":"2026-11-30T19:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-02T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-02T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-03T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-03T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-04T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-04T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-05T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-05T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-06T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-06T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-07T08:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-07T17:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-10T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-10T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-11T09:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-11T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-12T09:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-12T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-13T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-13T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-14T08:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-14T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-16T09:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-16T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-17T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-17T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-18T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-18T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-19T08:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-19T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-20T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-20T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-21T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-21T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-23T08:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-23T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-24T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-24T18:14:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-25T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-25T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-26T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-26T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-27T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-27T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-28T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-28T18:07:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-30T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-012","ts":"2026-11-30T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-02T07:41:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-02T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-03T07:48:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-03T17:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-04T08:38:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-04T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-05T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-06T08:39:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-06T17:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-07T16:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-10T07:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-10T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-11T07:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-11T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-12T07:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-12T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-13T07:41:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-13T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-14T07:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-14T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-16T08:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-16T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-17T07:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-17T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-18T07:41:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-18T19:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-19T07:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-19T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-20T07:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-20T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-21T07:45:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-21T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-22T07:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-22T16:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-23T07:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-23T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-24T07:43:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-24T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-25T05:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-25T19:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-26T07:45:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-26T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-27T05:53:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-27T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-28T05:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-28T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-30T07:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-010","ts":"2026-11-30T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-02T08:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-02T20:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-03T09:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-03T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-04T09:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-04T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-05T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-05T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-06T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-06T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-07T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-07T16:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-10T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-10T20:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-11T07:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-11T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-12T07:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-12T19:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-13T08:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-13T22:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-14T07:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-14T20:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-15T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-15T17:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-16T08:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-16T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-17T08:14:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-008","ts":"2026-11-17T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-02T08:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-02T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-03T07:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-03T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-04T08:52:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-04T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-05T08:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-05T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-06T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-06T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-07T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-07T16:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-10T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-10T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-11T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-11T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-12T08:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-12T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-13T08:52:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-13T20:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-14T08:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-14T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-16T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-16T20:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-17T09:07:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-17T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-18T08:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-18T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-19T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-19T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-20T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-20T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-21T08:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-21T20:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-22T08:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-22T16:33:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-23T08:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-23T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-24T08:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-24T20:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-25T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-25T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-26T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-26T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-27T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-27T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-28T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-28T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-30T09:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-005","ts":"2026-11-30T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-02T09:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-02T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-03T08:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-03T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-05T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-05T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-06T09:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-06T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-07T09:13:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-07T16:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-10T09:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-10T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-11T09:07:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-11T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-12T09:18:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-12T13:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-12T19:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-13T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-13T19:40:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-14T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-14T19:39:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-15T08:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-16T09:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-16T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-18T09:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-18T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-19T09:07:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-19T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-20T09:12:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-20T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-21T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-21T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-22T09:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-22T17:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-23T09:12:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-23T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-24T09:17:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-24T20:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-25T09:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-25T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-26T09:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-26T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-27T09:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-27T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-28T09:10:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-003","ts":"2026-11-28T20:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-02T09:25:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-02T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-04T09:13:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-04T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-06T09:10:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-06T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-07T09:15:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-07T16:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-10T09:12:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-10T18:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-12T09:25:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-12T19:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-13T09:24:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-13T19:07:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-14T08:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-14T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-15T07:37:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-15T14:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-16T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-16T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-17T08:35:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-17T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-18T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-18T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-19T09:17:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-19T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-20T09:17:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-20T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-21T09:21:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-21T18:20:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-22T08:32:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-22T16:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-23T09:16:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-23T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-24T09:17:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-24T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-26T09:18:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-26T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-27T09:17:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-27T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-28T09:21:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-28T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-29T09:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-29T17:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-30T09:26:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-002","ts":"2026-11-30T19:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-02T09:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-02T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-03T08:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-03T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-04T09:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-04T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-05T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-05T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-06T09:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-06T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-07T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-07T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-10T07:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-10T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-11T07:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-11T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-12T08:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-12T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-13T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-13T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-14T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-14T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-16T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-16T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-17T07:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-17T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-18T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-18T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-19T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-19T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-20T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-20T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-21T07:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-21T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-22T08:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-22T16:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-23T08:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-23T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-24T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-25T08:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-25T19:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-26T08:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-26T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-27T08:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-27T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/CW-001","ts":"2026-11-28T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-02T09:25:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-02T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-03T09:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-03T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-04T09:13:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-04T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-05T09:15:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-05T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-06T09:21:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-06T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-07T09:15:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-07T16:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-11T09:17:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-11T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-12T09:26:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-12T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-13T09:24:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-13T18:22:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-14T09:15:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-14T18:08:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-17T09:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-17T18:21:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-18T09:15:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-18T18:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-19T09:17:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-19T18:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-20T09:17:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-20T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-21T09:21:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-21T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-23T09:16:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-23T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-24T09:17:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-24T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-25T09:15:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-25T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-26T09:18:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-26T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-27T09:18:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-27T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-28T09:21:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-28T18:09:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-30T09:26:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-011","ts":"2026-11-30T18:10:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-02T08:39:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-02T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-03T08:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-03T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-04T08:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-04T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-05T08:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-05T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-06T08:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-06T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-07T08:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-07T16:21:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-10T09:11:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-10T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-11T08:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-11T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-12T08:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-12T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-13T08:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-13T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-14T08:50:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-14T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-16T08:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-16T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-17T08:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-17T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-18T08:43:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-18T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-19T08:45:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-19T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-20T08:48:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-20T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-21T08:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-21T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-25T09:45:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-25T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-26T08:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-26T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-27T08:48:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-27T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-28T08:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-28T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-30T08:48:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-010","ts":"2026-11-30T18:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-03T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-03T20:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-04T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-04T19:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-05T07:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-05T17:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-06T08:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-06T17:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-07T07:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-07T16:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-11T07:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-11T18:34:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-12T08:08:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-12T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-13T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-13T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-14T08:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-14T20:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-16T08:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-16T18:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-17T08:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-17T19:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-19T08:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-19T16:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-20T08:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-20T17:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-21T08:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-21T17:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-23T08:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-23T17:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-24T07:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-24T20:13:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-25T08:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-25T20:32:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-26T08:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-26T20:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-27T08:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-27T20:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-28T08:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-008","ts":"2026-11-28T17:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-02T07:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-02T17:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-03T07:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-03T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-04T08:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-04T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-05T07:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-05T17:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-06T07:53:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-06T17:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-07T06:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-07T16:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-10T07:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-10T18:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-11T07:52:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-11T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-12T07:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-12T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-13T07:43:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-13T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-14T07:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-14T19:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-15T08:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-15T16:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-16T07:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-16T19:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-19T08:45:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-19T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-20T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-21T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-21T17:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-23T08:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-23T19:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-24T07:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-24T20:10:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-25T07:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-25T20:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-26T07:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-26T20:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-27T07:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-27T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-28T08:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-28T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-29T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-29T16:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-30T07:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-007","ts":"2026-11-30T17:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-01T21:28:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-02T08:09:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-02T08:13:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-02T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-03T08:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-03T17:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-04T08:39:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-04T19:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-05T08:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-05T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-06T09:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-06T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-07T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-07T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-10T08:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-10T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-11T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-11T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-12T08:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-12T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-13T07:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-13T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-14T07:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-14T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-15T12:36:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-15T13:36:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-16T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-16T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-17T07:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-17T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-18T07:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-18T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-19T06:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-19T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-20T08:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-20T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-21T08:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-21T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-22T08:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-22T16:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-23T21:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-24T08:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-24T08:13:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-24T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-25T08:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-25T19:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-26T07:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-26T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-27T06:15:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-27T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-28T07:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-28T20:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-29T09:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-29T10:48:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-30T18:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-004","ts":"2026-11-30T20:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-003","ts":"2026-11-02T07:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-003","ts":"2026-11-02T17:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-003","ts":"2026-11-03T07:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-003","ts":"2026-11-03T20:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-003","ts":"2026-11-04T08:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-003","ts":"2026-11-04T17:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-003","ts":"2026-11-05T08:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-003","ts":"2026-11-05T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-003","ts":"2026-11-06T07:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-003","ts":"2026-11-06T17:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-02T08:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-02T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-03T08:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-03T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-04T08:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-04T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-05T08:52:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-05T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-06T08:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-06T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-07T09:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-07T13:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-10T08:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-10T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-11T08:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-11T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-12T08:50:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-12T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-13T08:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-13T17:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-14T08:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-14T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-16T08:53:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-16T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-17T08:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-17T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-18T08:52:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-18T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-19T08:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-19T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-20T08:52:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-20T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-21T08:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-21T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-23T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-23T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-24T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-25T08:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-25T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-26T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-26T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-27T08:53:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-27T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-28T09:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-28T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-30T08:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-002","ts":"2026-11-30T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-02T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-02T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-03T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-03T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-04T08:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-04T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-05T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-05T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-06T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-06T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-07T11:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-07T16:18:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-10T09:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-10T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-12T08:50:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-12T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-13T08:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-13T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-14T08:52:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-14T16:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-16T08:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-16T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-17T08:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-17T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-18T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-18T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-19T10:24:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-19T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-20T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-20T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-21T08:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-21T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-23T08:53:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-23T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-24T08:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-24T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-25T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-25T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-26T08:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-26T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-27T08:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-27T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-28T08:53:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-28T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-30T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/PW-001","ts":"2026-11-30T16:22:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-011","ts":"2026-11-06T11:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-02T09:43:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-02T13:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-18T09:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-18T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-19T09:35:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-19T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-21T09:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-21T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-23T09:37:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-23T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-24T09:38:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-24T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-25T09:43:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-25T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-26T09:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-26T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-27T09:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-27T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-28T09:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-28T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-30T09:45:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-010","ts":"2026-11-30T13:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-02T12:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-02T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-03T09:32:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-03T15:28:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-05T11:33:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-05T15:10:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-06T09:33:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-06T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-07T12:19:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-07T16:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-10T12:26:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-10T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-11T09:32:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-11T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-12T15:14:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-12T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-13T09:38:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-13T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-14T09:38:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-14T12:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-16T09:34:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-16T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-17T09:39:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-17T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-18T09:36:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-18T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-19T14:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-19T18:11:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-20T13:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-20T18:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-21T10:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-21T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-23T12:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-23T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-24T09:28:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-24T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-25T12:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-25T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-26T13:33:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-26T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-27T09:28:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-27T18:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-28T09:34:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-28T15:15:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-30T15:43:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-009","ts":"2026-11-30T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-02T09:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-02T13:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-03T09:43:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-03T15:29:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-05T09:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-06T09:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-06T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-07T09:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-07T16:32:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-12T10:10:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-12T18:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-13T09:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-13T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-14T09:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-14T18:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-16T09:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-16T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-17T10:14:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-17T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-18T09:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-18T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-19T13:28:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-19T18:10:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-20T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-21T09:41:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-21T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-23T10:07:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-23T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-25T09:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-25T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-26T09:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-26T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-27T09:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-27T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-28T09:46:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-28T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-30T09:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-007","ts":"2026-11-30T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-02T09:28:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-02T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-03T09:21:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-03T17:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-04T09:15:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-04T18:07:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-05T09:17:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-05T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-06T09:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-06T17:40:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-07T09:14:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-07T16:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-07T16:07:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-11T09:25:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-11T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-12T09:25:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-12T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-13T09:22:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-13T17:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-14T09:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-14T18:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-16T09:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-16T18:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-17T09:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-17T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-18T09:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-18T17:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-18T17:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-19T09:27:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-19T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-20T09:28:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-20T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-21T09:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-21T18:08:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-23T09:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-23T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-24T09:14:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-24T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-25T09:26:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-25T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-26T09:27:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-26T18:06:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-27T09:32:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-27T18:05:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-28T09:13:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-28T18:10:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-30T09:32:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-006","ts":"2026-11-30T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-02T09:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-02T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-03T09:30:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-03T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-05T09:39:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-05T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-06T09:34:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-06T16:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-10T09:32:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-10T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-11T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-13T09:11:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-13T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-14T09:33:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-14T16:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-17T09:29:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-17T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-18T09:21:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-18T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-19T13:35:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-19T17:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-20T09:24:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-20T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-21T09:32:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-21T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-23T09:19:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-23T11:19:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-24T09:13:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-24T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-25T09:40:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-25T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-26T09:34:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-26T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-27T09:20:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-27T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-28T09:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-28T14:08:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-30T09:38:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-005","ts":"2026-11-30T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-02T09:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-02T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-03T09:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-03T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-04T09:41:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-04T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-05T09:50:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-05T17:29:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-06T10:11:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-06T18:10:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-07T10:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-10T09:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-10T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-12T09:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-12T18:03:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-13T09:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-13T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-14T09:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-14T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-16T09:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-16T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-17T10:14:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-17T15:43:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-19T09:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-19T18:11:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-20T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-21T10:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-21T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-23T09:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-23T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-25T09:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-25T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-27T10:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-27T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-28T09:44:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-28T18:04:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-30T09:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-003","ts":"2026-11-30T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-02T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-02T17:47:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-04T08:53:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-04T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-05T08:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-05T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-06T08:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-06T16:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-07T09:37:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-07T16:31:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-10T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-10T17:59:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-11T08:53:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-11T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-12T08:49:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-12T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-13T08:50:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-13T17:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-14T09:26:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-14T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-16T08:52:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-16T18:02:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-17T08:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-17T15:43:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-18T08:51:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-18T16:55:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-19T08:50:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-19T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-20T08:52:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-20T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-21T08:48:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-21T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-23T08:56:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-23T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-24T08:52:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-24T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-25T08:54:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-25T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-26T08:57:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-26T18:00:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-27T08:53:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-27T18:01:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-28T09:13:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-28T13:42:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-30T08:58:00","source":"Nov 2026 Excel"},{"empId":"CIPL/FBD/SP-002","ts":"2026-11-30T18:00:00","source":"Nov 2026 Excel"}];
+const EMBEDDED_NOV2026_EMPLOYEES = [];
+const EMBEDDED_NOV2026_PUNCHES = [];
 
 const DEFAULT_STATE = {
   settings: {
@@ -2079,7 +2113,19 @@ const DEFAULT_STATE = {
     shortLeaveMaxMins: 150,
     emergencyPayMode: 'EXTRA_DAY',
     singlePunchMode: 'HALF_DAY',
-    pfCapMode: 'ACTUAL',
+    pfCapMode: 'CAP_STATUTORY',
+    companyAddress: 'Ground & First Floor, Building No. 125, DLF Industrial Area, Phase-1, Faridabad, Haryana-121003',
+    pfCeilingNew: 25000,
+    pfCeilingOld: 15000,
+    pfCeilingFromMonth: '2026-09',
+    staffBasicPct: 50,
+    staffHraPctOfBasic: 40,
+    esicThreshold: 21000,
+    trackEmployerEsic: false,
+    lwfEnabled: true,
+    lwfRatePct: 0.2,
+    lwfCap: 35,
+    statutoryRulesVersion: 1,
     capMonthlyWithHol: true,
     smartShiftSwap: true,
     autoShortLeave: true,
@@ -2195,6 +2241,8 @@ function normalizeLoadedState(parsed) {
         }))
       : JSON.parse(JSON.stringify(DEFAULT_STATE.users)),
     activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : [],
+    deletedEmployees: Array.isArray(parsed.deletedEmployees) ? parsed.deletedEmployees : [],
+    suppressedPunches: Array.isArray(parsed.suppressedPunches) ? parsed.suppressedPunches : [],
     lastUpdatedAt: Number(parsed.lastUpdatedAt || 0),
     holidays: (parsed.holidays || JSON.parse(JSON.stringify(DEFAULT_STATE.holidays))).map(h => ({
       date: h.date,
@@ -2223,6 +2271,11 @@ function normalizeLoadedState(parsed) {
       importAttendance: true
     };
   }
+  if (merged.settings.pfCapMode === 'CAP_15000') merged.settings.pfCapMode = 'CAP_STATUTORY';
+  if (!merged.settings.statutoryRulesVersion) {
+    merged.settings.statutoryRulesVersion = 1;
+    merged.settings.pfCapMode = 'CAP_STATUTORY'; // matches the company salary sheet: PF capped at the statutory ceiling
+  }
   if (!merged.settings.shortLeaveMinMins) {
     merged.settings.shortLeaveMinMins = 60;
   }
@@ -2237,12 +2290,148 @@ function normalizeLoadedState(parsed) {
     merged.rawPunches = JSON.parse(JSON.stringify(EMBEDDED_NOV2026_PUNCHES));
     const existingIds = new Set((merged.employees || []).map(e => e.id));
     EMBEDDED_NOV2026_EMPLOYEES.forEach(emp => {
-      if (!existingIds.has(emp.id)) merged.employees.push(JSON.parse(JSON.stringify(emp)));
+      if (!existingIds.has(emp.id) && !isTombstonedName(merged, emp.name)) merged.employees.push(JSON.parse(JSON.stringify(emp)));
     });
   }
+  applyTombstones(merged);
   repairDuplicateEmployeeIds(merged);
   return merged;
 }
+
+// ---- Deleted-employee archive (tombstones): makes deletions permanent & restorable ----
+function nameKeyOf(s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+function isTombstonedName(st, name) {
+  const k = nameKeyOf(name);
+  return !!k && Array.isArray(st.deletedEmployees) && st.deletedEmployees.some(t => t.nameKey === k);
+}
+function applyTombstones(st) {
+  if (!st || !Array.isArray(st.employees) || !Array.isArray(st.deletedEmployees) || !st.deletedEmployees.length) return 0;
+  const ids = new Set(st.deletedEmployees.map(t => t.id));
+  const keys = new Set(st.deletedEmployees.map(t => t.nameKey));
+  const before = st.employees.length;
+  st.employees = st.employees.filter(e => !(ids.has(e.id) && keys.has(nameKeyOf(e.name))) && !keys.has(nameKeyOf(e.name)));
+  return before - st.employees.length;
+}
+function mergeTombstones(target, sourceList) {
+  if (!Array.isArray(target.deletedEmployees)) target.deletedEmployees = [];
+  (Array.isArray(sourceList) ? sourceList : []).forEach(t => {
+    if (t && t.nameKey && !target.deletedEmployees.some(x => x.nameKey === t.nameKey && x.deletedAt === t.deletedAt)) {
+      target.deletedEmployees.push(t);
+    }
+  });
+}
+// Find the employee a device punch belongs to: exact name -> device ID -> unique partial name (e.g. "Babli" vs "Babli Ruhella")
+function findEmployeeForPunch(rawId, rawName) {
+  const nm = normName(rawName);
+  let emp = nm ? state.employees.find(e => normName(e.name) === nm) : null;
+  const rid = String(rawId || '').trim();
+  if (!emp && rid) emp = state.employees.find(e => e.deviceId && String(e.deviceId) === rid) || null;
+  if (!emp && nm) {
+    const cands = state.employees.filter(e => {
+      const en = normName(e.name);
+      return en && (en.startsWith(nm + ' ') || nm.startsWith(en + ' '));
+    });
+    if (cands.length === 1) emp = cands[0];
+  }
+  if (emp && rid && !emp.deviceId) emp.deviceId = rid;
+  return emp || null;
+}
+
+// ---- Punch delete / suppress: removed punches must not be re-imported by Live Sync / Excel / USB ----
+function getSuppressedSet() { return new Set(Array.isArray(state.suppressedPunches) ? state.suppressedPunches : []); }
+function suppressPunchKeys(keys) {
+  if (!Array.isArray(state.suppressedPunches)) state.suppressedPunches = [];
+  const have = new Set(state.suppressedPunches);
+  keys.forEach(k => { if (!have.has(k)) { have.add(k); state.suppressedPunches.push(k); } });
+}
+function unsuppressPunchKeys(keys) {
+  if (!Array.isArray(state.suppressedPunches) || !keys.length) return;
+  const rm = new Set(keys);
+  state.suppressedPunches = state.suppressedPunches.filter(k => !rm.has(k));
+}
+function mergeSuppressed(target, list) {
+  if (!Array.isArray(list) || !list.length) return;
+  const t = Array.isArray(target.suppressedPunches) ? target.suppressedPunches : (target.suppressedPunches = []);
+  const have = new Set(t);
+  list.forEach(k => { if (typeof k === 'string' && !have.has(k)) { have.add(k); t.push(k); } });
+}
+function punchKeySetWithSuppressed() {
+  const set = new Set(state.rawPunches.map(p => `${p.empId}|${p.ts}`));
+  getSuppressedSet().forEach(k => set.add(k));
+  return set;
+}
+function punchesForModal(empId, date) {
+  const nextDt = addDays(date, 1);
+  const sameDay = state.rawPunches.filter(p => p.empId === empId && p.ts.startsWith(date));
+  const hasNight = sameDay.some(p => parseHM(p.ts.slice(11, 16)) >= 1215);
+  const nm = hasNight ? state.rawPunches.filter(p => p.empId === empId && p.ts.startsWith(nextDt) && parseHM(p.ts.slice(11, 16)) <= 515) : [];
+  return sameDay.concat(nm).sort((a, b) => a.ts < b.ts ? -1 : (a.ts > b.ts ? 1 : 0));
+}
+function renderModalPunchList() {
+  const box = document.getElementById('mpPunchList');
+  if (!box) return;
+  const empId = document.getElementById('mpEmpSelect').value;
+  const date = document.getElementById('mpDateInput').value;
+  const xd = document.getElementById('mpXDate');
+  if (xd) xd.value = date || '';
+  if (!empId || !date) { box.innerHTML = ''; return; }
+  const list = punchesForModal(empId, date);
+  const enc = encodeURIComponent(empId);
+  box.innerHTML = list.length
+    ? `<div style="font-weight:700;font-size:13px;margin-bottom:6px;">Punches on this day (${list.length})</div>` +
+      list.map(p => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #e5e7eb;">
+          <strong style="min-width:150px;">${p.ts.replace('T', ' ').slice(0, 19)}</strong>
+          <span class="badge b-muted">${p.source || 'Punch'}</span>
+          <button type="button" class="btn btn-red btn-xs" style="margin-left:auto;" onclick="deleteSinglePunch(decodeURIComponent('${enc}'),'${p.ts}')">Delete</button>
+        </div>`).join('') +
+      `<div style="margin-top:8px;"><button type="button" class="btn btn-red btn-xs" onclick="deleteDayPunches(decodeURIComponent('${enc}'),'${date}')">Delete ALL punches of this day</button></div>`
+    : `<div style="font-size:12.5px;color:var(--muted);">No punches on this day.</div>`;
+}
+function deleteSinglePunch(empId, ts) {
+  if (!requirePermission('ADMIN', 'Delete Punch')) return;
+  const idx = state.rawPunches.findIndex(p => p.empId === empId && p.ts === ts);
+  if (idx < 0) return;
+  const emp = state.employees.find(e => e.id === empId);
+  if (!confirm(`Delete punch ${ts.replace('T', ' ')} of ${emp ? emp.name : empId}?\n\nIt will NOT come back from the machine / Excel re-import.`)) return;
+  const removed = state.rawPunches.splice(idx, 1)[0];
+  suppressPunchKeys([`${empId}|${ts}`]);
+  logActivity('PUNCH', 'Deleted Punch', emp ? emp.name : empId, `Removed ${ts.replace('T', ' ')} (${removed.source || 'punch'})`);
+  saveState();
+  renderAll();
+  loadExistingDayPunchesIntoModal();
+}
+function deleteDayPunches(empId, date) {
+  if (!requirePermission('ADMIN', 'Delete Day Punches')) return;
+  const list = punchesForModal(empId, date);
+  if (!list.length) return alert('No punches on this day.');
+  const emp = state.employees.find(e => e.id === empId);
+  if (!confirm(`Delete ALL ${list.length} punch(es) of ${emp ? emp.name : empId} on ${date}?\n\n${list.map(p => p.ts.slice(11, 16)).join(', ')}\n\nThey will NOT come back from the machine / Excel re-import.`)) return;
+  const rm = new Set(list.map(p => p.ts));
+  state.rawPunches = state.rawPunches.filter(p => !(p.empId === empId && rm.has(p.ts)));
+  suppressPunchKeys(list.map(p => `${empId}|${p.ts}`));
+  logActivity('PUNCH', 'Deleted Day Punches', emp ? emp.name : empId, `Date: ${date} | Removed: ${list.map(p => p.ts.replace('T', ' ')).join(', ')}`);
+  saveState();
+  renderAll();
+  const m = document.getElementById('punchModal');
+  if (m && m.classList.contains('open')) loadExistingDayPunchesIntoModal();
+}
+function addExtraPunch() {
+  if (!requirePermission('ADMIN', 'Add Punch')) return;
+  const empId = document.getElementById('mpEmpSelect').value;
+  const d = document.getElementById('mpXDate').value;
+  const t = document.getElementById('mpXTime').value;
+  if (!empId || !d || !t) return alert('Select employee, punch date and time.');
+  const ts = `${d}T${t}:00`;
+  if (state.rawPunches.some(p => p.empId === empId && p.ts === ts)) return alert('This punch already exists.');
+  state.rawPunches.push({ empId, ts, source: 'Manual Entry' });
+  unsuppressPunchKeys([`${empId}|${ts}`]);
+  const emp = state.employees.find(e => e.id === empId);
+  logActivity('PUNCH', 'Added Single Punch', emp ? emp.name : empId, `Added ${d} ${t}`);
+  saveState();
+  renderAll();
+  loadExistingDayPunchesIntoModal();
+}
+function deleteDayPunchesFromRow(empId, date) { deleteDayPunches(empId, date); }
 
 function repairDuplicateEmployeeIds(st) {
   if (!st || !Array.isArray(st.employees)) return;
@@ -3077,6 +3266,9 @@ function renderAttendance() {
     let actionBtns = [];
     if (canEditPunches()) {
       actionBtns.push(`<button class="btn btn-light btn-xs" onclick="openPunchEditorModal('${r.emp.id}','${r.date}')">${r.isSinglePunch ? '+ Add Out' : 'Edit Punch'}</button>`);
+      if (r.scans && r.scans.length) {
+        actionBtns.push(`<button class="btn btn-red btn-xs" onclick="deleteDayPunchesFromRow(decodeURIComponent('${encodeURIComponent(r.emp.id)}'),'${r.date}')">Del Punch</button>`);
+      }
       if (r.shortMins > 0 || r.isHalfDay || r.gatePass) {
         actionBtns.push(`<button class="btn ${r.gatePass ? 'btn-amber' : 'btn-light'} btn-xs" onclick="toggleGatePass('${r.emp.id}','${r.date}')">${r.gatePass ? 'Revoke GP' : 'Gate Pass'}</button>`);
       }
@@ -3212,6 +3404,11 @@ function revokeDayLeaveOrOd(empId, date) {
 // ============================================================================
 // PAYROLL, PF (12%) & ESIC (0.75%) + 1-CLICK SALARY BREAKUP
 // ============================================================================
+function pfCeilingForMonth(ym) {
+  const st = state.settings;
+  return String(ym) >= String(st.pfCeilingFromMonth || '2026-09') ? Number(st.pfCeilingNew || 25000) : Number(st.pfCeilingOld || 15000);
+}
+
 function computePayrollRows(ym) {
   const activeEmps = state.employees.filter(e => e.active);
   const fullAttBonusAmt = Number(state.settings.fullAttendanceBonus || 1000);
@@ -3261,24 +3458,37 @@ function computePayrollRows(ym) {
       }
     }
 
-    const pfWageBase = (pfCapMode === 'CAP_15000') ? Math.min(baseEarned, 15000) : baseEarned;
+    // PF: staff PF is on the Basic part (default 50% of salary); workers on full wages. Capped at the statutory ceiling.
+    const pfPct = (emp.pfWagePct !== undefined && emp.pfWagePct !== null && emp.pfWagePct !== '')
+      ? Number(emp.pfWagePct)
+      : (emp.category === 'Staff' ? Number(state.settings.staffBasicPct || 50) : 100);
+    let pfWageBase = Math.round(baseEarned * pfPct / 100);
+    if (pfCapMode !== 'ACTUAL') pfWageBase = Math.min(pfWageBase, pfCeilingForMonth(ym));
     const pfAmt = emp.pf ? Math.round(pfWageBase * 0.12) : 0;
     const employerPfAmt = emp.pf ? Math.round(pfWageBase * 0.12) : 0;
 
-    const esicGross = baseEarned + otPay;
-    const esicAmt = emp.esic ? Math.round(esicGross * 0.0075) : 0;
-    const employerEsicAmt = emp.esic ? Math.round(esicGross * 0.0325) : 0;
+    // ESIC: only while earned wages are within the ESIC limit (as in the company salary sheet)
+    const esicGross = baseEarned + otPay + arrear;
+    const esicEligible = !!emp.esic && (baseEarned + arrear) <= Number(state.settings.esicThreshold || 21000);
+    const esicAmt = esicEligible ? Math.round(esicGross * 0.0075) : 0;
+    const employerEsicAmt = (state.settings.trackEmployerEsic && esicEligible) ? Math.round(esicGross * 0.0325) : 0;
 
-    const statutoryDed = pfAmt + esicAmt;
+    // Haryana Labour Welfare Fund (as in the salary sheet): 0.2% of wages, capped, for PF-covered employees
+    const lwfAmt = (state.settings.lwfEnabled !== false && emp.pf && emp.lwf !== false)
+      ? Math.round(Math.min((baseEarned + arrear) * Number(state.settings.lwfRatePct || 0.2) / 100, Number(state.settings.lwfCap || 35)))
+      : 0;
+    const tds = Number(adj.tds || 0);
+
+    const statutoryDed = pfAmt + esicAmt + lwfAmt;
     const grossEarnings = baseEarned + otPay + fullAttBonus + conveyancePay + arrear + extraBonus;
-    const totalDeductions = shortCut + statutoryDed + advance;
+    const totalDeductions = shortCut + statutoryDed + advance + tds;
     const netSalary = Math.max(0, grossEarnings - totalDeductions);
 
     return {
       emp, ...bd, missingOutDays, doubleShiftDays, offDayOtHours,
       otHours, baseEarned, otPay, otHourlyFinal,
       fullAttBonus, convEnabled, convMonthlyRate, convMode, conveyancePay, arrear,
-      extraBonus, shortCut, pfAmt, employerPfAmt, pfWageBase,
+      extraBonus, shortCut, pfAmt, employerPfAmt, pfWageBase, lwfAmt, tds, esicGross,
       esicAmt, employerEsicAmt, statutoryDed,
       advance, grossEarnings, totalDeductions, netSalary,
       dailyRate: att.dailyRate, hourlyRate: att.hourlyRate, dailyRows: att.dailyRows
@@ -3307,7 +3517,7 @@ function renderPayroll() {
     <div class="kpi-card"><div class="kpi-label">Workmen Overtime Payout</div><div class="kpi-val" style="color:var(--accent)">${cur}${totalOtPay.toLocaleString('en-IN')}</div><div class="kpi-sub">Includes Sunday/Holiday OT</div></div>
     <div class="kpi-card"><div class="kpi-label">Conveyance &amp; Arrears</div><div class="kpi-val" style="color:var(--cytox-blue)">${cur}${totalConvArrear.toLocaleString('en-IN')}</div><div class="kpi-sub">Staff &amp; enabled Workmen</div></div>
     <div class="kpi-card"><div class="kpi-label">Attendance &amp; Extra Bonus</div><div class="kpi-val" style="color:var(--amber)">${cur}${totalBonus.toLocaleString('en-IN')}</div><div class="kpi-sub">100%-present Workmen rewarded</div></div>
-    <div class="kpi-card"><div class="kpi-label">PF (12%) + ESIC (0.75%)</div><div class="kpi-val" style="color:var(--navy)">${cur}${totalPfEsic.toLocaleString('en-IN')}</div><div class="kpi-sub">Employee statutory deductions</div></div>
+    <div class="kpi-card"><div class="kpi-label">PF + ESIC + LWF</div><div class="kpi-val" style="color:var(--navy)">${cur}${totalPfEsic.toLocaleString('en-IN')}</div><div class="kpi-sub">Employee statutory deductions</div></div>
   `;
 
   document.getElementById('payrollBody').innerHTML = rows.map(r => {
@@ -3359,6 +3569,7 @@ function renderPayroll() {
           </label>
         </td>
         <td><input type="number" style="width:70px;" value="${r.advance}" ${canEditAdvance() ? '' : 'disabled'} onchange="updatePayAdj('${r.emp.id}','${ym}','advance',this.value)"></td>
+        <td><input type="number" style="width:70px;" value="${r.tds}" ${canEditAdvance() ? '' : 'disabled'} onchange="updatePayAdj('${r.emp.id}','${ym}','tds',this.value)"></td>
         <td><strong style="font-size:14.5px;color:var(--navy);">${cur}${r.netSalary.toLocaleString('en-IN')}</strong></td>
         <td><button class="btn btn-primary btn-xs" onclick="openBreakupModal('${r.emp.id}','${ym}')">Breakup / Slip</button></td>
       </tr>
@@ -3412,7 +3623,8 @@ function updatePayAdj(empId, ym, field, val) {
   const allowed = (field === 'arrear' && canEditArrear())
     || (field === 'conveyance' && canEditConveyance())
     || (field === 'extraBonus' && canEditBonus())
-    || (field === 'advance' && canEditAdvance());
+    || (field === 'advance' && canEditAdvance())
+    || (field === 'tds' && canEditAdvance());
   if (!allowed) {
     requirePermission('SUPER_ADMIN', `Edit ${field}`);
     return renderPayroll();
@@ -3422,7 +3634,7 @@ function updatePayAdj(empId, ym, field, val) {
   const oldVal = state.payrollAdjustments[key][field] ?? 0;
   state.payrollAdjustments[key][field] = val === '' ? 0 : Number(val || 0);
   const emp = state.employees.find(e => e.id === empId);
-  const labelMap = { arrear: 'Arrear', conveyance: 'Conveyance', extraBonus: 'Extra Bonus', advance: 'Advance' };
+  const labelMap = { arrear: 'Arrear', conveyance: 'Conveyance', extraBonus: 'Extra Bonus', advance: 'Advance', tds: 'TDS (Income Tax)' };
   logActivity('PAYROLL', `Updated ${labelMap[field] || field}`, emp ? emp.name : empId, `Month ${ym}: ₹${oldVal} → ₹${state.payrollAdjustments[key][field]}`);
   saveState();
   renderPayroll();
@@ -3438,80 +3650,95 @@ function openBreakupModal(empId, ym) {
   const rows = computePayrollRows(ym);
   const r = rows.find(x => x.emp.id === empId);
   if (!r) return;
-  const cur = state.settings.currency;
-  const logoHtml = state.settings.customLogoDataUrl
-    ? `<img src="${state.settings.customLogoDataUrl}" style="max-height:42px;">`
+  const e = r.emp;
+  const st = state.settings;
+  const cur = st.currency;
+  const fmt = n => Number(n || 0).toLocaleString('en-IN');
+  const [yy, mm] = ym.split('-');
+  const monthLabel = new Date(Number(yy), Number(mm) - 1, 1).toLocaleString('en-IN', { month: 'short', year: 'numeric' });
+  const logoHtml = st.customLogoDataUrl
+    ? `<img src="${st.customLogoDataUrl}" style="max-height:42px;">`
     : document.getElementById('defaultCytoxSvg').outerHTML;
+  const dojTxt = e.doj ? new Date(e.doj).toLocaleDateString('en-IN') : '—';
 
-  const daysDetail = `${r.workedDays} Worked + ${r.effectiveHolidayDays} Paid Holiday = ${r.payableDays} Payable Days`;
-  const baseFormula = r.emp.wageType === 'Daily'
-    ? `${cur}${r.emp.rate}/day × ${r.payableDays} payable days`
-    : `(${cur}${Number(r.emp.rate).toLocaleString('en-IN')} ÷ ${state.settings.monthDays} days) × ${r.payableDays} payable days`;
+  // Earnings: Actual (monthly) / Earned (this month) / Arrear / Total
+  const monthlyActual = e.wageType === 'Daily' ? Number(e.rate) * Number(st.monthDays || 26) : Number(e.rate);
+  const earn = [];
+  if (e.category === 'Staff') {
+    const bp = Number(st.staffBasicPct || 50) / 100, hp = Number(st.staffHraPctOfBasic || 0) / 100;
+    const aB = Math.round(monthlyActual * bp), aH = Math.round(aB * hp), aS = monthlyActual - aB - aH;
+    const eB = Math.round(r.baseEarned * bp), eH = Math.round(eB * hp), eS = r.baseEarned - eB - eH;
+    earn.push(['Basic', aB, eB, 0], ['HRA', aH, eH, 0], ['Special Allowance', aS, eS, 0]);
+  } else {
+    earn.push(['Wages', monthlyActual, r.baseEarned, 0]);
+  }
+  if (r.arrear) earn.push(['Arrear', 0, 0, r.arrear]);
+  if (r.otPay) earn.push([`Overtime (${r.otHours.toFixed(1)} hrs)`, 0, r.otPay, 0]);
+  if (r.fullAttBonus) earn.push(['Attendance Reward', 0, r.fullAttBonus, 0]);
+  if (r.conveyancePay) earn.push(['Conveyance', 0, r.conveyancePay, 0]);
+  if (r.extraBonus) earn.push(['Bonus / Incentive', 0, r.extraBonus, 0]);
 
-  const otFormula = r.emp.category === 'Worker'
-    ? `${r.otHours.toFixed(2)} OT hrs${r.offDayOtHours > 0 ? ` (incl. ${r.offDayOtHours.toFixed(2)}h Sun/Hol)` : ''} × ${cur}${r.otHourlyFinal.toFixed(2)}/hr (${r.emp.otMult}x)`
-    : `Not Applicable for Staff`;
+  const ded = [
+    ['PF', r.pfAmt],
+    ['ESI', r.esicAmt],
+    ['LWF', r.lwfAmt],
+    ['Income Tax (TDS)', r.tds]
+  ];
+  if (r.shortCut) ded.push(['Late / Early Cut', r.shortCut]);
+  if (r.advance) ded.push(['Salary Advance', r.advance]);
+
+  const earnRows = earn.map(x => `<tr><td>${x[0]}</td><td style="text-align:right;">${fmt(x[1])}</td><td style="text-align:right;">${fmt(x[2])}</td><td style="text-align:right;">${fmt(x[3])}</td><td style="text-align:right;">${fmt(x[2] + x[3])}</td></tr>`).join('');
+  const dedRows = ded.map(x => `<tr><td>${x[0]}</td><td style="text-align:right;">${fmt(x[1])}</td></tr>`).join('');
+  const erNote = `Employer PF: <b>${cur}${fmt(r.employerPfAmt)}</b>` + (st.trackEmployerEsic ? ` • Employer ESIC (3.25%): <b>${cur}${fmt(r.employerEsicAmt)}</b>` : '');
 
   document.getElementById('payslipContent').innerHTML = `
     <div class="payslip-sheet">
       <div class="payslip-header">
         <div>${logoHtml}</div>
         <div style="text-align:right;">
-          <h2 style="font-size:18px;color:var(--navy);">${state.settings.companyName}</h2>
-          <div style="font-size:12px;color:var(--muted);">Salary Breakup &amp; Wage Slip • Period: <strong>${ym}</strong></div>
+          <h2 style="font-size:18px;color:var(--navy);">${st.companyName}</h2>
+          <div style="font-size:11.5px;color:var(--muted);max-width:360px;margin-left:auto;">${st.companyAddress || ''}</div>
         </div>
       </div>
+      <div style="text-align:center;font-weight:700;margin:8px 0;">Payslip for the month of ${monthLabel}</div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;background:#f8fafc;padding:10px;border-radius:6px;">
-        <div><strong>Employee:</strong> ${r.emp.name} (${r.emp.id})</div>
-        <div><strong>Category:</strong> ${r.emp.category} ${r.emp.fieldMode === 'FIELD' ? '(Field Duty)' : ''}</div>
-        <div><strong>Dept / Role:</strong> ${r.emp.dept} — ${r.emp.desig}</div>
-        <div><strong>Days:</strong> <b>${daysDetail}</b> (${r.absentDays} Abs)</div>
-      </div>
+      <table style="font-size:12.5px;margin-bottom:8px;">
+        <tbody>
+          <tr><td><b>Name</b></td><td>${e.name}</td><td><b>Bank Name</b></td><td>${e.bankName || '—'}</td></tr>
+          <tr><td><b>Designation</b></td><td>${e.desig || '—'}</td><td><b>Bank A/c No.</b></td><td>${e.bankAcc || '—'}</td></tr>
+          <tr><td><b>Department</b></td><td>${e.dept || '—'}</td><td><b>PAN</b></td><td>${e.pan || '—'}</td></tr>
+          <tr><td><b>DOJ</b></td><td>${dojTxt}</td><td><b>UAN No.</b></td><td>${e.uan || '—'}</td></tr>
+          <tr><td><b>LWOP (Absent) Days</b></td><td>${r.absentDays}</td><td><b>Total Pay Days</b></td><td>${r.payableDays}</td></tr>
+        </tbody>
+      </table>
 
       <div class="payslip-grid">
         <table>
-          <thead><tr><th>Earnings &amp; Formula</th><th style="text-align:right;">Amount (${cur})</th></tr></thead>
+          <thead><tr><th>Earnings</th><th style="text-align:right;">Actual</th><th style="text-align:right;">Earned</th><th style="text-align:right;">Arrear</th><th style="text-align:right;">Total</th></tr></thead>
           <tbody>
-            <tr><td><strong>Earned Wage</strong><div style="font-size:11px;color:var(--muted);">${baseFormula}</div></td><td style="text-align:right;">${r.baseEarned.toLocaleString('en-IN')}</td></tr>
-            <tr><td><strong>Overtime Pay</strong><div style="font-size:11px;color:var(--muted);">${otFormula}</div></td><td style="text-align:right;">${r.otPay.toLocaleString('en-IN')}</td></tr>
-            <tr><td><strong>Full Attendance Bonus</strong><div style="font-size:11px;color:var(--muted);">${r.emp.category === 'Worker' ? (r.absentDays === 0 ? '0 Absent Days Qualified' : 'Disqualified (' + r.absentDays + ' Abs)') : 'Staff Excluded'}</div></td><td style="text-align:right;">${r.fullAttBonus.toLocaleString('en-IN')}</td></tr>
-            <tr><td><strong>Conveyance Allowance</strong><div style="font-size:11px;color:var(--muted);">${r.convEnabled ? (r.convMode === 'FIXED' ? 'Fixed Monthly' : `Pro-rata (${cur}${r.convMonthlyRate}/mo)`) : 'Not Enabled'}</div></td><td style="text-align:right;">${r.conveyancePay.toLocaleString('en-IN')}</td></tr>
-            <tr><td><strong>Arrear Payment</strong></td><td style="text-align:right;">${r.arrear.toLocaleString('en-IN')}</td></tr>
-            <tr><td><strong>Additional Bonus / Incentive</strong></td><td style="text-align:right;">${r.extraBonus.toLocaleString('en-IN')}</td></tr>
-            <tr style="background:#f1f5f9;"><td><strong>Gross Earnings</strong></td><td style="text-align:right;"><strong>${cur}${r.grossEarnings.toLocaleString('en-IN')}</strong></td></tr>
+            ${earnRows}
+            <tr style="background:#f1f5f9;"><td><strong>Gross Pay</strong></td><td></td><td></td><td></td><td style="text-align:right;"><strong>${fmt(r.grossEarnings)}</strong></td></tr>
           </tbody>
         </table>
-
         <table>
-          <thead><tr><th>Deductions &amp; Compliance</th><th style="text-align:right;">Amount (${cur})</th></tr></thead>
+          <thead><tr><th>Deductions</th><th style="text-align:right;">Amount</th></tr></thead>
           <tbody>
-            <tr><td><strong>Late Coming / Early Going Cut</strong><div style="font-size:11px;color:var(--muted);">After ${r.emp.category === 'Staff' ? state.settings.staffGraceMins : state.settings.workerGraceMins}m grace &amp; waivers</div></td><td style="text-align:right;">${r.shortCut.toLocaleString('en-IN')}</td></tr>
-            <tr><td><strong>PF Employee Share (12%)</strong><div style="font-size:11px;color:var(--muted);">${r.emp.pf ? '12% on ' + cur + r.pfWageBase.toLocaleString('en-IN') : 'Exempt / Disabled'}</div></td><td style="text-align:right;">${r.pfAmt.toLocaleString('en-IN')}</td></tr>
-            <tr><td><strong>ESIC Employee Share (0.75%)</strong><div style="font-size:11px;color:var(--muted);">${r.emp.esic ? '0.75% on ' + cur + (r.baseEarned + r.otPay).toLocaleString('en-IN') : 'Exempt (>₹21k / Disabled)'}</div></td><td style="text-align:right;">${r.esicAmt.toLocaleString('en-IN')}</td></tr>
-            <tr><td><strong>Salary Advance / Loan</strong></td><td style="text-align:right;">${r.advance.toLocaleString('en-IN')}</td></tr>
-            <tr style="background:#f1f5f9;"><td><strong>Total Deductions</strong></td><td style="text-align:right;"><strong>${cur}${r.totalDeductions.toLocaleString('en-IN')}</strong></td></tr>
+            ${dedRows}
+            <tr style="background:#f1f5f9;"><td><strong>Gross Deduction</strong></td><td style="text-align:right;"><strong>${fmt(r.totalDeductions)}</strong></td></tr>
           </tbody>
         </table>
       </div>
 
       <div style="margin-top:14px;padding:12px 16px;background:var(--navy);color:#fff;border-radius:8px;display:flex;justify-content:space-between;align-items:center;">
-        <div>
-          <div style="font-size:12px;color:#cbd5e1;">Net Salary to Disburse</div>
-          <div style="font-size:11px;color:#93c5fd;">Gross ${cur}${r.grossEarnings.toLocaleString('en-IN')} − Deductions ${cur}${r.totalDeductions.toLocaleString('en-IN')}</div>
-        </div>
-        <strong style="font-size:21px;">${cur}${r.netSalary.toLocaleString('en-IN')}</strong>
+        <div style="font-size:13px;">Net Pay Amount</div>
+        <strong style="font-size:21px;">${cur}${fmt(r.netSalary)}</strong>
       </div>
 
-      <div class="formula-note">
-        <strong>Employer Statutory Compliance Reference (Not deducted from worker):</strong>
-        Employer PF Contribution (12%): <b>${cur}${r.employerPfAmt.toLocaleString('en-IN')}</b> •
-        Employer ESIC Contribution (3.25%): <b>${cur}${r.employerEsicAmt.toLocaleString('en-IN')}</b>
-      </div>
+      <div class="formula-note">PF is calculated at 12% on ${cur}${fmt(r.pfWageBase)} (PF wage${st.pfCapMode !== 'ACTUAL' ? `, ceiling ${cur}${fmt(pfCeilingForMonth(ym))}` : ''}). ${erNote}</div>
 
       <div style="display:flex;justify-content:space-between;margin-top:24px;font-size:12px;color:var(--muted);">
         <span>Employee Signature</span>
-        <span>Authorized Signatory — ${state.settings.companyName}</span>
+        <span>Authorized Signatory — ${st.companyName}</span>
       </div>
     </div>
   `;
@@ -3809,8 +4036,10 @@ async function syncFromLocalDeviceBridge(silent = false) {
       return;
     }
 
-    const punchSet = new Set(state.rawPunches.map(p => `${p.empId}|${p.ts}`));
+    const punchSet = punchKeySetWithSuppressed();
     let added = 0;
+    let skippedDeleted = 0;
+    const autoCreatedNames = [];
     let latestMonth = '';
 
     data.punches.forEach(p => {
@@ -3820,14 +4049,16 @@ async function syncFromLocalDeviceBridge(silent = false) {
       const norm = ts.length === 16 ? `${ts}:00` : ts.slice(0, 19);
       if (norm.length < 16) return;
 
-      // Match STRICTLY by Employee Name ONLY (ignores device ID)
-      const targetName = normName(rawName);
-      if (!targetName) return;
-      let emp = state.employees.find(e => normName(e.name) === targetName);
+      // Match by name, then device ID, then unique partial name. Never re-create deleted employees.
+      if (!rawName && !rawId) return;
+      if (rawName && isTombstonedName(state, rawName)) { skippedDeleted++; return; }
+      let emp = findEmployeeForPunch(rawId, rawName);
+      if (!emp && !rawName) return; // ID-only punch from unknown ID: cannot create a nameless employee
       // Auto-create employee if brand new on the face machine
       if (!emp) {
         emp = {
           id: 'EMP_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          deviceId: rawId,
           name: rawName.replace(/\s+/g, ' ').trim(),
           category: 'Worker',
           fieldMode: 'BIOMETRIC',
@@ -3836,15 +4067,16 @@ async function syncFromLocalDeviceBridge(silent = false) {
           desig: 'Operator',
           shiftId: 'SH_GEN',
           wageType: 'Monthly',
-          rate: 16500,
-          otMult: 1.5,
-          pf: true,
-          esic: true,
+          rate: 0,
+          otMult: 1,
+          pf: false,
+          esic: false,
           active: true,
           elOpening: 0,
           compOffOpening: 0
         };
         state.employees.push(emp);
+        autoCreatedNames.push(emp.name);
       }
       if (!emp) return;
 
@@ -3860,7 +4092,8 @@ async function syncFromLocalDeviceBridge(silent = false) {
       }
     });
 
-    if (added > 0) {
+    if (autoCreatedNames.length) logActivity('IMPORT', 'Auto-Created Employee (Live Sync)', autoCreatedNames.join(', '), 'New name seen on face machine');
+    if (added > 0 || autoCreatedNames.length) {
       logActivity('IMPORT', 'Live Biometric Sync', 'SalaryBox Device', `${added} live punches synced (${latestMonth})`);
       if (latestMonth) {
         document.getElementById('attMonthPicker').value = latestMonth;
@@ -4006,6 +4239,7 @@ function loadExistingDayPunchesIntoModal() {
     hint.style.display = 'none';
   }
   toggleDoubleShiftFields();
+  renderModalPunchList();
 }
 
 function saveUnifiedPunch() {
@@ -4020,6 +4254,7 @@ function saveUnifiedPunch() {
 
   if (!empId || !date || !inTime) return alert('Select employee, date, and Punch In time.');
 
+  const beforeTs = state.rawPunches.filter(p => p.empId === empId).map(p => p.ts);
   const shKey = `${empId}|${date}`;
   if (shOverride) state.dayShifts[shKey] = shOverride;
   else delete state.dayShifts[shKey];
@@ -4044,6 +4279,9 @@ function saveUnifiedPunch() {
     }
   }
 
+  const afterTs = new Set(state.rawPunches.filter(p => p.empId === empId).map(p => p.ts));
+  suppressPunchKeys(beforeTs.filter(t => !afterTs.has(t)).map(t => `${empId}|${t}`));
+  unsuppressPunchKeys([...afterTs].map(t => `${empId}|${t}`));
   const empObj = state.employees.find(e => e.id === empId);
   logActivity('PUNCH', isDouble ? 'Saved Double Shift Punch' : 'Saved Punch In/Out', empObj ? empObj.name : empId, `Date: ${date} | IN: ${inTime}, OUT: ${outTime || '—'}${outNextDay ? ' (+1d)' : ''}${shOverride ? ' | Shift Override: ' + shOverride : ''}`);
   saveState();
@@ -4161,6 +4399,14 @@ function openEmpModal(empId = '') {
     document.getElementById('empNameInput').value = e.name;
     document.getElementById('empDeptInput').value = e.dept;
     document.getElementById('empDesigInput').value = e.desig;
+    document.getElementById('empDojInput').value = e.doj || '';
+    document.getElementById('empDolInput').value = e.dol || '';
+    document.getElementById('empPanInput').value = e.pan || '';
+    document.getElementById('empUanInput').value = e.uan || '';
+    document.getElementById('empBankNameInput').value = e.bankName || '';
+    document.getElementById('empBankAccInput').value = e.bankAcc || '';
+    document.getElementById('empIfscInput').value = e.ifsc || '';
+    document.getElementById('empPfPctInput').value = (e.pfWagePct !== undefined && e.pfWagePct !== null) ? e.pfWagePct : '';
     document.getElementById('empShiftInput').value = e.shiftId;
     document.getElementById('empWageTypeInput').value = e.wageType;
     document.getElementById('empRateInput').value = e.rate;
@@ -4188,10 +4434,11 @@ function openEmpModal(empId = '') {
     document.getElementById('empNameInput').value = '';
     document.getElementById('empDeptInput').value = '';
     document.getElementById('empDesigInput').value = '';
+    ['empDojInput','empDolInput','empPanInput','empUanInput','empBankNameInput','empBankAccInput','empIfscInput','empPfPctInput'].forEach(i => document.getElementById(i).value = '');
     document.getElementById('empShiftInput').value = 'SH_GEN';
     document.getElementById('empWageTypeInput').value = 'Monthly';
     document.getElementById('empRateInput').value = '18000';
-    document.getElementById('empOtMultInput').value = '1.5';
+    document.getElementById('empOtMultInput').value = '1';
     document.getElementById('empFieldModeInput').value = 'BIOMETRIC';
     document.getElementById('empAllowOdInput').checked = false;
     document.getElementById('empAllowConvInput').checked = false;
@@ -4261,6 +4508,14 @@ function saveEmployee() {
     wageType: document.getElementById('empWageTypeInput').value,
     rate,
     otMult: cat === 'Worker' ? Number(document.getElementById('empOtMultInput').value) : 1.0,
+    doj: document.getElementById('empDojInput').value,
+    dol: document.getElementById('empDolInput').value,
+    pan: document.getElementById('empPanInput').value.trim().toUpperCase(),
+    uan: document.getElementById('empUanInput').value.trim(),
+    bankName: document.getElementById('empBankNameInput').value.trim(),
+    bankAcc: document.getElementById('empBankAccInput').value.trim(),
+    ifsc: document.getElementById('empIfscInput').value.trim().toUpperCase(),
+    pfWagePct: document.getElementById('empPfPctInput').value === '' ? undefined : Number(document.getElementById('empPfPctInput').value),
     pf: document.getElementById('empPfInput').checked,
     esic: document.getElementById('empEsicInput').checked,
     active: document.getElementById('empActiveInput').checked,
@@ -4286,13 +4541,15 @@ function saveEmployee() {
       if (clearFlag) obj.portalPassword = '';
       else if (newPortalPwd && newPortalPwd.length >= 4) obj.portalPassword = newPortalPwd;
       else obj.portalPassword = state.employees[idx].portalPassword || '';
-      state.employees[idx] = obj;
+      state.employees[idx] = Object.assign({}, state.employees[idx], obj);
+      if (obj.pfWagePct === undefined) delete state.employees[idx].pfWagePct;
     }
   } else {
     if (state.employees.some(e => e.id === id)) return alert('Biometric User ID already exists!');
     obj.portalPassword = (newPortalPwd && newPortalPwd.length >= 4) ? newPortalPwd : '';
     state.employees.push(obj);
   }
+  state.deletedEmployees = (state.deletedEmployees || []).filter(t => t.nameKey !== nameKeyOf(obj.name)); // re-adding a name un-archives it
   logActivity('EMPLOYEE', origId ? 'Edited Employee' : 'Added Employee', obj.name, `Cat: ${obj.category} | Shift: ${obj.shiftId} | Rate: ₹${obj.rate}/${obj.wageType} | Active: ${obj.active}`);
   saveState();
   closeModal('empModal');
@@ -4303,12 +4560,66 @@ function saveEmployee() {
 function deleteEmployee(id) {
   if (!requirePermission('SUPER_ADMIN', 'Delete Employee')) return;
   const emp = state.employees.find(e => e.id === id);
-  if (!confirm(`Delete employee ${emp ? emp.name : id}?`)) return;
+  if (!emp) return;
+  if (!confirm(`Delete employee ${emp.name}?\n\nTheir old punches, leave and salary history are kept safely. You can restore them anytime using the "Deleted (Restore)" button.`)) return;
+  if (!Array.isArray(state.deletedEmployees)) state.deletedEmployees = [];
+  state.deletedEmployees.push({
+    id: emp.id,
+    name: emp.name,
+    nameKey: nameKeyOf(emp.name),
+    deletedAt: Date.now(),
+    deletedBy: (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : '',
+    snapshot: JSON.parse(JSON.stringify(emp))
+  });
   state.employees = state.employees.filter(e => e.id !== id);
-  logActivity('EMPLOYEE', 'Deleted Employee', emp ? emp.name : id, `ID: ${id}`);
+  logActivity('EMPLOYEE', 'Deleted Employee', emp.name, `ID: ${id} (archived - restorable)`);
   saveState();
   populateEmployeeDropdowns();
   renderAll();
+  renderDeletedButton();
+}
+
+function renderDeletedButton() {
+  const b = document.getElementById('restoreDeletedBtn');
+  if (b) b.textContent = `♻ Deleted / Restore (${(state.deletedEmployees || []).length})`;
+}
+
+function openRestoreDeleted() {
+  if (!requirePermission('SUPER_ADMIN', 'Restore Deleted Employee')) return;
+  const list = state.deletedEmployees || [];
+  let m = document.getElementById('restoreDeletedModal');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'modal-backdrop';
+    m.id = 'restoreDeletedModal';
+    document.body.appendChild(m);
+  }
+  const rows = list.length ? list.map((t, i) => `
+    <tr><td><strong>${t.name}</strong></td>
+    <td>${new Date(t.deletedAt).toLocaleString('en-IN')}</td>
+    <td>${t.deletedBy || ''}</td>
+    <td><button class="btn btn-green btn-xs" onclick="restoreDeletedEmployee(${i})">Restore</button></td></tr>`).join('')
+    : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">No deleted employees.</td></tr>';
+  m.innerHTML = `<div class="modal"><div class="modal-head"><h3>Deleted Employees (Restore)</h3>
+    <button class="modal-close" onclick="closeModal('restoreDeletedModal')">&times;</button></div>
+    <div style="overflow-x:auto;"><table><thead><tr><th>Name</th><th>Deleted On</th><th>By</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  openModal('restoreDeletedModal');
+}
+
+function restoreDeletedEmployee(idx) {
+  if (!requirePermission('SUPER_ADMIN', 'Restore Deleted Employee')) return;
+  const t = (state.deletedEmployees || [])[idx];
+  if (!t) return;
+  let rec = JSON.parse(JSON.stringify(t.snapshot));
+  if (state.employees.some(e => e.id === rec.id)) rec.id = rec.id + '_R' + Date.now().toString(36);
+  state.employees.push(rec);
+  state.deletedEmployees.splice(idx, 1);
+  logActivity('EMPLOYEE', 'Restored Employee', rec.name, `ID: ${rec.id}`);
+  saveState();
+  populateEmployeeDropdowns();
+  renderAll();
+  renderDeletedButton();
+  openRestoreDeleted();
 }
 
 // Leave / Comp-Off / OD Modals
@@ -4392,7 +4703,18 @@ function renderSettings() {
   if (document.getElementById('cfgShortLeaveMinMins')) document.getElementById('cfgShortLeaveMinMins').value = Number(s.shortLeaveMinMins || 60);
   if (document.getElementById('cfgShortLeaveMaxMins')) document.getElementById('cfgShortLeaveMaxMins').value = Number(s.shortLeaveMaxMins || 150);
   document.getElementById('cfgSinglePunchMode').value = s.singlePunchMode || 'HALF_DAY';
-  document.getElementById('cfgPfCapMode').value = s.pfCapMode || 'ACTUAL';
+  document.getElementById('cfgPfCapMode').value = s.pfCapMode || 'CAP_STATUTORY';
+  document.getElementById('cfgPfCeilNew').value = s.pfCeilingNew;
+  document.getElementById('cfgPfCeilOld').value = s.pfCeilingOld;
+  document.getElementById('cfgPfCeilFrom').value = s.pfCeilingFromMonth;
+  document.getElementById('cfgStaffBasicPct').value = s.staffBasicPct;
+  document.getElementById('cfgStaffHraPct').value = s.staffHraPctOfBasic;
+  document.getElementById('cfgEsicLimit').value = s.esicThreshold;
+  document.getElementById('cfgTrackErEsic').value = s.trackEmployerEsic ? 'yes' : 'no';
+  document.getElementById('cfgLwfOn').value = s.lwfEnabled === false ? 'no' : 'yes';
+  document.getElementById('cfgLwfRate').value = s.lwfRatePct;
+  document.getElementById('cfgLwfCap').value = s.lwfCap;
+  document.getElementById('cfgCompanyAddress').value = s.companyAddress || '';
   document.getElementById('cfgCapMonthlyWithHol').checked = s.capMonthlyWithHol !== false;
   document.getElementById('cfgSmartShiftSwap').checked = s.smartShiftSwap !== false;
   if (document.getElementById('cfgAutoShortLeave')) document.getElementById('cfgAutoShortLeave').checked = s.autoShortLeave !== false;
@@ -4437,6 +4759,17 @@ function savePolicySettings() {
   }
   state.settings.singlePunchMode = document.getElementById('cfgSinglePunchMode').value;
   state.settings.pfCapMode = document.getElementById('cfgPfCapMode').value;
+  state.settings.pfCeilingNew = Number(document.getElementById('cfgPfCeilNew').value) || 25000;
+  state.settings.pfCeilingOld = Number(document.getElementById('cfgPfCeilOld').value) || 15000;
+  state.settings.pfCeilingFromMonth = document.getElementById('cfgPfCeilFrom').value || '2026-09';
+  state.settings.staffBasicPct = Number(document.getElementById('cfgStaffBasicPct').value) || 50;
+  state.settings.staffHraPctOfBasic = Number(document.getElementById('cfgStaffHraPct').value) || 0;
+  state.settings.esicThreshold = Number(document.getElementById('cfgEsicLimit').value) || 21000;
+  state.settings.trackEmployerEsic = document.getElementById('cfgTrackErEsic').value === 'yes';
+  state.settings.lwfEnabled = document.getElementById('cfgLwfOn').value !== 'no';
+  state.settings.lwfRatePct = Number(document.getElementById('cfgLwfRate').value) || 0.2;
+  state.settings.lwfCap = Number(document.getElementById('cfgLwfCap').value) || 35;
+  state.settings.companyAddress = document.getElementById('cfgCompanyAddress').value.trim();
   state.settings.capMonthlyWithHol = document.getElementById('cfgCapMonthlyWithHol').checked;
   state.settings.smartShiftSwap = document.getElementById('cfgSmartShiftSwap').checked;
   if (document.getElementById('cfgAutoShortLeave')) state.settings.autoShortLeave = document.getElementById('cfgAutoShortLeave').checked;
@@ -4963,6 +5296,7 @@ function commitExcelPunches() {
 
   if (autoCreate) {
     for (const pe of parsedExcelEmployees) {
+      if (pe.name && isTombstonedName(state, pe.name)) continue;
       let existing = pe.name ? state.employees.find(e => normName(e.name) === normName(pe.name)) : null;
       if (!existing) {
         const defaultRate = pe.category === 'Staff' ? 25000 : 16500;
@@ -4997,9 +5331,10 @@ function commitExcelPunches() {
 
   if (replaceMonth && detectedImportMonth) {
     state.rawPunches = state.rawPunches.filter(p => !p.ts.startsWith(detectedImportMonth));
+    if (Array.isArray(state.suppressedPunches)) state.suppressedPunches = state.suppressedPunches.filter(k => !String(k.split('|').pop()).startsWith(detectedImportMonth));
   }
 
-  const existingSet = new Set(state.rawPunches.map(p => `${p.empId}|${p.ts}`));
+  const existingSet = punchKeySetWithSuppressed();
   let addedPunches = 0;
   let alreadyPresent = 0;
 
@@ -5048,7 +5383,7 @@ function processRawPunches() {
   const text = document.getElementById('rawPunchTextarea').value.trim();
   if (!text) return alert('Paste punch log lines or upload a file first.');
 
-  const existingSet = new Set(state.rawPunches.map(p => `${p.empId}|${p.ts}`));
+  const existingSet = punchKeySetWithSuppressed();
   const lines = text.split(/\r?\n/);
   let added = 0;
   let firstMonth = '';
@@ -5093,11 +5428,57 @@ function exportAttendanceCSV() {
 
 function exportPayrollCSV() {
   const ym = document.getElementById('payMonthPicker').value;
-  const rows = [['EmpID', 'Name', 'Category', 'WorkedDays', 'PaidHolidays', 'PayableDays', 'AbsentDays', 'EarnedWage', 'OT_Hours', 'OT_Pay', 'FullAttBonus', 'Conveyance', 'Arrear', 'ExtraBonus', 'LateEarlyCut', 'PF_12pct', 'ESIC_0_75pct', 'Advance', 'NetDisbursement']];
+  const rows = [['EmpID', 'Name', 'Category', 'WorkedDays', 'PaidHolidays', 'PayableDays', 'AbsentDays', 'EarnedWage', 'OT_Hours', 'OT_Pay', 'FullAttBonus', 'Conveyance', 'Arrear', 'ExtraBonus', 'GrossEarnings', 'LateEarlyCut', 'PF', 'ESIC', 'LWF', 'TDS', 'Advance', 'TotalDeductions', 'NetSalary']];
   computePayrollRows(ym).forEach(r => {
-    rows.push([r.emp.id, r.emp.name, r.emp.category, r.workedDays, r.effectiveHolidayDays, r.payableDays, r.absentDays, r.baseEarned, r.otHours, r.otPay, r.fullAttBonus, r.conveyancePay, r.arrear, r.extraBonus, r.shortCut, r.pfAmt, r.esicAmt, r.advance, r.netSalary]);
+    rows.push([r.emp.id, r.emp.name, r.emp.category, r.workedDays, r.effectiveHolidayDays, r.payableDays, r.absentDays, r.baseEarned, r.otHours, r.otPay, r.fullAttBonus, r.conveyancePay, r.arrear, r.extraBonus, r.grossEarnings, r.shortCut, r.pfAmt, r.esicAmt, r.lwfAmt, r.tds, r.advance, r.totalDeductions, r.netSalary]);
   });
   downloadCSV(rows, `Cytox_Salary_Disbursement_${ym}.csv`);
+}
+
+// Consolidated salary sheet (same columns as the company "Consolidated Sheet")
+function exportConsolidatedCSV() {
+  const ym = document.getElementById('payMonthPicker').value;
+  const rows = [['S.No.', 'Name', 'Category of Employees', 'Location', 'Salary (after PF/ESIC/LWF/TDS)', 'OT & Award', 'Total Salary & OT etc.', 'Late Deduction', 'Advance', 'Net Payable', 'Conveyance', 'Total Payable']];
+  let t = [0, 0, 0, 0, 0, 0, 0, 0];
+  computePayrollRows(ym).forEach((r, i) => {
+    const sal = r.baseEarned + r.arrear - r.pfAmt - r.esicAmt - r.lwfAmt - r.tds;
+    const ot = r.otPay + r.fullAttBonus + r.extraBonus;
+    const tot = sal + ot;
+    const net = tot - r.shortCut - r.advance;
+    const totalPay = net + r.conveyancePay;
+    rows.push([i + 1, r.emp.name, r.emp.category === 'Staff' ? 'Staff' : 'Worker', r.emp.location || 'Fbd', sal, ot, tot, r.shortCut, r.advance, net, r.conveyancePay, totalPay]);
+    t[0] += sal; t[1] += ot; t[2] += tot; t[3] += r.shortCut; t[4] += r.advance; t[5] += net; t[6] += r.conveyancePay; t[7] += totalPay;
+  });
+  rows.push(['', 'TOTAL', '', '', ...t]);
+  downloadCSV(rows, `Cytox_Consolidated_Salary_${ym}.csv`);
+}
+
+// Bank transfer list
+function exportBankFileCSV() {
+  const ym = document.getElementById('payMonthPicker').value;
+  const rows = [['S.No.', 'Beneficiary Name', 'Bank Name', 'Account No.', 'IFSC', 'Amount', 'Narration']];
+  let n = 0, miss = 0;
+  computePayrollRows(ym).forEach(r => {
+    if (r.netSalary <= 0) return;
+    if (!r.emp.bankAcc || !r.emp.ifsc) miss++;
+    rows.push([++n, r.emp.name, r.emp.bankName || '', r.emp.bankAcc ? `'${r.emp.bankAcc}` : '', r.emp.ifsc || '', r.netSalary, `Salary ${ym}`]);
+  });
+  if (miss && !confirm(`${miss} employee(s) have no bank account / IFSC saved (Tab 3 → Edit). Download anyway?`)) return;
+  downloadCSV(rows, `Cytox_Bank_Transfer_${ym}.csv`);
+}
+
+// PF / ESIC / LWF / TDS summary for challans
+function exportStatutoryCSV() {
+  const ym = document.getElementById('payMonthPicker').value;
+  const rows = [['Name', 'Category', 'UAN', 'PAN', 'PF Wage', 'PF Employee 12%', 'PF Employer 12%', 'ESIC Wage', 'ESIC Employee 0.75%', 'ESIC Employer 3.25% (if tracked)', 'LWF', 'TDS']];
+  const t = [0, 0, 0, 0, 0, 0, 0];
+  computePayrollRows(ym).forEach(r => {
+    if (!(r.pfAmt || r.esicAmt || r.lwfAmt || r.tds)) return;
+    rows.push([r.emp.name, r.emp.category, r.emp.uan || '', r.emp.pan || '', r.emp.pf ? r.pfWageBase : 0, r.pfAmt, r.employerPfAmt, r.esicAmt ? r.esicGross : 0, r.esicAmt, r.employerEsicAmt, r.lwfAmt, r.tds]);
+    t[0] += r.pfAmt; t[1] += r.employerPfAmt; t[2] += r.esicAmt; t[3] += r.employerEsicAmt; t[4] += r.lwfAmt; t[5] += r.tds;
+  });
+  rows.push(['TOTAL', '', '', '', '', t[0], t[1], '', t[2], t[3], t[4], t[5]]);
+  downloadCSV(rows, `Cytox_Statutory_Summary_${ym}.csv`);
 }
 
 function downloadCSV(rows, filename) {
@@ -5174,7 +5555,7 @@ function initPickers() {
 }
 
 function renderAll() {
-  const fns = [renderAttendance, renderPayroll, renderEmployees, renderLeaveTab, renderRequestApprovalQueue, renderHolidays, renderSettings, renderSecurityTab, renderEssPortal];
+  const fns = [renderAttendance, renderPayroll, renderEmployees, renderDeletedButton, renderLeaveTab, renderRequestApprovalQueue, renderHolidays, renderSettings, renderSecurityTab, renderEssPortal];
   const errs = [];
   for (const fn of fns) {
     try { fn(); } catch (err) {
@@ -5751,10 +6132,8 @@ function renderSecurityTab() {
   // 3. Cloud Sync Settings
   const cs = state.settings.cloudSync || {};
   const urlEl = document.getElementById('cfgCloudDbUrl');
-  const secEl = document.getElementById('cfgCloudAuthSecret');
   const enEl = document.getElementById('cfgCloudEnabled');
   if (urlEl && document.activeElement !== urlEl) urlEl.value = cs.dbUrl || '';
-  if (secEl && document.activeElement !== secEl) secEl.value = cs.authSecret || '';
   if (enEl) enEl.checked = !!cs.enabled;
   updateCloudStatusUI();
 }
@@ -5862,9 +6241,6 @@ function buildCloudEndpoint() {
   if (!url.endsWith('.json')) {
     url = url.replace(/\/+$/, '') + '/cytox_hrms.json';
   }
-  if (cs.authSecret && cs.authSecret.trim()) {
-    url += (url.includes('?') ? '&' : '?') + 'auth=' + encodeURIComponent(cs.authSecret.trim());
-  }
   return url;
 }
 
@@ -5894,12 +6270,11 @@ function updateCloudStatusUI(customMsg = '') {
 async function saveCloudSyncSettings() {
   if (!requirePermission('SUPER_ADMIN', 'Configure Cloud Sync')) return;
   const dbUrl = document.getElementById('cfgCloudDbUrl').value.trim();
-  const authSecret = document.getElementById('cfgCloudAuthSecret').value.trim();
   const enabled = document.getElementById('cfgCloudEnabled').checked;
   if (enabled && !dbUrl.startsWith('https://')) {
     return alert('Please enter a valid https:// Firebase Realtime Database URL.');
   }
-  state.settings.cloudSync = { ...state.settings.cloudSync, dbUrl, authSecret, enabled };
+  state.settings.cloudSync = { ...state.settings.cloudSync, dbUrl, authSecret: '', enabled };
   logActivity('CLOUD', 'Updated Cloud Sync Config', enabled ? 'Enabled' : 'Disabled', dbUrl || 'None');
   saveState(true);
   applyCloudAutoPullTimer();
@@ -5922,6 +6297,24 @@ async function pushToCloud(silent = false) {
     return false;
   }
   try {
+    // Safety: never overwrite the cloud with a stale copy that still contains someone deleted on another device
+    try {
+      const chk = await fetch(endpoint, { cache: 'no-store' });
+      if (chk.ok) {
+        const rc = await chk.json();
+        let cd = rc;
+        if (rc && typeof rc.payload === 'string') cd = JSON.parse(rc.payload);
+        if (cd && Array.isArray(cd.deletedEmployees)) {
+          mergeTombstones(state, cd.deletedEmployees);
+          if (applyTombstones(state) > 0) { populateEmployeeDropdowns(); renderAll(); renderDeletedButton(); }
+        }
+        if (cd && Array.isArray(cd.suppressedPunches)) {
+          mergeSuppressed(state, cd.suppressedPunches);
+          const sup = getSuppressedSet();
+          state.rawPunches = state.rawPunches.filter(p => !sup.has(`${p.empId}|${p.ts}`) || p.source === 'Manual Entry' || p.source === 'Double Shift');
+        }
+      }
+    } catch (e) {}
     const pushTs = Number(state.lastUpdatedAt || Date.now());
     state.lastUpdatedAt = pushTs;
     // Wrap state as a JSON string inside a Firebase-safe envelope so keys containing '/' or '.'
@@ -5992,6 +6385,9 @@ async function pullFromCloud(silent = false, forcePull = false) {
     if (silent && !forcePull && localTs > 0 && cloudTs <= localTs) return false;
 
     const myCloudCfg = { ...state.settings.cloudSync };
+    const localTombs = Array.isArray(state.deletedEmployees) ? state.deletedEmployees : [];
+    mergeTombstones(cloudData, localTombs);
+    mergeSuppressed(cloudData, state.suppressedPunches);
     state = normalizeLoadedState(cloudData);
     state.lastUpdatedAt = cloudTs || Date.now();
     state.settings.cloudSync = { ...state.settings.cloudSync, ...myCloudCfg, lastSyncAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) };
@@ -6016,7 +6412,7 @@ function copyShareableTeamLink() {
   }
   let shareUrl = baseUrl;
   if (cs.dbUrl) {
-    const payload = btoa(JSON.stringify({ u: cs.dbUrl, s: cs.authSecret || '' }));
+    const payload = btoa(JSON.stringify({ u: cs.dbUrl }));
     shareUrl = `${baseUrl}?cloud=${encodeURIComponent(payload)}`;
   }
   navigator.clipboard.writeText(shareUrl).then(() => {
@@ -6036,7 +6432,7 @@ function checkUrlCloudBootstrap() {
         state.settings.cloudSync = {
           ...state.settings.cloudSync,
           dbUrl: decoded.u,
-          authSecret: decoded.s || '',
+          authSecret: '',
           enabled: true
         };
         saveState(true, true);
