@@ -1659,26 +1659,32 @@
       <div class="form-group"><label>Employee *</label><select id="mpEmpSelect" onchange="loadExistingDayPunchesIntoModal()"></select></div>
       <div class="form-group"><label>Work Date *</label><input type="date" id="mpDateInput" onchange="loadExistingDayPunchesIntoModal()"></div>
       <div class="form-group" style="grid-column: 1 / -1;"><label>Shift for This Specific Day</label><select id="mpDayShiftSelect"></select></div>
-      <div class="form-group"><label>Punch In Time * <button type="button" class="btn btn-light btn-xs" style="margin-left:6px;" onclick="stampNowTime('mpInTimeInput')">Now</button></label><input type="time" id="mpInTimeInput" value="09:00"></div>
-      <div class="form-group"><label>Punch Out Time <button type="button" class="btn btn-light btn-xs" style="margin-left:6px;" onclick="stampNowTime('mpOutTimeInput')">Now</button></label><input type="time" id="mpOutTimeInput" value="18:00"></div>
+      <div class="form-group"><label>Punch In Time * <button type="button" class="btn btn-light btn-xs" style="margin-left:6px;" onclick="stampNowTime('mpInTimeInput')">Now</button></label><input type="time" id="mpInTimeInput" value="09:00" onchange="autoCheckOvernight('mpInTimeInput','mpOutTimeInput','mpOutNextDayCheck')"></div>
+      <div class="form-group"><label>Punch Out Time <button type="button" class="btn btn-light btn-xs" style="margin-left:6px;" onclick="stampNowTime('mpOutTimeInput')">Now</button></label><input type="time" id="mpOutTimeInput" value="18:00" onchange="autoCheckOvernight('mpInTimeInput','mpOutTimeInput','mpOutNextDayCheck')"></div>
     </div>
 
     <div class="check-card">
       <input type="checkbox" id="mpOutNextDayCheck">
-      <div><strong>Punch Out is Next Morning (+1 Day)</strong> — check this for a single overnight night shift (e.g., 21:00 In → 06:00 Next Day Out).</div>
+      <div><strong>Punch Out is Next Morning (+1 Day)</strong> — auto-checked when Out &lt; In (e.g., Night Shift 19:56 In → 08:00 Next Day Out).</div>
     </div>
 
     <div class="check-card" style="background:#fffbeb;border-color:#fde68a;">
       <input type="checkbox" id="mpDoubleShiftCheck" onchange="toggleDoubleShiftFields()">
       <div>
-        <strong>+ Worked Double Shift / Emergency Night on Same Date (e.g., 09:00–18:00 AND 21:00–06:00 +1d)</strong>
-        <div style="font-size:12px;color:var(--muted);">Records both the Day Shift and the Emergency Night Shift together cleanly.</div>
+        <strong>+ Add 2nd Session on Same Date (Urgent Call-In OT e.g. 14:00–17:00, OR Full Double Shift)</strong>
+        <div style="font-size:12px;color:var(--muted);">Short extra session (&lt;6 hrs, e.g. 14:00–17:00) automatically adds <b>100% Urgent Call-In OT</b> with ₹0 cut. Full extra shift (&ge;6 hrs) counts as Double Shift.</div>
       </div>
     </div>
 
     <div id="doubleShiftFields" class="form-grid" style="display:none;margin-top:10px;padding:12px;background:#fefce8;border-radius:8px;border:1px solid #fde047;">
-      <div class="form-group"><label>2nd Shift (Night) Punch In</label><input type="time" id="mpEmInInput" value="21:00"></div>
-      <div class="form-group"><label>2nd Shift Punch Out (Next Morning +1d)</label><input type="time" id="mpEmOutInput" value="06:00"></div>
+      <div class="form-group"><label>2nd Session Punch In</label><input type="time" id="mpEmInInput" value="14:00" onchange="autoCheckOvernight('mpEmInInput','mpEmOutInput','mpEmOutNextDayCheck')"></div>
+      <div class="form-group"><label>2nd Session Punch Out</label><input type="time" id="mpEmOutInput" value="17:00" onchange="autoCheckOvernight('mpEmInInput','mpEmOutInput','mpEmOutNextDayCheck')"></div>
+      <div class="form-group" style="grid-column:1/-1;">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="mpEmOutNextDayCheck" style="width:15px;height:15px;">
+          <span>2nd Session Out is Next Morning (+1 Day) — check if 2nd session is overnight (e.g. 19:56 → 08:00 +1d)</span>
+        </label>
+      </div>
     </div>
 
     <div id="mpExistingHint" class="helper-box" style="display:none;"></div>
@@ -2162,6 +2168,7 @@ const DEFAULT_STATE = {
   shifts: [
     { id: 'SH_8TO5', name: 'Shift A (08:00–17:00)', start: '08:00', end: '17:00', overnight: false, group: 'Worker' },
     { id: 'SH_GEN', name: 'General Shift (09:00–18:00)', start: '09:00', end: '18:00', overnight: false, group: 'Worker' },
+    { id: 'SH_NIGHT_20', name: 'Night Shift (20:00–06:00)', start: '20:00', end: '06:00', overnight: true, group: 'Worker' },
     { id: 'SH_NIGHT', name: 'Night Shift (21:00–06:00)', start: '21:00', end: '06:00', overnight: true, group: 'Worker' },
     { id: 'SH_STAFF', name: 'Staff Shift (09:30–18:00)', start: '09:30', end: '18:00', overnight: false, group: 'Staff' }
   ],
@@ -2286,6 +2293,9 @@ function normalizeLoadedState(parsed) {
   if (!merged.shifts.some(s => s.id === 'SH_8TO5')) {
     merged.shifts.unshift({ id: 'SH_8TO5', name: 'Shift A (08:00–17:00)', start: '08:00', end: '17:00', overnight: false, group: 'Worker' });
   }
+  if (!merged.shifts.some(s => s.overnight && s.start === '20:00')) {
+    merged.shifts.push({ id: 'SH_NIGHT_20', name: 'Night Shift (20:00–06:00)', start: '20:00', end: '06:00', overnight: true, group: 'Worker' });
+  }
   if (!merged.rawPunches || merged.rawPunches.length === 0) {
     merged.rawPunches = JSON.parse(JSON.stringify(EMBEDDED_NOV2026_PUNCHES));
     const existingIds = new Set((merged.employees || []).map(e => e.id));
@@ -2360,12 +2370,40 @@ function punchKeySetWithSuppressed() {
   getSuppressedSet().forEach(k => set.add(k));
   return set;
 }
+function getPrevNightOutTsOnDate(empId, date) {
+  const prevDt = addDays(date, -1);
+  const built = buildEmployeeWorkSessions(empId, prevDt, [date]);
+  const prevSess = built.sessionsByDate[prevDt] || [];
+  const protectedSet = new Set();
+  prevSess.forEach(s => {
+    if (s.isOvernight && s.out && s.out.date === date) {
+      protectedSet.add(s.out.ts);
+    }
+  });
+  return protectedSet;
+}
+
 function punchesForModal(empId, date) {
+  const prevDt = addDays(date, -1);
   const nextDt = addDays(date, 1);
-  const sameDay = state.rawPunches.filter(p => p.empId === empId && p.ts.startsWith(date));
-  const hasNight = sameDay.some(p => parseHM(p.ts.slice(11, 16)) >= 1215);
-  const nm = hasNight ? state.rawPunches.filter(p => p.empId === empId && p.ts.startsWith(nextDt) && parseHM(p.ts.slice(11, 16)) <= 515) : [];
-  return sameDay.concat(nm).sort((a, b) => a.ts < b.ts ? -1 : (a.ts > b.ts ? 1 : 0));
+  const built = buildEmployeeWorkSessions(empId, prevDt, [date, nextDt]);
+  const prevOutSet = getPrevNightOutTsOnDate(empId, date);
+  const tsSet = new Set();
+  const list = [];
+  (built.sessionsByDate[date] || []).forEach(s => {
+    if (s.in && !tsSet.has(s.in.ts)) { tsSet.add(s.in.ts); list.push(s.in); }
+    if (s.out && !tsSet.has(s.out.ts)) { tsSet.add(s.out.ts); list.push(s.out); }
+  });
+  // Also include any raw same-day punches not belonging to prevDt's night-out
+  state.rawPunches
+    .filter(p => p.empId === empId && p.ts.startsWith(date) && !prevOutSet.has(p.ts))
+    .forEach(p => {
+      if (!tsSet.has(p.ts)) {
+        tsSet.add(p.ts);
+        list.push({ ts: p.ts, source: p.source || 'Punch' });
+      }
+    });
+  return list.sort((a, b) => a.ts < b.ts ? -1 : (a.ts > b.ts ? 1 : 0));
 }
 function renderModalPunchList() {
   const box = document.getElementById('mpPunchList');
@@ -2557,10 +2595,13 @@ function fmtHM(mins) {
   const m = Math.round(mins % 60);
   return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
 }
+function localDateStr(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 function addDays(dateStr, days) {
-  const d = new Date(dateStr + 'T00:00:00');
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  const [y, m, d] = String(dateStr).split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
 }
 function getShiftById(id) {
   return state.shifts.find(s => s.id === id) || state.shifts[0];
@@ -2609,31 +2650,68 @@ function getMonthDates(ym) {
 // ============================================================================
 // CORE ATTENDANCE ENGINE
 // ============================================================================
-function computeEmployeeMonthAttendance(emp, ym) {
-  const graceMins = emp.category === 'Staff' ? Number(state.settings.staffGraceMins) : Number(state.settings.workerGraceMins);
-  const slMinMins = Number(state.settings.shortLeaveMinMins || 60);
-  const slRelaxMins = Number(state.settings.shortLeaveMaxMins || 150);
-  const singlePunchMode = state.settings.singlePunchMode || 'HALF_DAY';
-  const smartSwap = state.settings.smartShiftSwap !== false;
+function pickBestShiftForSession(emp, activeShift, isOvernight, inTimeHM, hasExplicitShift, smartSwap) {
+  // 1. Explicit per-day or shift-roster override ALWAYS wins (unless an overnight punch arrived on a non-overnight shift or vice-versa)
+  if (isOvernight) {
+    if (activeShift && activeShift.overnight) return { shift: activeShift, autoLabel: '' };
+    const nightShifts = (state.shifts || []).filter(s => s.overnight);
+    if (nightShifts.length > 0) {
+      const inM = parseHM(inTimeHM);
+      let best = nightShifts[0];
+      let bestDiff = Math.abs(parseHM(best.start) - inM);
+      nightShifts.forEach(ns => {
+        const diff = Math.abs(parseHM(ns.start) - inM);
+        if (diff < bestDiff) { best = ns; bestDiff = diff; }
+      });
+      return { shift: best, autoLabel: ' (Auto Night)' };
+    }
+    return { shift: { id: 'SH_NIGHT_AUTO', name: 'Night Shift (20:00–06:00)', start: '20:00', end: '06:00', overnight: true, group: 'Worker' }, autoLabel: ' (Auto Night)' };
+  }
 
-  const baseShift = getShiftById(emp.shiftId);
-  const baseShiftMins = getShiftDurationMins(baseShift);
-  const dailyRate = emp.wageType === 'Daily' ? Number(emp.rate) : (Number(emp.rate) / Number(state.settings.monthDays || 26));
-  const hourlyRate = dailyRate / (baseShiftMins / 60);
-  const perMinRate = dailyRate / baseShiftMins;
+  // Daytime session:
+  if (hasExplicitShift && activeShift && !activeShift.overnight) {
+    return { shift: activeShift, autoLabel: '' };
+  }
+  if (emp.category === 'Worker' && smartSwap) {
+    const inM = parseHM(inTimeHM);
+    // Only auto-swap between 08:00-17:00 and 09:00-18:00 for morning starts (< 12:00)
+    if (inM < 720) {
+      if (inM <= 510) {
+        const sh8 = getShiftById('SH_8TO5');
+        return { shift: sh8, autoLabel: (activeShift && activeShift.id === sh8.id) ? '' : ' (Auto 08–17)' };
+      } else {
+        const sh9 = getShiftById('SH_GEN');
+        return { shift: sh9, autoLabel: (activeShift && activeShift.id === sh9.id) ? '' : ' (Auto 09–18)' };
+      }
+    }
+  }
+  if (activeShift && !activeShift.overnight) return { shift: activeShift, autoLabel: '' };
+  return { shift: getShiftById(emp.category === 'Staff' ? 'SH_STAFF' : 'SH_GEN'), autoLabel: ' (Auto Day)' };
+}
 
-  const nowObj = new Date();
-  const todayLocalStr = `${nowObj.getFullYear()}-${String(nowObj.getMonth() + 1).padStart(2, '0')}-${String(nowObj.getDate()).padStart(2, '0')}`;
-  const nowEpochMs = nowObj.getTime();
+function buildEmployeeWorkSessions(empId, prevMonthLast, monthDates) {
+  const lastDate = monthDates[monthDates.length - 1];
+  const endWindow = addDays(lastDate, 2);
 
-  const monthStart = `${ym}-01`;
-  const [yy, mm] = ym.split('-').map(Number);
-  const nextMonthFirst = mm === 12 ? `${yy + 1}-01-01` : `${yy}-${String(mm + 1).padStart(2, '0')}-01`;
-  const prevMonthLast = addDays(monthStart, -1);
+  // BUGFIX: a night shift already running before `prevMonthLast` leaves an orphaned
+  // morning punch with no matching evening punch visible in-window on day one, which
+  // misclassifies that day as a plain day session -- and that single mistake then
+  // cascades forward and corrupts every later day's night-shift detection too.
+  // Fix: look back to this employee's own true earliest punch (capped for safety)
+  // so Pass 1 below always has a genuine, unambiguous starting point to chain from.
+  let queryStart = prevMonthLast;
+  let empEarliest = null;
+  for (const p of state.rawPunches) {
+    if (p.empId !== empId) continue;
+    const d = p.ts.slice(0, 10);
+    if (!empEarliest || d < empEarliest) empEarliest = d;
+  }
+  const lookbackFloor = addDays(prevMonthLast, -400); // safety cap, not a behavioural limit in practice
+  if (empEarliest && empEarliest < queryStart) queryStart = (empEarliest > lookbackFloor) ? empEarliest : lookbackFloor;
 
   const rawSorted = state.rawPunches
-    .filter(p => p.empId === emp.id && p.ts.slice(0, 10) >= prevMonthLast && p.ts.slice(0, 10) <= addDays(nextMonthFirst, 1))
-    .map(p => ({ ts: p.ts, ms: new Date(p.ts).getTime(), date: p.ts.slice(0, 10), time: p.ts.slice(11, 16) }))
+    .filter(p => p.empId === empId && p.ts.slice(0, 10) >= queryStart && p.ts.slice(0, 10) <= endWindow)
+    .map(p => ({ ts: p.ts, ms: new Date(p.ts).getTime(), date: p.ts.slice(0, 10), time: p.ts.slice(11, 16), source: p.source || 'Punch' }))
     .sort((a, b) => a.ms - b.ms);
 
   const punches = [];
@@ -2649,16 +2727,200 @@ function computeEmployeeMonthAttendance(emp, ym) {
     byDate[p.date].push(idx);
   });
 
+  const nextDayFirstMorningIsFree = (nextDt, dtHasBeforeEvening) => {
+    const nu = (byDate[nextDt] || []).filter(i => !punches[i].consumed);
+    const nm = nu.filter(i => parseHM(punches[i].time) <= 630); // <= 10:30
+    if (!nm.length) return false;
+    if (nu.length === 1) return true;
+    if (nm.length >= 2) return true;
+
+    const afterM = nu.filter(i => i > nm[0]);
+    const next2Dt = addDays(nextDt, 1);
+    const next2Morning = (byDate[next2Dt] || []).filter(i => parseHM(punches[i].time) <= 630);
+    const allAfterAreNight = afterM.every(i => parseHM(punches[i].time) >= 1110); // >= 18:30
+    if (allAfterAreNight && next2Morning.length > 0) return true;
+
+    const dayAfterM = afterM.filter(i => parseHM(punches[i].time) < 1110);
+    const eveAfterM = afterM.filter(i => parseHM(punches[i].time) >= 1110);
+    if (dayAfterM.length % 2 === 0 && (eveAfterM.length === 0 || (eveAfterM.length > 0 && next2Morning.length > 0))) {
+      return true;
+    }
+    return false;
+  };
+
+  const sessionsByDate = {};
+  const historyDates = [];
+  for (let d = queryStart; d < prevMonthLast; d = addDays(d, 1)) historyDates.push(d);
+  const allDates = [...historyDates, prevMonthLast, ...monthDates];
+
+  // Pass 1: Overnight Night Shifts (starting from prevMonthLast so Dec 1 morning out from Nov 30 is cleanly consumed!)
+  for (const dt of allDates) {
+    const dayUnconsumed = (byDate[dt] || []).filter(i => !punches[i].consumed);
+    if (!dayUnconsumed.length) continue;
+    const nextDt = addDays(dt, 1);
+    const nextUnconsumed = (byDate[nextDt] || []).filter(i => !punches[i].consumed);
+    const nextMorning = nextUnconsumed.filter(i => parseHM(punches[i].time) <= 630); // <= 10:30
+    if (!nextMorning.length) continue;
+
+    const eveningCands = dayUnconsumed.filter(i => parseHM(punches[i].time) >= 1080); // >= 18:00
+    if (!eveningCands.length) continue;
+
+    const eIdx = eveningCands[eveningCands.length - 1];
+    const beforeE = dayUnconsumed.filter(i => i < eIdx);
+
+    // Guard: accidental midday tap on a Day Shift (e.g. 09:18, 13:03, 19:30 followed by normal next-day 08:01..19:40)
+    const looksLikeMiddayTap = (
+      beforeE.length === 2 &&
+      parseHM(punches[beforeE[0]].time) < 660 &&
+      parseHM(punches[beforeE[1]].time) < 930 &&
+      nextUnconsumed.length === 2 &&
+      parseHM(punches[nextUnconsumed[1]].time) <= 1215
+    );
+    if (looksLikeMiddayTap) continue;
+
+    let isNightStart = false;
+    if (beforeE.length === 0) {
+      isNightStart = true;
+    } else if (beforeE.length % 2 === 0) {
+      isNightStart = nextDayFirstMorningIsFree(nextDt, true);
+    } else if (eveningCands.length >= 2) {
+      isNightStart = nextDayFirstMorningIsFree(nextDt, true);
+    }
+
+    if (isNightStart) {
+      const mIdx = nextMorning[0];
+      const durMins = Math.round((punches[mIdx].ms - punches[eIdx].ms) / 60000);
+      if (durMins >= 240 && durMins <= 960) {
+        punches[eIdx].consumed = true;
+        punches[mIdx].consumed = true;
+        if (!sessionsByDate[dt]) sessionsByDate[dt] = [];
+        sessionsByDate[dt].push({
+          in: punches[eIdx],
+          out: punches[mIdx],
+          workedMins: durMins,
+          isOvernight: true,
+          isSingle: false,
+          scans: [punches[eIdx].time, `${punches[mIdx].time} (+1d)`]
+        });
+      }
+    }
+  }
+
+  // Pass 2: Same-day Daytime / Urgent Call-In / Single Punch sessions
+  for (const dt of monthDates) {
+    const rem = (byDate[dt] || []).filter(i => !punches[i].consumed);
+    if (!rem.length) continue;
+
+    if (rem.length === 1) {
+      // Ignore prev-month orphan early morning punch (< 06:30) on the 1st of the month
+      if (dt === monthDates[0] && parseHM(punches[rem[0]].time) < 390 && !(sessionsByDate[dt] && sessionsByDate[dt].length)) {
+        punches[rem[0]].consumed = true;
+        continue;
+      }
+      // If this date already has a valid overnight shift, ignore stray unconsumed early-morning duplicate (< 10:00)
+      if (sessionsByDate[dt] && sessionsByDate[dt].length && parseHM(punches[rem[0]].time) < 600) {
+        punches[rem[0]].consumed = true;
+        continue;
+      }
+      punches[rem[0]].consumed = true;
+      if (!sessionsByDate[dt]) sessionsByDate[dt] = [];
+      sessionsByDate[dt].push({
+        in: punches[rem[0]],
+        out: null,
+        workedMins: 0,
+        isOvernight: false,
+        isSingle: true,
+        scans: [punches[rem[0]].time]
+      });
+    } else if (rem.length === 2) {
+      const pIn = punches[rem[0]];
+      const pOut = punches[rem[1]];
+      pIn.consumed = true;
+      pOut.consumed = true;
+      if (!sessionsByDate[dt]) sessionsByDate[dt] = [];
+      sessionsByDate[dt].push({
+        in: pIn,
+        out: pOut,
+        workedMins: Math.max(0, Math.round((pOut.ms - pIn.ms) / 60000)),
+        isOvernight: false,
+        isSingle: false,
+        scans: [pIn.time, pOut.time]
+      });
+    } else {
+      let canSplit = (rem.length % 2 === 0);
+      if (canSplit) {
+        for (let k = 1; k < rem.length - 1; k += 2) {
+          const gap = (punches[rem[k + 1]].ms - punches[rem[k]].ms) / 60000;
+          if (gap < 90) { canSplit = false; break; }
+        }
+      }
+      if (!sessionsByDate[dt]) sessionsByDate[dt] = [];
+      if (canSplit) {
+        for (let k = 0; k < rem.length; k += 2) {
+          const pIn = punches[rem[k]];
+          const pOut = punches[rem[k + 1]];
+          pIn.consumed = true;
+          pOut.consumed = true;
+          sessionsByDate[dt].push({
+            in: pIn,
+            out: pOut,
+            workedMins: Math.max(0, Math.round((pOut.ms - pIn.ms) / 60000)),
+            isOvernight: false,
+            isSingle: false,
+            scans: [pIn.time, pOut.time]
+          });
+        }
+      } else {
+        const pIn = punches[rem[0]];
+        const pOut = punches[rem[rem.length - 1]];
+        rem.forEach(idx => { punches[idx].consumed = true; });
+        sessionsByDate[dt].push({
+          in: pIn,
+          out: pOut,
+          workedMins: Math.max(0, Math.round((pOut.ms - pIn.ms) / 60000)),
+          isOvernight: false,
+          isSingle: false,
+          scans: rem.map(idx => punches[idx].time)
+        });
+      }
+    }
+  }
+
+  return { sessionsByDate, punches };
+}
+
+function computeEmployeeMonthAttendance(emp, ym) {
+  const graceMins = emp.category === 'Staff' ? Number(state.settings.staffGraceMins) : Number(state.settings.workerGraceMins);
+  const slMinMins = Number(state.settings.shortLeaveMinMins || 60);
+  const slRelaxMins = Number(state.settings.shortLeaveMaxMins || 150);
+  const singlePunchMode = state.settings.singlePunchMode || 'HALF_DAY';
+  const smartSwap = state.settings.smartShiftSwap !== false;
+
+  const baseShift = getShiftById(emp.shiftId);
+  const baseShiftMins = getShiftDurationMins(baseShift);
+  const dailyRate = emp.wageType === 'Daily' ? Number(emp.rate) : (Number(emp.rate) / Number(state.settings.monthDays || 26));
+  const hourlyRate = dailyRate / (baseShiftMins / 60);
+  const perMinRate = dailyRate / baseShiftMins;
+
+  const nowObj = new Date();
+  const todayLocalStr = localDateStr(nowObj);
+  const nowEpochMs = nowObj.getTime();
+
+  const monthStart = `${ym}-01`;
+  const prevMonthLast = addDays(monthStart, -1);
+  const monthDates = getMonthDates(ym);
+
+  const built = buildEmployeeWorkSessions(emp.id, prevMonthLast, monthDates);
+  const sessionsByDate = built.sessionsByDate;
+
   const empLeaves = state.leaves.filter(l => l.empId === emp.id && l.date.startsWith(ym));
   const leaveMap = {};
   empLeaves.forEach(l => { leaveMap[l.date] = l; });
 
-  // Cutoff date uses ONLY actual punch dates and past/today leave dates (never future holidays like Dec 25!)
   const allMonthPunchDates = state.rawPunches.filter(p => p.ts.startsWith(ym)).map(p => p.ts.slice(0, 10));
   const allMonthLeaveDates = state.leaves.filter(l => l.date.startsWith(ym) && l.date <= todayLocalStr).map(l => l.date);
   const activeDatesSet = new Set([...allMonthPunchDates, ...allMonthLeaveDates]);
 
-  const monthDates = getMonthDates(ym);
   let cutoffDate = activeDatesSet.size > 0 ? Array.from(activeDatesSet).sort().pop() : `${ym}-01`;
   if (ym === todayLocalStr.slice(0, 7) && cutoffDate > todayLocalStr) {
     cutoffDate = todayLocalStr;
@@ -2674,11 +2936,13 @@ function computeEmployeeMonthAttendance(emp, ym) {
     const activeShift = getEffectiveShiftForDate(emp, dt);
     const activeShiftMins = getShiftDurationMins(activeShift);
     const dayPerMinRate = dailyRate / activeShiftMins;
+    const dayOverrideId = state.dayShifts[`${emp.id}|${dt}`] || '';
+    const hasExplicitShift = !!dayOverrideId || (state.shiftHistory || []).some(h => h.empId === emp.id && h.effectiveDate <= dt);
 
-    const dayIndices = (byDate[dt] || []).filter(i => !punches[i].consumed);
+    const sessions = (sessionsByDate[dt] || []).slice();
 
-    // A. Declared Paid Holiday with NO biometric punches -> Automatic Paid Holiday (+1.0 or +0.5 Paid Day!)
-    if (dayMeta.isPaidHoliday && dayIndices.length === 0 && !lv) {
+    // A. Declared Paid Holiday with NO biometric punches
+    if (dayMeta.isPaidHoliday && sessions.length === 0 && !lv) {
       const holCredit = dayMeta.credit;
       dailyRows.push({
         date: dt, emp, shiftName: 'Company Paid Holiday',
@@ -2696,7 +2960,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
     }
 
     // B. Regular Sunday with NO punches -> Skip
-    if (dayMeta.isSunday && !dayMeta.isPaidHoliday && dayIndices.length === 0 && !lv) continue;
+    if (dayMeta.isSunday && !dayMeta.isPaidHoliday && sessions.length === 0 && !lv) continue;
 
     // C. Approved Full-Day Paid Leave (EL, Comp-Off, OD) or Unpaid LWP
     if (lv && (lv.type === 'OD_FULL' || lv.type === 'EL' || lv.type === 'COMP_OFF' || lv.type === 'LWP')) {
@@ -2722,8 +2986,8 @@ function computeEmployeeMonthAttendance(emp, ym) {
       continue;
     }
 
-    // D. Field / Outdoor Staff (No Daily Punch Required on working days)
-    if (emp.category === 'Staff' && emp.fieldMode === 'FIELD' && dayIndices.length === 0) {
+    // D. Field / Outdoor Staff
+    if (emp.category === 'Staff' && emp.fieldMode === 'FIELD' && sessions.length === 0) {
       dailyRows.push({
         date: dt, emp, shiftName: 'Field / Market Duty',
         inStr: 'FIELD DUTY', outStr: 'No Punch Req.', scans: [],
@@ -2738,278 +3002,242 @@ function computeEmployeeMonthAttendance(emp, ym) {
       continue;
     }
 
-    // E. Overnight Night Shift Detection (Works for regular Night Shift AND Mid-Week Day->Night rotation)
-    const dayShiftIdx = dayIndices.filter(i => parseHM(punches[i].time) < 1215); // < 20:15
-    const lateEveningIdx = dayIndices.filter(i => parseHM(punches[i].time) >= 1110); // >= 18:30
-    const nextDt = addDays(dt, 1);
-    const nextEarlyMorningIdx = (byDate[nextDt] || []).filter(i => !punches[i].consumed && parseHM(punches[i].time) <= 515);
-
-    const hasDaytimeStart = dayShiftIdx.some(i => parseHM(punches[i].time) < 900); // < 15:00
-    if (!hasDaytimeStart && lateEveningIdx.length > 0 && nextEarlyMorningIdx.length > 0) {
-      const firstIdx = lateEveningIdx[0];
-      const lastIdx = nextEarlyMorningIdx[nextEarlyMorningIdx.length - 1];
-      const allScanIndices = [...lateEveningIdx, ...nextEarlyMorningIdx];
-      allScanIndices.forEach(i => { punches[i].consumed = true; });
-
-      const pIn = punches[firstIdx];
-      const pOut = punches[lastIdx];
-      const workedMins = Math.max(0, Math.round((pOut.ms - pIn.ms) / 60000));
-
-      if (dayMeta.isPaidHoliday || dayMeta.isSunday) {
-        const holCredit = dayMeta.isPaidHoliday ? dayMeta.credit : 0;
-        if (emp.category === 'Worker') {
-          const sunOtHrs = +(workedMins / 60).toFixed(2);
-          dailyRows.push({
-            date: dt, emp, shiftName: `${dayMeta.label} Night`,
-            inStr: pIn.time, outStr: `${pOut.time} (+1d)`,
-            scans: allScanIndices.map(i => `${punches[i].date.slice(5)} ${punches[i].time}`),
-            workedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: sunOtHrs,
-            compOffEarned: 0, extraDays: 0,
-            workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-            isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
-            statusLabel: `${dayMeta.label} OT (${sunOtHrs}h)`, badgeClass: 'b-warn',
-            deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
-            manualLeaveType: ''
-          });
-        } else {
-          const coEarned = workedMins >= 270 ? 1.0 : 0.5;
-          dailyRows.push({
-            date: dt, emp, shiftName: `${dayMeta.label} Night`,
-            inStr: pIn.time, outStr: `${pOut.time} (+1d)`,
-            scans: allScanIndices.map(i => `${punches[i].date.slice(5)} ${punches[i].time}`),
-            workedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
-            compOffEarned: coEarned, extraDays: 0,
-            workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-            isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
-            statusLabel: `Comp-Off Earned (+${coEarned})`, badgeClass: 'b-staff',
-            deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
-            manualLeaveType: ''
-          });
-        }
-        continue;
-      }
-
-      const nightStartHM = activeShift.overnight ? activeShift.start : '21:00';
-      const nightEndHM = activeShift.overnight ? activeShift.end : '06:00';
-      const schedStart = new Date(`${dt}T${nightStartHM}:00`).getTime();
-      const schedEnd = new Date(`${nextDt}T${nightEndHM}:00`).getTime();
-
-      const rawLate = Math.max(0, Math.round((pIn.ms - schedStart) / 60000));
-      const lateMins = rawLate > graceMins ? rawLate : 0;
-      const earlyMins = Math.max(0, Math.round((schedEnd - pOut.ms) / 60000));
-
-      const gpKey = `${emp.id}|${dt}`;
-      const hasGatePass = !!state.gatePasses[gpKey];
-      const rawShortMins = hasGatePass ? 0 : (lateMins + earlyMins);
-
-      const otMins = emp.category === 'Worker' ? Math.max(0, Math.round((pOut.ms - schedEnd) / 60000)) : 0;
-      const otHours = +(otMins / 60).toFixed(2);
-
-      const autoNightTag = (!activeShift.overnight && emp.category === 'Worker') ? ' (Auto Night)' : '';
+    // E. No sessions -> Absent
+    if (sessions.length === 0) {
       dailyRows.push({
-        date: dt, emp, shiftName: `Night Shift (${nightStartHM}–${nightEndHM})${autoNightTag}`,
-        inStr: pIn.time, outStr: `${pOut.time} (+1d)`,
-        scans: allScanIndices.map(i => `${punches[i].date.slice(5)} ${punches[i].time}`),
-        workedMins, lateMins, earlyMins, rawShortMins, shortMins: rawShortMins, otHours,
-        compOffEarned: 0, extraDays: 0,
-        workedUnits: 1, holidayUnits: 0, presentUnits: 1, absentUnits: 0,
+        date: dt, emp, shiftName: activeShift.name,
+        inStr: '—', outStr: '—', scans: [],
+        workedMins: 0, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0,
+        otHours: 0, compOffEarned: 0, extraDays: 0,
+        workedUnits: 0, holidayUnits: 0, presentUnits: 0, absentUnits: 1,
         isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isInProgress: false,
-        statusLabel: 'Present (Night)', badgeClass: 'b-info',
-        deduction: Math.round(rawShortMins * dayPerMinRate), dayPerMinRate,
-        gatePass: hasGatePass, shortLeaveApplied: false, shortLeaveMode: '',
-        manualLeaveType: lv ? lv.type : ''
+        statusLabel: 'Absent', badgeClass: 'b-absent',
+        deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+        manualLeaveType: ''
       });
       continue;
     }
 
-    // F. Day Shift (including Paid Holiday Worked, Sunday Worked, Smart Shift Swap & Double Shift!)
-    if (dayShiftIdx.length >= 1) {
-      const firstIdx = dayShiftIdx[0];
-      const lastIdx = dayShiftIdx[dayShiftIdx.length - 1];
-      dayShiftIdx.forEach(i => { punches[i].consumed = true; });
-
-      const pIn = punches[firstIdx];
-      const pOut = punches[lastIdx];
-      const isSinglePunch = dayShiftIdx.length === 1;
-
-      if (isSinglePunch) {
-        const holCredit = dayMeta.isPaidHoliday ? dayMeta.credit : 0;
-        if (dayMeta.isPaidHoliday || dayMeta.isSunday) {
-          dailyRows.push({
-            date: dt, emp, shiftName: dayMeta.label,
-            inStr: pIn.time, outStr: 'MISSING OUT', scans: [pIn.time],
-            workedMins: 0, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
-            compOffEarned: 0, extraDays: 0,
-            workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-            isSinglePunch: true, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
-            statusLabel: `${dayMeta.label} (Add Out Punch)`, badgeClass: 'b-warn',
-            deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
-            manualLeaveType: ''
-          });
-          continue;
-        }
-        const credit = singlePunchMode === 'FULL_DAY' ? 1 : (singlePunchMode === 'HALF_DAY' ? 0.5 : 0);
-        const absCredit = credit === 0 ? 1 : 0;
-        const workedEst = singlePunchMode === 'FULL_DAY' ? activeShiftMins : (singlePunchMode === 'HALF_DAY' ? Math.round(activeShiftMins / 2) : 0);
+    // F. Single Punch ONLY (Missing Out)
+    const completedSessions = sessions.filter(s => !s.isSingle);
+    if (completedSessions.length === 0) {
+      const sp = sessions[0];
+      const holCredit = dayMeta.isPaidHoliday ? dayMeta.credit : 0;
+      if (dayMeta.isPaidHoliday || dayMeta.isSunday) {
         dailyRows.push({
-          date: dt, emp, shiftName: activeShift.name,
-          inStr: pIn.time, outStr: 'MISSING OUT', scans: [pIn.time],
-          workedMins: workedEst, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
+          date: dt, emp, shiftName: dayMeta.label,
+          inStr: sp.in.time, outStr: 'MISSING OUT', scans: sp.scans,
+          workedMins: 0, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
           compOffEarned: 0, extraDays: 0,
-          workedUnits: credit, holidayUnits: 0, presentUnits: credit, absentUnits: absCredit,
-          isSinglePunch: true, isOffDayWorked: false, isHolidayRow: false, isInProgress: false,
-          statusLabel: `Single Punch (${credit} Day)`, badgeClass: 'b-warn',
+          workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
+          isSinglePunch: true, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
+          statusLabel: `${dayMeta.label} (Add Out Punch)`, badgeClass: 'b-warn',
           deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
           manualLeaveType: ''
         });
         continue;
       }
-
-      let workedMins = Math.max(0, Math.round((pOut.ms - pIn.ms) / 60000));
-
-      if (dayMeta.isPaidHoliday || dayMeta.isSunday) {
-        const holCredit = dayMeta.isPaidHoliday ? dayMeta.credit : 0;
-        if (emp.category === 'Worker') {
-          const offOtHrs = +(workedMins / 60).toFixed(2);
-          dailyRows.push({
-            date: dt, emp, shiftName: dayMeta.label,
-            inStr: pIn.time, outStr: pOut.time, scans: dayShiftIdx.map(i => punches[i].time),
-            workedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: offOtHrs,
-            compOffEarned: 0, extraDays: 0,
-            workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-            isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
-            statusLabel: `${dayMeta.label} OT (${offOtHrs}h)`, badgeClass: 'b-warn',
-            deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
-            manualLeaveType: ''
-          });
-        } else {
-          const coEarned = workedMins >= 270 ? 1.0 : 0.5;
-          dailyRows.push({
-            date: dt, emp, shiftName: dayMeta.label,
-            inStr: pIn.time, outStr: pOut.time, scans: dayShiftIdx.map(i => punches[i].time),
-            workedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
-            compOffEarned: coEarned, extraDays: 0,
-            workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-            isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
-            statusLabel: `Comp-Off Earned (+${coEarned})`, badgeClass: 'b-staff',
-            deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
-            manualLeaveType: ''
-          });
-        }
-        continue;
-      }
-
-      let effShift = activeShift;
-      let autoSwappedLabel = '';
-      const hasExplicitShift = !!state.dayShifts[`${emp.id}|${dt}`] || (state.shiftHistory || []).some(h => h.empId === emp.id && h.effectiveDate <= dt);
-      if (!hasExplicitShift && smartSwap && emp.category === 'Worker') {
-        const inMins = parseHM(pIn.time);
-        if (inMins <= 510) {
-          effShift = getShiftById('SH_8TO5');
-          if (activeShift.id !== 'SH_8TO5') autoSwappedLabel = ' (Auto 08–17)';
-        } else {
-          effShift = getShiftById('SH_GEN');
-          if (activeShift.id !== 'SH_GEN') autoSwappedLabel = ' (Auto 09–18)';
-        }
-      }
-
-      const dayStartHM = effShift.overnight ? '09:00' : effShift.start;
-      const dayEndHM = effShift.overnight ? '18:00' : effShift.end;
-      const schedStart = new Date(`${dt}T${dayStartHM}:00`).getTime();
-      const schedEnd = new Date(`${dt}T${dayEndHM}:00`).getTime();
-
-      // Check if today's shift is still actively in progress (current time < shift end and no evening out punch yet)
-      const isOngoingShift = (dt === todayLocalStr) && (nowEpochMs < schedEnd) && (pOut.ms < schedEnd);
-
-      const rawLate = Math.max(0, Math.round((pIn.ms - schedStart) / 60000));
-      const lateMins = rawLate > graceMins ? rawLate : 0;
-      const earlyMins = isOngoingShift ? 0 : Math.max(0, Math.round((schedEnd - pOut.ms) / 60000));
-
-      const gpKey = `${emp.id}|${dt}`;
-      const hasGatePass = !!state.gatePasses[gpKey];
-      let rawShortMins = hasGatePass ? 0 : (lateMins + earlyMins);
-
-      const effShiftMins = getShiftDurationMins(effShift);
-      if (lv?.type === 'OD_HALF' && rawShortMins > 0) {
-        rawShortMins = Math.max(0, rawShortMins - Math.round(effShiftMins / 2));
-      }
-
-      const effPerMinRate = dailyRate / effShiftMins;
-      let otMins = emp.category === 'Worker' ? Math.max(0, Math.round((pOut.ms - schedEnd) / 60000)) : 0;
-
-      let extraDays = 0;
-      let outDisplay = isOngoingShift ? `${pOut.time} (In Progress)` : pOut.time;
-      let statusLabel = isOngoingShift
-        ? 'On Duty (Shift In Progress)'
-        : (lv?.type === 'OD_HALF' ? 'Present + Half OD' : 'Present');
-      let badgeClass = isOngoingShift ? 'b-info' : 'b-present';
-      const allScanStrings = dayShiftIdx.map(i => punches[i].time);
-
-      const emergStartIdx = dayIndices.filter(i => !punches[i].consumed && parseHM(punches[i].time) >= 1230);
-      if (emergStartIdx.length > 0 && nextEarlyMorningIdx.length > 0) {
-        const emIn = punches[emergStartIdx[0]];
-        const emOut = punches[nextEarlyMorningIdx[nextEarlyMorningIdx.length - 1]];
-        emergStartIdx.forEach(i => { punches[i].consumed = true; });
-        nextEarlyMorningIdx.forEach(i => { punches[i].consumed = true; });
-
-        const emMins = Math.max(0, Math.round((emOut.ms - emIn.ms) / 60000));
-        workedMins += emMins;
-        outDisplay = `${pOut.time} + Night ${emOut.time} (+1d)`;
-        statusLabel = 'Double Shift (Day + Night)';
-        badgeClass = 'b-warn';
-        allScanStrings.push(`Night In ${emIn.time}`, `Night Out ${emOut.time} (+1d)`);
-
-        if (emp.category === 'Worker') {
-          if (state.settings.emergencyPayMode === 'EXTRA_DAY') {
-            extraDays = 1;
-            otMins += Math.max(0, emMins - 540);
-          } else {
-            otMins += emMins;
-          }
-        }
-      }
-
-      const otHours = emp.category === 'Worker' ? +(otMins / 60).toFixed(2) : 0;
-
+      const credit = singlePunchMode === 'FULL_DAY' ? 1 : (singlePunchMode === 'HALF_DAY' ? 0.5 : 0);
+      const absCredit = credit === 0 ? 1 : 0;
+      const workedEst = singlePunchMode === 'FULL_DAY' ? activeShiftMins : (singlePunchMode === 'HALF_DAY' ? Math.round(activeShiftMins / 2) : 0);
       dailyRows.push({
-        date: dt, emp, shiftName: `${dayStartHM}–${dayEndHM}${autoSwappedLabel}`,
-        inStr: pIn.time, outStr: outDisplay, scans: allScanStrings,
-        workedMins, lateMins, earlyMins, rawShortMins, shortMins: rawShortMins, otHours,
-        compOffEarned: 0, extraDays,
-        workedUnits: 1 + extraDays, holidayUnits: 0, presentUnits: 1 + extraDays, absentUnits: 0,
-        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isInProgress: isOngoingShift,
-        statusLabel, badgeClass,
-        deduction: Math.round(rawShortMins * effPerMinRate), dayPerMinRate: effPerMinRate,
-        gatePass: hasGatePass, shortLeaveApplied: false, shortLeaveMode: '',
-        manualLeaveType: lv ? lv.type : ''
+        date: dt, emp, shiftName: activeShift.name,
+        inStr: sp.in.time, outStr: 'MISSING OUT', scans: sp.scans,
+        workedMins: workedEst, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
+        compOffEarned: 0, extraDays: 0,
+        workedUnits: credit, holidayUnits: 0, presentUnits: credit, absentUnits: absCredit,
+        isSinglePunch: true, isOffDayWorked: false, isHolidayRow: false, isInProgress: false,
+        statusLabel: `Single Punch (${credit} Day)`, badgeClass: 'b-warn',
+        deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+        manualLeaveType: ''
       });
       continue;
     }
 
-    // G. Absent on regular working day
+    // G. Sunday or Paid Holiday Worked (all completed sessions = 100% OT for Workmen, or Comp-Off for Staff!)
+    if (dayMeta.isPaidHoliday || dayMeta.isSunday) {
+      const totalWorkedMins = completedSessions.reduce((acc, s) => acc + s.workedMins, 0);
+      const holCredit = dayMeta.isPaidHoliday ? dayMeta.credit : 0;
+      const sortedC = completedSessions.slice().sort((a, b) => a.in.ms - b.in.ms);
+      const firstS = sortedC[0];
+      const lastS = sortedC[sortedC.length - 1];
+      const allScans = sortedC.reduce((arr, s) => arr.concat(s.scans), []);
+      const outStr = sortedC.length === 1
+        ? `${lastS.out.time}${lastS.isOvernight ? ' (+1d)' : ''}`
+        : sortedC.map(s => `${s.in.time}–${s.out.time}${s.isOvernight ? '(+1d)' : ''}`).join(' + ');
+
+      if (emp.category === 'Worker') {
+        const offOtHrs = +(totalWorkedMins / 60).toFixed(2);
+        dailyRows.push({
+          date: dt, emp, shiftName: dayMeta.label,
+          inStr: firstS.in.time, outStr, scans: allScans,
+          workedMins: totalWorkedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: offOtHrs,
+          compOffEarned: 0, extraDays: 0,
+          workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
+          isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
+          statusLabel: `${dayMeta.label} OT (${offOtHrs}h)`, badgeClass: 'b-warn',
+          deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+          manualLeaveType: ''
+        });
+      } else {
+        const coEarned = totalWorkedMins >= 270 ? 1.0 : 0.5;
+        dailyRows.push({
+          date: dt, emp, shiftName: dayMeta.label,
+          inStr: firstS.in.time, outStr, scans: allScans,
+          workedMins: totalWorkedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
+          compOffEarned: coEarned, extraDays: 0,
+          workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
+          isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
+          statusLabel: `Comp-Off Earned (+${coEarned})`, badgeClass: 'b-staff',
+          deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+          manualLeaveType: ''
+        });
+      }
+      continue;
+    }
+
+    // H. Working Day with 1 or More Completed Sessions:
+    //    - Primary Session = longest session (e.g. Night Shift 19:56->08:00 = 12h 04m beats Urgent Call-In 14:00->17:00 = 3h!)
+    //    - Any Extra Session < 6 hours = Urgent Call-In OT (100% added to OT Hours, 0 late/early cut, Present stays 1.0 Day!)
+    //    - Any Extra Session >= 6 hours = Full Double Shift (uses emergencyPayMode: +1 Extra Day + Excess OT, OR All OT!)
+    const byLongest = completedSessions.slice().sort((a, b) => {
+      if (b.workedMins !== a.workedMins) return b.workedMins - a.workedMins;
+      return a.in.ms - b.in.ms;
+    });
+    const primary = byLongest[0];
+    const extras = byLongest.slice(1).sort((a, b) => a.in.ms - b.in.ms);
+
+    // Special Override: Supervisor explicitly marked this day as "URGENT_OT" (Pure Urgent Call-In OT Only — No Late/Early Cut)
+    if (dayOverrideId === 'URGENT_OT') {
+      const totalWorkedMins = completedSessions.reduce((acc, s) => acc + s.workedMins, 0);
+      const urgentOtHrs = emp.category === 'Worker' ? +(totalWorkedMins / 60).toFixed(2) : 0;
+      const allScans = completedSessions.reduce((arr, s) => arr.concat(s.scans), []);
+      dailyRows.push({
+        date: dt, emp, shiftName: 'Urgent Call-In (OT Only)',
+        inStr: primary.in.time, outStr: `${primary.out.time}${primary.isOvernight ? ' (+1d)' : ''}`,
+        scans: allScans,
+        workedMins: totalWorkedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: urgentOtHrs,
+        compOffEarned: 0, extraDays: 0,
+        workedUnits: 0, holidayUnits: 0, presentUnits: 0, absentUnits: 0,
+        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isInProgress: false,
+        statusLabel: `Urgent Call-In OT (${urgentOtHrs}h)`, badgeClass: 'b-warn',
+        deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+        manualLeaveType: ''
+      });
+      continue;
+    }
+
+    const picked = pickBestShiftForSession(emp, activeShift, primary.isOvernight, primary.in.time, hasExplicitShift, smartSwap);
+    const effShift = picked.shift;
+    const effShiftMins = getShiftDurationMins(effShift);
+    const effPerMinRate = dailyRate / effShiftMins;
+
+    const schedStart = new Date(`${dt}T${effShift.start}:00`).getTime();
+    const nextDt = addDays(dt, 1);
+    const schedEnd = new Date(`${(effShift.overnight || parseHM(effShift.end) <= parseHM(effShift.start)) ? nextDt : dt}T${effShift.end}:00`).getTime();
+
+    const isOngoingShift = !primary.isOvernight && (dt === todayLocalStr) && (nowEpochMs < schedEnd) && (primary.out.ms < schedEnd);
+
+    const rawLate = Math.max(0, Math.round((primary.in.ms - schedStart) / 60000));
+    const lateMins = rawLate > graceMins ? rawLate : 0;
+    const earlyMins = isOngoingShift ? 0 : Math.max(0, Math.round((schedEnd - primary.out.ms) / 60000));
+
+    const gpKey = `${emp.id}|${dt}`;
+    const hasGatePass = !!state.gatePasses[gpKey];
+    let rawShortMins = hasGatePass ? 0 : (lateMins + earlyMins);
+    if (lv?.type === 'OD_HALF' && rawShortMins > 0) {
+      rawShortMins = Math.max(0, rawShortMins - Math.round(effShiftMins / 2));
+    }
+
+    // Workman OT on Primary Shift:
+    // - After shift end: every minute past schedEnd
+    // - Before shift start: if called in >= 30 mins early (e.g. 19:56 on a 21:00 shift), count that early duty too!
+    let otMins = 0;
+    if (emp.category === 'Worker') {
+      const afterEndOt = Math.max(0, Math.round((primary.out.ms - schedEnd) / 60000));
+      const earlyArrivalMins = Math.max(0, Math.round((schedStart - primary.in.ms) / 60000));
+      const beforeStartOt = earlyArrivalMins >= 30 ? earlyArrivalMins : 0;
+      otMins = afterEndOt + beforeStartOt;
+    }
+
+    let totalWorkedMins = primary.workedMins;
+    let extraDays = 0;
+    let urgentOtMinsTotal = 0;
+    let hasDoubleShift = false;
+    const extraTags = [];
+    const allScans = [...primary.scans];
+
+    for (const ex of extras) {
+      totalWorkedMins += ex.workedMins;
+      allScans.push(...ex.scans);
+      const exRange = `${ex.in.time}–${ex.out.time}${ex.isOvernight ? '(+1d)' : ''}`;
+      if (ex.workedMins < 360) {
+        // Urgent Call-In OT (< 6 hours, e.g. Shyam Sundar 14:00-17:00 = 3.0 hrs)
+        if (emp.category === 'Worker') {
+          otMins += ex.workedMins;
+          urgentOtMinsTotal += ex.workedMins;
+        }
+        extraTags.push(`Urgent OT ${exRange}`);
+      } else {
+        // Full 2nd Shift (>= 6 hours -> Double Shift)
+        hasDoubleShift = true;
+        if (emp.category === 'Worker') {
+          if (state.settings.emergencyPayMode === 'EXTRA_DAY') {
+            extraDays += 1;
+            otMins += Math.max(0, ex.workedMins - 540);
+          } else {
+            otMins += ex.workedMins;
+          }
+        }
+        extraTags.push(`2nd Shift ${exRange}`);
+      }
+    }
+
+    const otHours = emp.category === 'Worker' ? +(otMins / 60).toFixed(2) : 0;
+
+    let inDisplay = primary.in.time;
+    let outDisplay = primary.isOvernight
+      ? `${primary.out.time} (+1d)`
+      : (isOngoingShift ? `${primary.out.time} (In Progress)` : primary.out.time);
+    if (extraTags.length > 0) {
+      outDisplay = `${outDisplay} + ${extraTags.join(' + ')}`;
+    }
+
+    let statusLabel = primary.isOvernight ? 'Present (Night)' : 'Present';
+    let badgeClass = primary.isOvernight ? 'b-info' : 'b-present';
+    if (isOngoingShift) {
+      statusLabel = 'On Duty (Shift In Progress)';
+      badgeClass = 'b-info';
+    } else if (hasDoubleShift) {
+      statusLabel = 'Double Shift (Day + Night)';
+      badgeClass = 'b-warn';
+    } else if (urgentOtMinsTotal > 0) {
+      statusLabel = `${primary.isOvernight ? 'Night' : 'Day'} + Urgent OT (+${+(urgentOtMinsTotal / 60).toFixed(2)}h)`;
+      badgeClass = 'b-warn';
+    } else if (lv?.type === 'OD_HALF') {
+      statusLabel = 'Present + Half OD';
+      badgeClass = 'b-present';
+    }
+
+    const shiftDispName = primary.isOvernight
+      ? `Night Shift (${effShift.start}–${effShift.end})${picked.autoLabel}`
+      : `${effShift.start}–${effShift.end}${picked.autoLabel}`;
+
     dailyRows.push({
-      date: dt, emp, shiftName: activeShift.name,
-      inStr: '—', outStr: '—', scans: [],
-      workedMins: 0, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0,
-      otHours: 0, compOffEarned: 0, extraDays: 0,
-      workedUnits: 0, holidayUnits: 0, presentUnits: 0, absentUnits: 1,
-      isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isInProgress: false,
-      statusLabel: 'Absent', badgeClass: 'b-absent',
-      deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
-      manualLeaveType: ''
+      date: dt, emp, shiftName: shiftDispName,
+      inStr: inDisplay, outStr: outDisplay, scans: allScans,
+      workedMins: totalWorkedMins, lateMins, earlyMins, rawShortMins, shortMins: rawShortMins, otHours,
+      compOffEarned: 0, extraDays,
+      workedUnits: 1 + extraDays, holidayUnits: 0, presentUnits: 1 + extraDays, absentUnits: 0,
+      isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isInProgress: isOngoingShift,
+      statusLabel, badgeClass,
+      deduction: Math.round(rawShortMins * effPerMinRate), dayPerMinRate: effPerMinRate,
+      gatePass: hasGatePass, shortLeaveApplied: false, shortLeaveMode: '',
+      manualLeaveType: lv ? lv.type : ''
     });
   }
 
-  // ==========================================================================
   // SMART MONTHLY SHORT LEAVE & HALF-DAY ALLOCATION PASS (Staff Only)
-  // Rules:
-  //   1. Minor Late/Early after grace (< slMinMins, default < 60m — e.g. 9:47, 9:52, 9:55, 10:05):
-  //      -> ALWAYS minute-wise salary deduction ONLY (NOT a Short Leave!)
-  //   2. Short Leave Window (slMinMins..slRelaxMins, default 60m..150m = 1.0–2.5 hrs — e.g. 11:25 / 11:30):
-  //      -> Auto Short Leave applies for max 2 days/month (₹0 cut); 3rd+ day deducts money minute-wise
-  //   3. Above slRelaxMins (> 150m = > 2.5 hrs — e.g. 12:50 PM):
-  //      -> Auto Half Day (0.5 Day, ₹0 extra cut to avoid double deduction; NOT a Short Leave)
-  // ==========================================================================
   let shortLeavesUsed = 0;
   const maxSl = Number(state.settings.monthlyShortLeaves || 2);
   const autoSlEnabled = state.settings.autoShortLeave !== false;
@@ -3018,7 +3246,6 @@ function computeEmployeeMonthAttendance(emp, ym) {
   if (emp.category === 'Staff') {
     const slOverrides = state.shortLeaveOverrides || {};
 
-    // Pass 1: Manual Short Leaves (explicitly applied by HR/Admin)
     for (const r of dailyRows) {
       const slKey = `${emp.id}|${r.date}`;
       if (r.rawShortMins > 0 && slOverrides[slKey] !== 'OFF' && r.manualLeaveType === 'SHORT_LEAVE') {
@@ -3030,7 +3257,6 @@ function computeEmployeeMonthAttendance(emp, ym) {
       }
     }
 
-    // Pass 2: Mark days with > 2.5 hrs (> slRelaxMins) short/late as Half Day (0.5 Day) — NOT Short Leave!
     for (const r of dailyRows) {
       if (
         !r.shortLeaveApplied &&
@@ -3046,14 +3272,12 @@ function computeEmployeeMonthAttendance(emp, ym) {
         r.workedUnits = 0.5;
         r.presentUnits = 0.5;
         r.absentUnits = 0.5;
-        r.deduction = 0; // Already penalized 0.5 day in Earned Wage (no double deduction)
+        r.deduction = 0;
         r.statusLabel = `Half Day (>${slMaxHrsLabel}h Short)`;
         r.badgeClass = 'b-warn';
       }
     }
 
-    // Pass 3: Auto Short Leave for up to 2 days/month ONLY on completed days within [slMinMins..slRelaxMins] (1.0–2.5 hrs)
-    // Minor delays (< slMinMins, e.g. 9:47, 9:55, 10:05) are strictly excluded and keep minute-wise salary deduction.
     if (autoSlEnabled && shortLeavesUsed < maxSl) {
       const eligible = dailyRows.filter(r =>
         !r.shortLeaveApplied &&
@@ -3074,7 +3298,6 @@ function computeEmployeeMonthAttendance(emp, ym) {
       }
     }
 
-    // Pass 4: Tag minor late/early (< slMinMins) vs 3rd+ Short Leave window days where quota was exhausted
     for (const r of dailyRows) {
       if (!r.shortLeaveApplied && !r.isHalfDay && !r.isInProgress && r.rawShortMins > 0 && !r.gatePass) {
         if (r.rawShortMins < slMinMins) {
@@ -4169,10 +4392,19 @@ function renderShiftRosterList() {
 }
 
 // Unified Punch Modal
+function autoCheckOvernight(inId, outId, chkId) {
+  const inV = document.getElementById(inId)?.value;
+  const outV = document.getElementById(outId)?.value;
+  const chk = document.getElementById(chkId);
+  if (!inV || !outV || !chk) return;
+  chk.checked = parseHM(outV) < parseHM(inV);
+}
+
 function openPunchEditorModal(preEmpId = '', preDate = '') {
   const shiftSel = document.getElementById('mpDayShiftSelect');
   shiftSel.innerHTML = `<option value="">-- Use Employee's Active Shift (Auto-Match Day/Night Enabled) --</option>` +
-    state.shifts.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+    state.shifts.map(s => `<option value="${s.id}">${s.name}</option>`).join('') +
+    `<option value="URGENT_OT">⚡ Urgent Call-In Only (100% OT, No Late/Early Cut)</option>`;
 
   if (preEmpId) document.getElementById('mpEmpSelect').value = preEmpId;
   document.getElementById('mpDateInput').value = preDate || `${document.getElementById('attMonthPicker').value}-02`;
@@ -4194,49 +4426,60 @@ function loadExistingDayPunchesIntoModal() {
   const shOverride = state.dayShifts[`${empId}|${date}`] || '';
   document.getElementById('mpDayShiftSelect').value = shOverride;
 
-  const sameDay = state.rawPunches
-    .filter(p => p.empId === empId && p.ts.startsWith(date))
-    .map(p => p.ts.slice(11, 16))
-    .sort();
-
+  const prevDt = addDays(date, -1);
   const nextDt = addDays(date, 1);
-  const nextMorning = state.rawPunches
-    .filter(p => p.empId === empId && p.ts.startsWith(nextDt) && parseHM(p.ts.slice(11, 16)) <= 515)
-    .map(p => p.ts.slice(11, 16))
-    .sort();
-
+  const built = buildEmployeeWorkSessions(empId, prevDt, [date, nextDt]);
+  const daySessions = (built.sessionsByDate[date] || []).slice().sort((a, b) => {
+    // Primary (longest) session first
+    if (b.workedMins !== a.workedMins) return b.workedMins - a.workedMins;
+    return a.in.ms - b.in.ms;
+  });
+  const prevOutSet = getPrevNightOutTsOnDate(empId, date);
   const hint = document.getElementById('mpExistingHint');
-  const dayScans = sameDay.filter(t => parseHM(t) < 1215);
-  const nightStartScans = sameDay.filter(t => parseHM(t) >= 1215);
+  const emNextChk = document.getElementById('mpEmOutNextDayCheck');
 
-  if (dayScans.length > 0) {
-    document.getElementById('mpInTimeInput').value = dayScans[0];
-    document.getElementById('mpOutTimeInput').value = dayScans.length > 1 ? dayScans[dayScans.length - 1] : '18:00';
-    document.getElementById('mpOutNextDayCheck').checked = false;
+  if (daySessions.length > 0) {
+    const primary = daySessions[0];
+    document.getElementById('mpInTimeInput').value = primary.in.time;
+    document.getElementById('mpOutTimeInput').value = primary.out ? primary.out.time : '';
+    document.getElementById('mpOutNextDayCheck').checked = !!primary.isOvernight;
 
-    if (nightStartScans.length > 0 && nextMorning.length > 0) {
+    if (daySessions.length >= 2) {
+      const extra = daySessions[1];
       document.getElementById('mpDoubleShiftCheck').checked = true;
-      document.getElementById('mpEmInInput').value = nightStartScans[0];
-      document.getElementById('mpEmOutInput').value = nextMorning[nextMorning.length - 1];
+      document.getElementById('mpEmInInput').value = extra.in.time;
+      document.getElementById('mpEmOutInput').value = extra.out ? extra.out.time : '17:00';
+      if (emNextChk) emNextChk.checked = !!extra.isOvernight;
     } else {
       document.getElementById('mpDoubleShiftCheck').checked = false;
+      document.getElementById('mpEmInInput').value = '14:00';
+      document.getElementById('mpEmOutInput').value = '17:00';
+      if (emNextChk) emNextChk.checked = false;
     }
+
+    const summaryStr = daySessions.map((s, idx) =>
+      `<b>${idx === 0 ? 'Main' : '2nd'}:</b> ${s.in.time} → ${s.out ? s.out.time + (s.isOvernight ? ' (+1d)' : '') : 'MISSING OUT'}`
+    ).join(' &nbsp;|&nbsp; ');
+    const prevNote = prevOutSet.size > 0
+      ? `<div style="margin-top:4px;font-size:11.5px;color:#0f766e;">✔ Protected previous night (${prevDt}) punch-out on ${date} morning: <b>${Array.from(prevOutSet).map(t => t.slice(11, 16)).join(', ')}</b> (not mixed into ${date}).</div>`
+      : '';
     hint.style.display = 'block';
-    hint.innerHTML = `Existing punches on <b>${date}</b>: <b>${sameDay.join(', ')}</b>${nextMorning.length ? ` + Next Morning: <b>${nextMorning.join(', ')}</b>` : ''}.`;
-  } else if (nightStartScans.length > 0 && nextMorning.length > 0) {
-    document.getElementById('mpInTimeInput').value = nightStartScans[0];
-    document.getElementById('mpOutTimeInput').value = nextMorning[nextMorning.length - 1];
-    document.getElementById('mpOutNextDayCheck').checked = true;
-    document.getElementById('mpDoubleShiftCheck').checked = false;
-    hint.style.display = 'block';
-    hint.innerHTML = `Existing Night Shift on <b>${date}</b>: <b>${nightStartScans[0]}</b> → <b>${nextMorning[nextMorning.length - 1]} (+1d)</b>.`;
+    hint.innerHTML = `Detected sessions for <b>${date}</b>: ${summaryStr}${prevNote}`;
   } else {
     const defSh = emp ? getEffectiveShiftForDate(emp, date) : getShiftById('SH_GEN');
     document.getElementById('mpInTimeInput').value = defSh ? defSh.start : '09:00';
     document.getElementById('mpOutTimeInput').value = defSh ? defSh.end : '18:00';
     document.getElementById('mpOutNextDayCheck').checked = !!defSh?.overnight;
     document.getElementById('mpDoubleShiftCheck').checked = false;
-    hint.style.display = 'none';
+    document.getElementById('mpEmInInput').value = '14:00';
+    document.getElementById('mpEmOutInput').value = '17:00';
+    if (emNextChk) emNextChk.checked = false;
+    if (prevOutSet.size > 0) {
+      hint.style.display = 'block';
+      hint.innerHTML = `No shift started on <b>${date}</b> yet. <span style="color:#0f766e;">(Previous night ${prevDt} punch-out ${Array.from(prevOutSet).map(t => t.slice(11, 16)).join(', ')} is protected.)</span>`;
+    } else {
+      hint.style.display = 'none';
+    }
   }
   toggleDoubleShiftFields();
   renderModalPunchList();
@@ -4248,42 +4491,61 @@ function saveUnifiedPunch() {
   const date = document.getElementById('mpDateInput').value;
   const inTime = document.getElementById('mpInTimeInput').value;
   const outTime = document.getElementById('mpOutTimeInput').value;
-  const outNextDay = document.getElementById('mpOutNextDayCheck').checked;
+  let outNextDay = document.getElementById('mpOutNextDayCheck').checked;
   const isDouble = document.getElementById('mpDoubleShiftCheck').checked;
   const shOverride = document.getElementById('mpDayShiftSelect').value;
+  const emIn = document.getElementById('mpEmInInput').value;
+  const emOut = document.getElementById('mpEmOutInput').value;
+  let emOutNextDay = !!document.getElementById('mpEmOutNextDayCheck')?.checked;
 
   if (!empId || !date || !inTime) return alert('Select employee, date, and Punch In time.');
+
+  // Auto-guard: if user entered Out < In (e.g. 19:56 -> 08:00), it MUST be Next Morning (+1 Day)
+  if (outTime && parseHM(outTime) < parseHM(inTime)) outNextDay = true;
+  if (isDouble && emIn && emOut && parseHM(emOut) < parseHM(emIn)) emOutNextDay = true;
 
   const beforeTs = state.rawPunches.filter(p => p.empId === empId).map(p => p.ts);
   const shKey = `${empId}|${date}`;
   if (shOverride) state.dayShifts[shKey] = shOverride;
   else delete state.dayShifts[shKey];
 
+  const prevOutSet = getPrevNightOutTsOnDate(empId, date);
   const nextDt = addDays(date, 1);
-  state.rawPunches = state.rawPunches.filter(p => !(p.empId === empId && p.ts.startsWith(date)));
-  if (outNextDay || isDouble) {
-    state.rawPunches = state.rawPunches.filter(p => !(p.empId === empId && p.ts.startsWith(nextDt) && parseHM(p.ts.slice(11, 16)) <= 515));
-  }
 
-  state.rawPunches.push({ empId, ts: `${date}T${inTime}:00`, source: 'Manual Entry' });
+  // Remove ONLY existing punches that belong to `date` (protecting previous night's morning punch-out on `date`!)
+  const oldDateTs = new Set(punchesForModal(empId, date).map(p => p.ts));
+  state.rawPunches = state.rawPunches.filter(p => {
+    if (p.empId !== empId) return true;
+    if (prevOutSet.has(p.ts)) return true; // NEVER wipe previous night's OUT punch!
+    if (oldDateTs.has(p.ts)) return false;
+    if (p.ts.startsWith(date)) return false;
+    return true;
+  });
+
+  const newEntries = [];
+  newEntries.push({ empId, ts: `${date}T${inTime}:00`, source: 'Manual Entry' });
   if (outTime) {
     const outDate = outNextDay ? nextDt : date;
-    state.rawPunches.push({ empId, ts: `${outDate}T${outTime}:00`, source: 'Manual Entry' });
+    newEntries.push({ empId, ts: `${outDate}T${outTime}:00`, source: 'Manual Entry' });
   }
-  if (isDouble) {
-    const emIn = document.getElementById('mpEmInInput').value;
-    const emOut = document.getElementById('mpEmOutInput').value;
-    if (emIn && emOut) {
-      state.rawPunches.push({ empId, ts: `${date}T${emIn}:00`, source: 'Double Shift' });
-      state.rawPunches.push({ empId, ts: `${nextDt}T${emOut}:00`, source: 'Double Shift' });
+  if (isDouble && emIn && emOut) {
+    const emOutDate = emOutNextDay ? nextDt : date;
+    newEntries.push({ empId, ts: `${date}T${emIn}:00`, source: '2nd Session / Urgent' });
+    newEntries.push({ empId, ts: `${emOutDate}T${emOut}:00`, source: '2nd Session / Urgent' });
+  }
+
+  newEntries.forEach(entry => {
+    if (!state.rawPunches.some(p => p.empId === entry.empId && p.ts === entry.ts)) {
+      state.rawPunches.push(entry);
     }
-  }
+  });
 
   const afterTs = new Set(state.rawPunches.filter(p => p.empId === empId).map(p => p.ts));
   suppressPunchKeys(beforeTs.filter(t => !afterTs.has(t)).map(t => `${empId}|${t}`));
   unsuppressPunchKeys([...afterTs].map(t => `${empId}|${t}`));
   const empObj = state.employees.find(e => e.id === empId);
-  logActivity('PUNCH', isDouble ? 'Saved Double Shift Punch' : 'Saved Punch In/Out', empObj ? empObj.name : empId, `Date: ${date} | IN: ${inTime}, OUT: ${outTime || '—'}${outNextDay ? ' (+1d)' : ''}${shOverride ? ' | Shift Override: ' + shOverride : ''}`);
+  const extraLog = (isDouble && emIn && emOut) ? ` + 2nd: ${emIn}→${emOut}${emOutNextDay ? '(+1d)' : ''}` : '';
+  logActivity('PUNCH', isDouble ? 'Saved Multi-Session Punch' : 'Saved Punch In/Out', empObj ? empObj.name : empId, `Date: ${date} | IN: ${inTime}, OUT: ${outTime || '—'}${outNextDay ? ' (+1d)' : ''}${extraLog}${shOverride ? ' | Shift Override: ' + shOverride : ''}`);
   saveState();
   closeModal('punchModal');
   renderAll();
@@ -5549,7 +5811,7 @@ function initPickers() {
   document.getElementById('leaveMonthPicker').value = defaultYm;
   document.getElementById('payMonthPicker').value = defaultYm;
   document.getElementById('newHolidayDate').value = `${defaultYm}-09`;
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = localDateStr();
   const latestPunchDate = state.rawPunches.length > 0 ? state.rawPunches.map(p => p.ts.slice(0, 10)).sort().pop() : todayStr;
   document.getElementById('attDatePicker').value = latestPunchDate.startsWith(defaultYm) ? latestPunchDate : `${defaultYm}-01`;
 }
@@ -5683,7 +5945,7 @@ function logActivity(module, action, target, details) {
   state.activityLog.unshift({
     id: 'LOG_' + Date.now() + '_' + Math.floor(Math.random() * 999),
     ts: now.toISOString(),
-    date: now.toISOString().slice(0, 10),
+    date: localDateStr(now),
     timeStr,
     user: currentUser ? `${currentUser.name} (${currentUser.username})` : 'System',
     role: currentUser ? currentUser.role : 'SYSTEM',
@@ -6688,7 +6950,7 @@ function openEssRequestModal(preDate = '') {
   }
   sel.innerHTML = opts.join('');
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = localDateStr();
   const dt = preDate || todayStr;
   document.getElementById('essReqFromDate').value = dt;
   document.getElementById('essReqToDate').value = dt;
