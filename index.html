@@ -1116,8 +1116,8 @@
         </div>
 
         <div class="check-card" style="margin-bottom:8px;background:#fff;">
-          <input type="checkbox" id="autoCreateEmpsCheck" checked onchange="refreshExcelPreview()">
-          <div><strong>Auto-Add New Employees from Excel into Workers &amp; Staff Master</strong> (preserves existing salaries and edits)</div>
+          <input type="checkbox" id="autoCreateEmpsCheck" onchange="refreshExcelPreview()">
+          <div><strong>Also add people who are NOT found in the software</strong> (leave unticked to load punches only for existing employees; new people get salary 0 until you set it)</div>
         </div>
         <div class="check-card" style="margin-bottom:10px;background:#fff;">
           <input type="checkbox" id="replaceMonthPunchesCheck">
@@ -1135,6 +1135,7 @@
                 <th>Dept / Role</th>
                 <th>Punched Days</th>
                 <th>Total Scans</th>
+                <th>Found in software as</th>
               </tr>
             </thead>
             <tbody id="excelPreviewBody"></tbody>
@@ -5104,6 +5105,9 @@ function refreshExcelPreview() {
       `Row-per-Day Sheet Ready: ${parsedExcelEmployees.length} Employees • ${parsedExcelEntries.length} Day Rows • ${totalPunches} Scans`;
   }
 
+  parsedExcelEmployees.forEach(pe => { pe._match = matchExcelEmployee(pe.id, pe.name); });
+  const unmatchedN = parsedExcelEmployees.filter(pe => !pe._match && pe.daysWithScans > 0).length;
+  if (unmatchedN) document.getElementById('excelSheetStats').textContent += ` • ${unmatchedN} not found in software`;
   const tbody = document.getElementById('excelPreviewBody');
   tbody.innerHTML = parsedExcelEmployees.map((emp, idx) => `
     <tr>
@@ -5114,8 +5118,55 @@ function refreshExcelPreview() {
       <td style="font-size:12px;">${emp.dept} (${emp.desig})</td>
       <td><strong style="color:${emp.daysWithScans > 0 ? 'var(--green)' : 'var(--muted)'};">${emp.daysWithScans} days</strong></td>
       <td>${emp.totalScans} scans</td>
+      <td>${emp._match ? `<span style="color:var(--green);font-weight:700;">✔ ${emp._match.name}</span>` : '<span style="color:#b91c1c;font-weight:700;">✖ Not found</span>'}</td>
     </tr>
-  `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No employees or punch timestamps found.</td></tr>';
+  `).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);">No employees or punch timestamps found.</td></tr>';
+}
+
+// Excel import: find the existing employee for a sheet row.
+// Order: exact name -> same employee ID -> one name inside the other ("Babli" / "Babli Ruhella",
+// "Prabhakar Jha" / "Prabhakar Kumar Jha") -> spelling differs by 1-2 letters ("Razak" / "Rajak").
+// Only accepted when exactly ONE employee fits, so nobody gets someone else's punches.
+function editDistance(a, b) {
+  const m = a.length, n = b.length;
+  if (Math.abs(m - n) > 3) return 99;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+function matchExcelEmployee(rawId, rawName) {
+  const nm = normName(rawName);
+  const rid = String(rawId || '').trim().toLowerCase();
+  const emps = state.employees;
+  let hit = nm ? emps.find(e => normName(e.name) === nm) : null;
+  if (hit) return hit;
+  if (rid) {
+    hit = emps.find(e => String(e.id || '').trim().toLowerCase() === rid);
+    if (hit) return hit;
+  }
+  if (!nm) return null;
+  const tok = x => normName(x).split(' ').filter(Boolean);
+  const nt = tok(nm);
+  const subset = emps.filter(e => {
+    const et = tok(e.name);
+    if (!et.length) return false;
+    const [small, big] = nt.length <= et.length ? [nt, et] : [et, nt];
+    return small[0] === big[0] && small.every(t => big.includes(t));
+  });
+  if (subset.length === 1) return subset[0];
+  let best = null, bestD = 99, tie = false;
+  emps.forEach(e => {
+    const d = editDistance(nm, normName(e.name));
+    if (d < bestD) { best = e; bestD = d; tie = false; } else if (d === bestD) tie = true;
+  });
+  if (best && bestD <= 2 && !tie && nm.length >= 6) return best;
+  return null;
 }
 
 function commitExcelPunches() {
@@ -5128,9 +5179,9 @@ function commitExcelPunches() {
   if (autoCreate) {
     for (const pe of parsedExcelEmployees) {
       if (pe.name && isTombstonedName(state, pe.name)) continue;
-      let existing = pe.name ? state.employees.find(e => normName(e.name) === normName(pe.name)) : null;
+      let existing = matchExcelEmployee(pe.id, pe.name);
       if (!existing) {
-        const defaultRate = pe.category === 'Staff' ? 25000 : 16500;
+        const defaultRate = 0;
         let safeId = String(pe.id || '').trim();
         if (!safeId || state.employees.some(e => e.id === safeId)) {
           safeId = (safeId || 'EMP') + '_' + Date.now().toString(36) + '_' + (newEmpsAdded + 1);
@@ -5146,9 +5197,9 @@ function commitExcelPunches() {
           shiftId: pe.shiftId,
           wageType: 'Monthly',
           rate: defaultRate,
-          otMult: pe.category === 'Worker' ? 1.5 : 1.0,
-          pf: true,
-          esic: defaultRate <= 21000,
+          otMult: 1.0,
+          pf: false,
+          esic: false,
           active: true,
           elOpening: pe.category === 'Staff' ? 2 : 0,
           compOffOpening: 0
@@ -5168,10 +5219,11 @@ function commitExcelPunches() {
   const existingSet = punchKeySetWithSuppressed();
   let addedPunches = 0;
   let alreadyPresent = 0;
+  const skippedNames = [];
 
   for (const item of parsedExcelEntries) {
-    let emp = item.empName ? state.employees.find(e => normName(e.name) === normName(item.empName)) : null;
-    if (!emp) continue;
+    const emp = matchExcelEmployee(item.empId, item.empName);
+    if (!emp) { if (item.empName && !skippedNames.includes(item.empName)) skippedNames.push(item.empName); continue; }
     const targetId = emp.id;
 
     for (const tm of item.times) {
@@ -5205,7 +5257,8 @@ function commitExcelPunches() {
   logActivity('IMPORT', 'Excel Attendance Import', detectedImportMonth || 'Excel', `${addedPunches} new punches added (+${newEmpsAdded} new employees)`);
   saveState();
   document.getElementById('excelImportResultMsg').textContent =
-    `✔ Loaded ${totalProcessed} punches for ${detectedImportMonth} (${addedPunches} new, ${alreadyPresent} already synced${newEmpsAdded > 0 ? `, +${newEmpsAdded} new employees` : ''})!`;
+    `✔ Loaded ${totalProcessed} punches for ${detectedImportMonth} (${addedPunches} new, ${alreadyPresent} already synced${newEmpsAdded > 0 ? `, +${newEmpsAdded} new employees` : ''})!` +
+    (skippedNames.length ? ` ⚠ Skipped (not found in software): ${skippedNames.join(', ')}` : '');
   document.getElementById('jumpToImportedMonthBtn').style.display = 'inline-flex';
 }
 
