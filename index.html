@@ -798,7 +798,7 @@
       <div class="card-header">
         <div>
           <div class="card-title">Attendance &amp; Punch Register</div>
-          <div class="card-sub">Whole-Day Paid Holidays auto-credit +1.0 Paid Day • Day→Night Mid-Week Rotation • Sunday/Holiday OT &amp; Comp-Off</div>
+          <div class="card-sub">Rule: the software pairs scans into In → Out for you (day <b>08:00→20:00</b> or night <b>20:00→08:00</b>, worked out from the scans themselves). Double-taps within 5 minutes are ignored. Days it had to guess are listed in <b>Punch Check</b>; fix wrong times with Edit Punch.</div>
         </div>
         <div class="toolbar">
           <input type="month" id="attMonthPicker" onchange="onAttMonthChange()">
@@ -829,6 +829,7 @@
           <button class="btn btn-blue punch-edit-only" onclick="openPunchEditorModal()">+ Add / Edit Punch</button>
           <button class="btn btn-amber punch-req-only" onclick="openPayrollPunchRequestModal()">📝 Request Punch Fix</button>
           <button class="btn btn-light" onclick="exportAttendanceCSV()">Export CSV</button>
+          <button class="btn btn-amber" onclick="openPunchCheck()">🔍 Punch Check</button>
         </div>
       </div>
 
@@ -867,6 +868,7 @@
               <th>Applied Shift</th>
               <th>Punch In</th>
               <th>Punch Out</th>
+              <th>All Punches That Date</th>
               <th>Worked</th>
               <th>Short / Late</th>
               <th>OT Hrs</th>
@@ -1602,6 +1604,27 @@
   </div>
 </div>
 
+<!-- PUNCH CHECK -->
+<div class="modal-backdrop" id="punchCheckModal">
+  <div class="modal" style="max-width:980px;width:96%;">
+    <div class="modal-head">
+      <h3>🔍 Punch Check</h3>
+      <button class="modal-close" onclick="closeModal('punchCheckModal')">&times;</button>
+    </div>
+    <div id="punchCheckSummary" class="helper-box" style="margin-bottom:10px;"></div>
+    <div class="table-wrap" style="max-height:420px;background:#fff;">
+      <table>
+        <thead><tr><th>Employee</th><th>Date</th><th>All punches that date</th><th>Counted as</th><th>Problem</th><th></th></tr></thead>
+        <tbody id="punchCheckBody"></tbody>
+      </table>
+    </div>
+    <div class="toolbar" style="justify-content:space-between;margin-top:12px;">
+      <button class="btn btn-light" onclick="exportPunchAuditCSV()">⬇ Download full audit (every day, every punch)</button>
+      <button class="btn btn-light" onclick="closeModal('punchCheckModal')">Close</button>
+    </div>
+  </div>
+</div>
+
 <!-- ADD PUNCH (simple) -->
 <div class="modal-backdrop" id="punchModal">
   <div class="modal">
@@ -2268,17 +2291,34 @@ function mergeTombstones(target, sourceList) {
 }
 // Find the employee a device punch belongs to: exact name -> device ID -> unique partial name (e.g. "Babli" vs "Babli Ruhella")
 function findEmployeeForPunch(rawId, rawName) {
-  const nm = normName(rawName);
-  let emp = nm ? state.employees.find(e => normName(e.name) === nm) : null;
   const rid = String(rawId || '').trim();
-  if (!emp && rid) emp = state.employees.find(e => e.deviceId && String(e.deviceId) === rid) || null;
+  const nm = normName(rawName);
+
+  // 1) PRIMARY: match by face-machine enroll ID (deviceId) — never changes
+  if (rid) {
+    const byDevice = state.employees.find(e => e.deviceId && String(e.deviceId) === rid);
+    if (byDevice) {
+      // Keep longer/fuller name if machine later sends a better spelling
+      if (nm && normName(byDevice.name) !== nm && nm.length > normName(byDevice.name).length) {
+        byDevice.name = String(rawName).replace(/\s+/g, ' ').trim();
+      }
+      return byDevice;
+    }
+  }
+
+  // 2) Exact normalized name
+  let emp = nm ? state.employees.find(e => normName(e.name) === nm) : null;
+
+  // 3) Unique partial name (e.g. "Babli" matches only "Babli Ruhella")
   if (!emp && nm) {
     const cands = state.employees.filter(e => {
       const en = normName(e.name);
-      return en && (en.startsWith(nm + ' ') || nm.startsWith(en + ' '));
+      return en && (en === nm || en.startsWith(nm + ' ') || nm.startsWith(en + ' '));
     });
     if (cands.length === 1) emp = cands[0];
   }
+
+  // 4) Lock deviceId on the employee so all future punches use ID matching
   if (emp && rid && !emp.deviceId) emp.deviceId = rid;
   return emp || null;
 }
@@ -2581,15 +2621,114 @@ function pickBestShiftForSession(emp, isOvernight, inTimeHM) {
 }
 
 // ----------------------------------------------------------------------------
-// PUNCH PAIRING - ONE SIMPLE RULE
-//   Punches are read in time order:  1st = IN, 2nd = OUT, 3rd = IN, 4th = OUT ...
-//   An OUT is always the OUT of the IN before it (so a next-morning punch is the
-//   night shift's OUT, never the next day's IN).
-//   A session belongs to the date of its IN.
-//   If the next punch is more than 14 hours away, the IN has no OUT (Missing Out).
-//   Punches within 5 minutes of each other are one tap (duplicate).
+// PUNCH PAIRING  (the machine does not say IN or OUT, so the software works it out)
+//
+// 1. Punches of one employee are read in time order; taps within 5 minutes are one tap.
+// 2. A gap of more than 14 hours always starts a new "chain" (= a rest period happened).
+// 3. THE FIX (v2): every chain is paired TWICE - once as a DAY pattern (morning In -> evening Out,
+//    same date) and once as a NIGHT pattern (evening In -> next-morning Out) - and the pattern that
+//    explains the PUNCHES with the fewest leftovers wins. The first punch of a chain comes after a
+//    >14h rest, so it must be an In: an interpretation that throws it away is heavily penalised.
+//    (v1 guessed the pattern from the employee's default shift / old history first, so a 12h-on /
+//    12h-off day worker got paired as 20:01 -> 08:05 whenever that guess said "night".)
+// 4. The employee's history / default shift is now ONLY a tie-breaker, used when the two readings
+//    score almost the same. Such guessed days are flagged in Punch Check.
+// A session belongs to the date of its In punch.
 // ----------------------------------------------------------------------------
 const MAX_SESSION_MINS = 14 * 60;
+const PAIR_ORPHAN_PENALTY = -2;
+const PAIR_ANCHOR_PENALTY = -3;   // first punch of a chain follows a >14h rest, so it is an In: do not discard it
+const PAIR_AMBIGUOUS_MARGIN = 1.0; // anchored chain: day/night readings closer than this = genuinely ambiguous -> use history + flag
+const PAIR_UNANCHORED_MARGIN = 3.0; // very first chain of an employee (no rest-gap proof of an In): demand a clearer win
+
+function punchSessionScore(a, b, pat) {
+  // Each reading is PURE: the day reading (D) only forms same-date sessions, the night reading (N)
+  // only forms evening -> next-morning sessions. Mixing them is what let one wrong guess leak into other days.
+  const gap = Math.round((b.ms - a.ms) / 60000);
+  if (gap <= 0 || gap > MAX_SESSION_MINS) return null;
+  const tin = parseHM(a.time);
+  const crosses = b.date !== a.date;
+  let sc;
+  if (crosses) {
+    if (tin < 1020) return null;               // a night session must start in the evening
+    if (pat !== 'N') return null;              // ... and only exists in the night reading
+    sc = 3;
+  } else if (tin >= 180 && tin < 810) {
+    if (pat === 'N') return null;              // morning In, same-day Out = day reading only
+    sc = 3;
+  } else if (tin >= 810 && tin < 1080) {
+    sc = 2;                                    // afternoon call-in
+  } else {
+    sc = 1;                                    // evening / late night, same day
+  }
+  return sc + Math.min(gap, 720) / 60 * 0.05;  // prefer the longer, fuller day
+}
+
+// Company-wide habit: how do people's chains START after a rest (>14h gap)? Morning = day pattern, evening = night pattern.
+// Used only as a tie-breaker for an employee who has no history of his own yet.
+let _orgPatCache = { sig: '', pat: null };
+function getOrgPatternPrior() {
+  const rp = state.rawPunches || [];
+  const sig = `${rp.length}|${rp.length ? rp[0].ts : ''}|${rp.length ? rp[rp.length - 1].ts : ''}`;
+  if (_orgPatCache.sig === sig) return _orgPatCache.pat;
+  const byEmp = {};
+  for (const p of rp) (byEmp[p.empId] = byEmp[p.empId] || []).push(p.ts);
+  let nD = 0, nN = 0;
+  for (const id in byEmp) {
+    const arr = byEmp[id].slice().sort();
+    let prevMs = null;
+    for (const ts of arr) {
+      const ms = new Date(ts).getTime();
+      if (prevMs !== null && (ms - prevMs) > MAX_SESSION_MINS * 60000) {
+        const m = parseHM(ts.slice(11, 16));
+        if (m >= 240 && m < 810) nD++; else if (m >= 1080 || m < 180) nN++;
+      }
+      prevMs = ms;
+    }
+  }
+  const pat = (nD + nN) < 3 ? null : (nN > nD ? 'N' : 'D');
+  _orgPatCache = { sig, pat };
+  return pat;
+}
+
+function pairChain(arr, pat, anchored) {
+  const n = arr.length, NEG = -1e9;
+  const best = new Array(n + 1).fill(NEG), how = new Array(n + 1).fill(null);
+  best[0] = 0;
+  for (let i = 0; i < n; i++) {
+    if (best[i] <= NEG / 2) continue;
+    if (i + 1 < n) {
+      const sc = punchSessionScore(arr[i], arr[i + 1], pat);
+      if (sc !== null && best[i] + sc >= best[i + 2] - 1e-9) { best[i + 2] = best[i] + sc; how[i + 2] = { t: 'p', from: i, to: i + 1 }; }
+    }
+    // Normal day with 1-2 extra taps in the middle (e.g. 07:57, 10:31, 20:00): count first -> last, ignore the middle taps
+    const tinI = parseHM(arr[i].time);
+    if (tinI >= 180 && tinI < 810) {
+      for (let j = i + 2; j <= Math.min(n - 1, i + 3); j++) {
+        if (arr[j].date !== arr[i].date) break;
+        const sc2 = punchSessionScore(arr[i], arr[j], pat);
+        if (sc2 === null) continue;
+        const total = best[i] + sc2 - 0.7 * (j - i - 1);
+        if (total > best[j + 1] + 1e-9) { best[j + 1] = total; how[j + 1] = { t: 'p', from: i, to: j }; }
+      }
+    }
+    // Leaving a punch alone costs points; leaving the FIRST punch of an anchored chain alone costs more
+    const cand = best[i] + PAIR_ORPHAN_PENALTY + ((anchored && i === 0) ? PAIR_ANCHOR_PENALTY : 0);
+    if (cand > best[i + 1] + 1e-9) { best[i + 1] = cand; how[i + 1] = { t: 'o', from: i }; }
+  }
+  const out = [];
+  let k = n;
+  while (k > 0) {
+    const h = how[k];
+    if (h.t === 'p') { out.push({ pair: [arr[h.from], arr[h.to]], skipped: arr.slice(h.from + 1, h.to) }); k = h.from; }
+    else { out.push({ orphan: arr[h.from] }); k = h.from; }
+  }
+  return { parts: out.reverse(), score: best[n] };
+}
+function pairingSignature(parts) {
+  return parts.map(x => x.pair ? `${x.pair[0].ts}>${x.pair[1].ts}` : `o${x.orphan.ts}`).join('|');
+}
+
 function buildEmployeeWorkSessions(empId, prevMonthLast, monthDates) {
   const lastDate = monthDates[monthDates.length - 1];
   const endWindow = addDays(lastDate, 2);
@@ -2602,39 +2741,84 @@ function buildEmployeeWorkSessions(empId, prevMonthLast, monthDates) {
 
   const punches = [];
   for (const p of rawSorted) {
-    if (!punches.length || (p.ms - punches[punches.length - 1].ms) > 5 * 60000) punches.push({ ...p, consumed: false });
+    if (!punches.length || (p.ms - punches[punches.length - 1].ms) > 5 * 60000) punches.push(p);
   }
 
+  // chains = runs of punches with no gap longer than 14 hours
+  const chains = [];
+  punches.forEach(p => {
+    const cur = chains[chains.length - 1];
+    if (cur && (p.ms - cur[cur.length - 1].ms) <= MAX_SESSION_MINS * 60000) cur.push(p); else chains.push([p]);
+  });
+
+  const emp = state.employees.find(e => e.id === empId);
+  const assignedShift = emp ? getShiftById(emp.shiftId) : null;
+  const assignedNight = !!(assignedShift && assignedShift.overnight);
+
   const sessionsByDate = {};
+  const notes = {};
   const add = (dt, sess) => { (sessionsByDate[dt] = sessionsByDate[dt] || []).push(sess); };
-  let i = 0;
-  while (i < punches.length) {
-    const a = punches[i];
-    const b = punches[i + 1];
-    let paired = false;
-    if (b) {
-      const gap = Math.round((b.ms - a.ms) / 60000);
-      const crossesMidnight = b.date !== a.date;
-      // A night session must start in the evening (18:00 or later)
-      paired = gap > 0 && gap <= MAX_SESSION_MINS && (!crossesMidnight || parseHM(a.time) >= 1080);
+  const note = (dt, txt) => { (notes[dt] = notes[dt] || []).push(txt); };
+  const evidence = [];
+
+  const orgPrior = getOrgPatternPrior();
+  chains.forEach((chain, ci) => {
+    // --- 1. Read the punches themselves: pair the chain as DAY and as NIGHT and score both readings ---
+    const anchored = ci > 0;                       // a chain that follows an earlier one starts after a >14h rest
+    const rD = pairChain(chain, 'D', anchored);
+    const rN = pairChain(chain, 'N', anchored);
+
+    // --- 2. Proven personal history nudges the score (so ONE missing punch cannot flip a worker who has
+    //        clearly worked days / nights for weeks). Evidence = what previous chains of this employee proved.
+    //        The default shift is NOT used here: the app itself picks the real shift from the punches. ---
+    const recent = evidence.slice(-6);
+    const nN = recent.filter(x => x === 'N').length, nD = recent.filter(x => x === 'D').length;
+    const histPat = nN > nD ? 'N' : (nD > nN ? 'D' : null);
+    const histBias = Math.min(4.5, 1.5 * Math.abs(nD - nN));
+    const sD = rD.score + (histPat === 'D' ? histBias : 0);
+    const sN = rN.score + (histPat === 'N' ? histBias : 0);
+    const diff = sD - sN;
+    const decisive = Math.abs(diff) >= (anchored ? PAIR_AMBIGUOUS_MARGIN : PAIR_UNANCHORED_MARGIN);
+
+    // --- 3. Too close to call: history, then the company-wide habit, then (last resort) the default shift ---
+    const prior = histPat || orgPrior || (assignedNight ? 'N' : 'D');
+    const pat = decisive ? (diff > 0 ? 'D' : 'N') : prior;
+    const res = pat === 'D' ? rD : rN;
+
+    // --- 4. Learn from this chain (for the NEXT chains) ---
+    if (anchored) {                                 // the first punch after a >14h rest is an In
+      const sm = parseHM(chain[0].time);
+      if (sm >= 240 && sm < 810) evidence.push('D');
+      else if (sm >= 1080 || sm < 180) evidence.push('N');
     }
-    a.consumed = true;
-    if (paired) {
-      b.consumed = true;
-      const over = b.date !== a.date;
-      add(a.date, {
-        in: a, out: b,
-        workedMins: Math.round((b.ms - a.ms) / 60000),
-        isOvernight: over, isSingle: false,
-        scans: [a.time, over ? `${b.time} (+1d)` : b.time]
-      });
-      i += 2;
-    } else {
-      add(a.date, { in: a, out: null, workedMins: 0, isOvernight: false, isSingle: true, scans: [a.time] });
-      i += 1;
+    if (decisive && chain.length >= 4) { for (let v = Math.min(3, Math.floor(chain.length / 2)); v > 0; v--) evidence.push(pat); }  // each proven day counts, max 3 votes
+    if (!decisive && pairingSignature(rD.parts) !== pairingSignature(rN.parts)) {
+      note(chain[0].date, `Day/night pairing was a guess for this period (${pat === 'N' ? 'night' : 'day'}) - please verify the punches`);
     }
-  }
-  return { sessionsByDate, punches };
+
+    const parts = res.parts;
+    parts.forEach((part, idx) => {
+      if (part.pair) {
+        const [a, b] = part.pair;
+        if (part.skipped && part.skipped.length) note(a.date, `Extra tap${part.skipped.length > 1 ? 's' : ''} ignored: ${part.skipped.map(x => x.time).join(', ')}`);
+        const over = b.date !== a.date;
+        add(a.date, {
+          in: a, out: b,
+          workedMins: Math.round((b.ms - a.ms) / 60000),
+          isOvernight: over, isSingle: false,
+          scans: [a.time, over ? `${b.time} (+1d)` : b.time]
+        });
+      } else {
+        const o = part.orphan;
+        const tm = parseHM(o.time);
+        const noIn = tm >= 900 && pat !== 'N';          // evening punch of a day person = Out whose In is missing
+        add(o.date, { in: o, out: null, workedMins: 0, isOvernight: false, isSingle: true, strayKind: noIn ? 'NO_IN' : 'NO_OUT', scans: [o.time] });
+        const stillOpen = !noIn && (Date.now() - o.ms) < MAX_SESSION_MINS * 60000;
+        if (!stillOpen) note(o.date, noIn ? `No In punch found before ${o.time}` : `No Out punch found after ${o.time}`);
+      }
+    });
+  });
+  return { sessionsByDate, punches, notes };
 }
 
 function computeEmployeeMonthAttendance(emp, ym) {
@@ -2771,7 +2955,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
       if (dayMeta.isPaidHoliday || dayMeta.isSunday) {
         dailyRows.push({
           date: dt, emp, shiftName: dayMeta.label,
-          inStr: sp.in.time, outStr: 'MISSING OUT', scans: sp.scans,
+          inStr: sp.strayKind === 'NO_IN' ? 'MISSING IN' : sp.in.time, outStr: sp.strayKind === 'NO_IN' ? sp.in.time : 'MISSING OUT', scans: sp.scans,
           workedMins: 0, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
           compOffEarned: 0, extraDays: 0,
           workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
@@ -2787,7 +2971,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
       const workedEst = singlePunchMode === 'FULL_DAY' ? activeShiftMins : (singlePunchMode === 'HALF_DAY' ? Math.round(activeShiftMins / 2) : 0);
       dailyRows.push({
         date: dt, emp, shiftName: activeShift.name,
-        inStr: sp.in.time, outStr: 'MISSING OUT', scans: sp.scans,
+        inStr: sp.strayKind === 'NO_IN' ? 'MISSING IN' : sp.in.time, outStr: sp.strayKind === 'NO_IN' ? sp.in.time : 'MISSING OUT', scans: sp.scans,
         workedMins: workedEst, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
         compOffEarned: 0, extraDays: 0,
         workedUnits: credit, holidayUnits: 0, presentUnits: credit, absentUnits: absCredit,
@@ -2929,7 +3113,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
     }
     const strayPunches = sessions.filter(x => x.isSingle);
     if (strayPunches.length) {
-      outDisplay = `${outDisplay} ⚠ no Out for ${strayPunches.map(x => x.in.time).join(', ')}`;
+      outDisplay = `${outDisplay} ⚠ unpaired punch ${strayPunches.map(x => x.in.time).join(', ')}`;
     }
 
     let statusLabel = primary.isOvernight ? 'Present (Night)' : 'Present';
@@ -3038,6 +3222,20 @@ function computeEmployeeMonthAttendance(emp, ym) {
       }
     }
   }
+
+  // For checking against the machine: every punch of that calendar date, and any flags
+  const rawByDate = {};
+  state.rawPunches.forEach(p => {
+    if (p.empId !== emp.id) return;
+    const d = p.ts.slice(0, 10);
+    (rawByDate[d] = rawByDate[d] || []).push(p.ts.slice(11, 16));
+  });
+  dailyRows.forEach(r => {
+    const prev = addDays(r.date, -1);
+    const prevNightOuts = new Set((sessionsByDate[prev] || []).filter(x => !x.isSingle && x.isOvernight).map(x => x.out.time));
+    r.rawInfo = Array.from(new Set(rawByDate[r.date] || [])).sort().map(t => ({ t, prev: prevNightOuts.has(t) }));
+    r.flags = (built.notes && built.notes[r.date]) ? built.notes[r.date].slice() : [];
+  });
 
   return { dailyRows, shortLeavesUsed, maxShortLeaves: maxSl, dailyRate, hourlyRate, perMinRate };
 }
@@ -3192,9 +3390,12 @@ function renderAttendance() {
       ? `<span class="badge b-worker">Workman</span>`
       : (r.emp.fieldMode === 'FIELD' ? `<span class="badge b-field">Staff • Field</span>` : `<span class="badge b-staff">Staff</span>`);
 
-    const outCell = r.isSinglePunch
+    const outCell = (r.isSinglePunch && r.outStr === 'MISSING OUT')
       ? `<span class="badge b-warn">MISSING OUT</span>`
       : `<strong>${r.outStr}</strong>`;
+    const inCell = r.inStr === 'MISSING IN' ? `<span class="badge b-warn">MISSING IN</span>` : `<strong>${r.inStr}</strong>`;
+    const rawCell = (r.rawInfo || []).map(x => x.prev ? `<span style="color:#9ca3af;" title="Out punch of the previous night shift">${x.t}↩</span>` : `<strong>${x.t}</strong>`).join(' · ') || '—';
+    const flagCell = (r.flags && r.flags.length) ? `<div style="color:#b45309;font-size:11px;font-weight:700;">⚠ ${r.flags.join('; ')}</div>` : '';
 
     const slLabel = r.shortLeaveMode === 'AUTO' ? 'Auto Short Leave' : 'Short Leave';
     const slBadge = r.shortLeaveApplied ? `<span class="badge b-staff">${slLabel}</span>` : '';
@@ -3254,8 +3455,9 @@ function renderAttendance() {
         <td class="sticky-col-2"><strong>${r.emp.name}</strong></td>
         <td>${catBadge}</td>
         <td style="font-size:12px;">${r.shiftName}</td>
-        <td><strong>${r.inStr}</strong></td>
+        <td>${inCell}</td>
         <td>${outCell}</td>
+        <td style="font-size:12px;">${rawCell}${flagCell}</td>
         <td>${r.workedMins > 0 ? fmtHM(r.workedMins) + 'h' : '—'}</td>
         <td>${shortText}</td>
         <td>${otText}</td>
@@ -4064,6 +4266,46 @@ async function syncFromLocalDeviceBridge(silent = false) {
   }
 }
 
+// ---- Punch Check: lists every day whose punches the software had to guess or could not pair ----
+function collectPunchAudit(ym) {
+  const rows = [];
+  state.employees.filter(e => e.active).forEach(emp => {
+    const att = computeEmployeeMonthAttendance(emp, ym);
+    att.dailyRows.forEach(r => {
+      if (!(r.rawInfo && r.rawInfo.length) && !(r.scans && r.scans.length)) return;
+      rows.push({ emp, r });
+    });
+  });
+  return rows;
+}
+function openPunchCheck() {
+  const ym = document.getElementById('attMonthPicker').value;
+  const all = collectPunchAudit(ym);
+  const todayStr = localDateStr(new Date());
+  const bad = all.filter(x => (x.r.flags && x.r.flags.length) || (x.r.isSinglePunch && x.r.date !== todayStr) || String(x.r.outStr).includes('⚠'));
+  document.getElementById('punchCheckSummary').innerHTML =
+    `<b>${ym}</b>: ${all.length} days with punches checked. ` +
+    `<span style="color:var(--green);font-weight:700;">✔ ${all.length - bad.length} days fully paired</span> • ` +
+    `<span style="color:#b45309;font-weight:700;">⚠ ${bad.length} days need a look</span>.<br>` +
+    `<span style="font-size:12px;">Compare "All punches that date" with the machine. Use <b>Edit Punch</b> on the row to add a missing punch or delete a wrong one.</span>`;
+  document.getElementById('punchCheckBody').innerHTML = bad.map(x => {
+    const raw = (x.r.rawInfo || []).map(i => i.prev ? `<span style="color:#9ca3af;">${i.t}↩</span>` : `<b>${i.t}</b>`).join(' · ') || '—';
+    const counted = `${x.r.inStr} → ${x.r.outStr}`;
+    const prob = (x.r.flags && x.r.flags.length) ? x.r.flags.join('; ') : (x.r.isSinglePunch ? 'Single punch' : 'Unpaired punch');
+    return `<tr><td><b>${x.emp.name}</b></td><td>${x.r.date}</td><td>${raw}</td><td style="font-size:12px;">${counted}</td><td style="color:#b45309;font-size:12px;font-weight:700;">${prob}</td>` +
+      `<td>${canEditPunches() ? `<button class="btn btn-light btn-xs" onclick="closeModal('punchCheckModal');openPunchEditorModal('${x.emp.id}','${x.r.date}')">Edit Punch</button>` : ''}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--green);font-weight:700;">✔ All punches paired. Nothing to check.</td></tr>';
+  openModal('punchCheckModal');
+}
+function exportPunchAuditCSV() {
+  const ym = document.getElementById('attMonthPicker').value;
+  const rows = [['Employee', 'Date', 'All punches that date', 'Counted In', 'Counted Out', 'Status', 'Problem']];
+  collectPunchAudit(ym).sort((a, b) => a.emp.name.localeCompare(b.emp.name) || a.r.date.localeCompare(b.r.date)).forEach(x => {
+    rows.push([x.emp.name, x.r.date, (x.r.rawInfo || []).map(i => i.t + (i.prev ? ' (prev night out)' : '')).join(' | '), x.r.inStr, x.r.outStr, x.r.statusLabel, (x.r.flags || []).join('; ')]);
+  });
+  downloadCSV(rows, `Cytox_Punch_Audit_${ym}.csv`);
+}
+
 // Punch editor
 function openPunchEditorModal(preEmpId = '', preDate = '') {
   if (preEmpId) document.getElementById('mpEmpSelect').value = preEmpId;
@@ -4083,7 +4325,7 @@ function loadExistingDayPunchesIntoModal() {
   const sess = (built.sessionsByDate[date] || []).slice().sort((a, b) => a.in.ms - b.in.ms);
   if (sess.length) {
     const txt = sess.map(x => {
-      if (x.isSingle) return `<b>${x.in.time}</b> → <span style="color:#b45309;">MISSING OUT</span>`;
+      if (x.isSingle) return x.strayKind === 'NO_IN' ? `<span style="color:#b45309;">MISSING IN</span> → <b>${x.in.time}</b>` : `<b>${x.in.time}</b> → <span style="color:#b45309;">MISSING OUT</span>`;
       const kind = x.workedMins < 360 ? 'Extra / urgent (OT)' : (x.isOvernight ? 'Night shift' : 'Day shift');
       return `<b>${x.in.time} → ${x.out.time}${x.isOvernight ? ' (+1 day)' : ''}</b> &nbsp;<span style="color:var(--muted);">${kind}</span>`;
     }).join('<br>');
@@ -6502,7 +6744,7 @@ function renderEssPortal() {
           : (r.shortLeaveApplied
               ? (r.shortMins > 0 ? `<span style="color:var(--red);font-weight:700;">${r.shortMins}m</span> <span class="badge b-staff">${slLabel}</span>` : `<span class="badge b-staff">${slLabel}</span>`)
               : (r.shortMins > 0 ? `<span style="color:var(--red);font-weight:700;">${r.shortMins}m</span>` : '0m')));
-    const outCell = r.isSinglePunch ? `<span class="badge b-warn">MISSING OUT</span>` : `<strong>${r.outStr}</strong>`;
+    const outCell = (r.isSinglePunch && r.outStr === 'MISSING OUT') ? `<span class="badge b-warn">MISSING OUT</span>` : `<strong>${r.outStr}</strong>`;
     return `
       <tr>
         <td class="sticky-date-col"><strong>${r.date}</strong></td>
