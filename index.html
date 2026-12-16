@@ -2637,15 +2637,18 @@ function pickBestShiftForSession(emp, isOvernight, inTimeHM) {
 // ----------------------------------------------------------------------------
 const MAX_SESSION_MINS = 18 * 60;      // longest single duty accepted (early start + late finish days, e.g. 05:50 -> 20:00 = 14h10m)
 const NIGHT_MAX_SESSION_MINS = 14 * 60; // evening -> next-morning sessions keep the tighter limit
-const LONG_DAY_WARN_MINS = 14 * 60;   // days longer than this are paired but flagged for a quick check
+const LONG_DAY_WARN_MINS = 14 * 60;
+const PAIR_MIXED_PENALTY = 1.5;       // back-to-back night+day duty in one chain costs a little, so normal days never pick it
+const PAIR_MIXED_MARGIN = 2.0;        // ...and it must clearly beat the plain day / night readings (about one orphan punch removed)   // days longer than this are paired but flagged for a quick check
 const PAIR_ORPHAN_PENALTY = -2;
 const PAIR_ANCHOR_PENALTY = -3;   // first punch of a chain follows a >14h rest, so it is an In: do not discard it
 const PAIR_AMBIGUOUS_MARGIN = 1.0; // anchored chain: day/night readings closer than this = genuinely ambiguous -> use history + flag
 const PAIR_UNANCHORED_MARGIN = 3.0; // very first chain of an employee (no rest-gap proof of an In): demand a clearer win
 
 function punchSessionScore(a, b, pat) {
-  // Each reading is PURE: the day reading (D) only forms same-date sessions, the night reading (N)
-  // only forms evening -> next-morning sessions. Mixing them is what let one wrong guess leak into other days.
+  // D = day reading (same-date sessions only), N = night reading (evening -> next-morning only),
+  // M = mixed reading (both allowed: a night duty straight followed by a day duty = 24h).
+  if (b.altOf === a || a.altOf === b) return null;   // a punch and its own double-tap are never an In/Out pair
   const gap = Math.round((b.ms - a.ms) / 60000);
   if (gap <= 0 || gap > MAX_SESSION_MINS) return null;
   const tin = parseHM(a.time);
@@ -2654,10 +2657,10 @@ function punchSessionScore(a, b, pat) {
   if (crosses) {
     if (tin < 1020) return null;               // a night session must start in the evening
     if (gap > NIGHT_MAX_SESSION_MINS) return null;
-    if (pat !== 'N') return null;              // ... and only exists in the night reading
+    if (pat === 'D') return null;              // ... and only exists in the night / mixed reading
     sc = 3;
   } else if (tin >= 180 && tin < 810) {
-    if (pat === 'N') return null;              // morning In, same-day Out = day reading only
+    if (pat === 'N') return null;              // morning In, same-day Out = day / mixed reading only
     sc = 3;
   } else if (tin >= 810 && tin < 1080) {
     sc = 2;                                    // afternoon call-in
@@ -2695,38 +2698,63 @@ function getOrgPatternPrior() {
 }
 
 function pairChain(arr, pat, anchored) {
-  const n = arr.length, NEG = -1e9;
-  const best = new Array(n + 1).fill(NEG), how = new Array(n + 1).fill(null);
-  best[0] = 0;
+  const n = arr.length, NEG = -1e9, MM = pat === 'M' ? 4 : 1;   // mixed mode remembers which kinds of session it used
+  const best = Array.from({ length: n + 1 }, () => new Array(MM).fill(NEG));
+  const how = Array.from({ length: n + 1 }, () => new Array(MM).fill(null));
+  best[0][0] = 0;
+  const kindBit = (a, b) => {
+    if (pat !== 'M') return 0;
+    if (b.date !== a.date) return 1;                                   // evening -> morning
+    const t = parseHM(a.time);
+    return (t >= 180 && t < 810) ? 2 : 0;                              // morning -> same-day Out
+  };
   for (let i = 0; i < n; i++) {
-    if (best[i] <= NEG / 2) continue;
-    if (i + 1 < n) {
-      const sc = punchSessionScore(arr[i], arr[i + 1], pat);
-      if (sc !== null && best[i] + sc >= best[i + 2] - 1e-9) { best[i + 2] = best[i] + sc; how[i + 2] = { t: 'p', from: i, to: i + 1 }; }
-    }
-    // Normal day with 1-2 extra taps in the middle (e.g. 07:57, 10:31, 20:00): count first -> last, ignore the middle taps
-    const tinI = parseHM(arr[i].time);
-    if (tinI >= 180 && tinI < 810) {
-      for (let j = i + 2; j <= Math.min(n - 1, i + 3); j++) {
-        if (arr[j].date !== arr[i].date) break;
-        const sc2 = punchSessionScore(arr[i], arr[j], pat);
-        if (sc2 === null) continue;
-        const total = best[i] + sc2 - 0.7 * (j - i - 1);
-        if (total > best[j + 1] + 1e-9) { best[j + 1] = total; how[j + 1] = { t: 'p', from: i, to: j }; }
+    for (let m = 0; m < MM; m++) {
+      const cur = best[i][m];
+      if (cur <= NEG / 2) continue;
+      if (i + 1 < n) {
+        let sc = punchSessionScore(arr[i], arr[i + 1], pat);
+        // In the mixed reading an evening->morning session is only believable as a HAND-OVER: the duty before it
+        // ended, or the duty after it starts, within 15 minutes of it (e.g. 19:51 -> 08:00, then 08:02 -> 20:00).
+        if (sc !== null && pat === 'M' && arr[i + 1].date !== arr[i].date) {
+          const HAND = 15 * 60000;
+          const joined = (i > 0 && arr[i].ms - arr[i - 1].ms <= HAND) || (i + 2 < n && arr[i + 2].ms - arr[i + 1].ms <= HAND);
+          if (!joined) sc = null;
+        }
+        const nm = m | kindBit(arr[i], arr[i + 1]);
+        if (sc !== null && cur + sc >= best[i + 2][nm] - 1e-9) { best[i + 2][nm] = cur + sc; how[i + 2][nm] = { t: 'p', from: i, to: i + 1, fm: m }; }
       }
+      // Normal day with 1-2 extra taps in the middle (e.g. 07:57, 10:31, 20:00): count first -> last, ignore the middle taps
+      const tinI = parseHM(arr[i].time);
+      if (tinI >= 180 && tinI < 810) {
+        for (let j = i + 2; j <= Math.min(n - 1, i + 3); j++) {
+          if (arr[j].date !== arr[i].date) break;
+          const sc2 = punchSessionScore(arr[i], arr[j], pat);
+          if (sc2 === null) continue;
+          const nm = m | kindBit(arr[i], arr[j]);
+          const total = cur + sc2 - 0.7 * (j - i - 1);
+          if (total > best[j + 1][nm] + 1e-9) { best[j + 1][nm] = total; how[j + 1][nm] = { t: 'p', from: i, to: j, fm: m }; }
+        }
+      }
+      // Leaving a punch alone costs points; leaving the FIRST punch of an anchored chain alone costs more
+      const cand = cur + PAIR_ORPHAN_PENALTY + ((anchored && i === 0) ? PAIR_ANCHOR_PENALTY : 0);
+      if (cand > best[i + 1][m] + 1e-9) { best[i + 1][m] = cand; how[i + 1][m] = { t: 'o', from: i, fm: m }; }
     }
-    // Leaving a punch alone costs points; leaving the FIRST punch of an anchored chain alone costs more
-    const cand = best[i] + PAIR_ORPHAN_PENALTY + ((anchored && i === 0) ? PAIR_ANCHOR_PENALTY : 0);
-    if (cand > best[i + 1] + 1e-9) { best[i + 1] = cand; how[i + 1] = { t: 'o', from: i }; }
+  }
+  let bm = 0, bs = NEG;
+  for (let m = 0; m < MM; m++) {
+    const v = best[n][m] - (m === 3 ? PAIR_MIXED_PENALTY : 0);
+    if (best[n][m] > NEG / 2 && v > bs + 1e-9) { bs = v; bm = m; }
   }
   const out = [];
-  let k = n;
+  let k = n, m = bm;
   while (k > 0) {
-    const h = how[k];
+    const h = how[k][m];
     if (h.t === 'p') { out.push({ pair: [arr[h.from], arr[h.to]], skipped: arr.slice(h.from + 1, h.to) }); k = h.from; }
     else { out.push({ orphan: arr[h.from] }); k = h.from; }
+    m = h.fm;
   }
-  return { parts: out.reverse(), score: best[n] };
+  return { parts: out.reverse(), score: bs };
 }
 function pairingSignature(parts) {
   return parts.map(x => x.pair ? `${x.pair[0].ts}>${x.pair[1].ts}` : `o${x.orphan.ts}`).join('|');
@@ -2744,7 +2772,9 @@ function buildEmployeeWorkSessions(empId, prevMonthLast, monthDates) {
 
   const punches = [];
   for (const p of rawSorted) {
-    if (!punches.length || (p.ms - punches[punches.length - 1].ms) > 5 * 60000) punches.push(p);
+    const last = punches[punches.length - 1];
+    if (!last || (p.ms - last.ms) > 5 * 60000) punches.push(p);
+    else if ((p.ms - last.ms) >= 60000 && !last.alt) { p.altOf = last; last.alt = p; }   // 1-5 min later: normally a double tap (ignored), but see "flex taps" below
   }
 
   // chains = runs of punches with no gap longer than 14 hours
@@ -2765,15 +2795,15 @@ function buildEmployeeWorkSessions(empId, prevMonthLast, monthDates) {
   const evidence = [];
 
   const orgPrior = getOrgPatternPrior();
-  chains.forEach((chain, ci) => {
-    // --- 1. Read the punches themselves: pair the chain as DAY and as NIGHT and score both readings ---
-    const anchored = ci > 0;                       // a chain that follows an earlier one starts after a >14h rest
+
+  // Read one chain: day reading, night reading, and the mixed (night then day back-to-back) reading
+  const evalChain = (chain, anchored) => {
     const rD = pairChain(chain, 'D', anchored);
     const rN = pairChain(chain, 'N', anchored);
+    const rM = pairChain(chain, 'M', anchored);
 
-    // --- 2. Proven personal history nudges the score (so ONE missing punch cannot flip a worker who has
-    //        clearly worked days / nights for weeks). Evidence = what previous chains of this employee proved.
-    //        The default shift is NOT used here: the app itself picks the real shift from the punches. ---
+    // Proven personal history nudges the score (so ONE missing punch cannot flip a worker who has
+    // clearly worked days / nights for weeks). The default shift is NOT used here: the real shift is picked from the punches.
     const recent = evidence.slice(-6);
     const nN = recent.filter(x => x === 'N').length, nD = recent.filter(x => x === 'D').length;
     const histPat = nN > nD ? 'N' : (nD > nN ? 'D' : null);
@@ -2781,20 +2811,43 @@ function buildEmployeeWorkSessions(empId, prevMonthLast, monthDates) {
     const sD = rD.score + (histPat === 'D' ? histBias : 0);
     const sN = rN.score + (histPat === 'N' ? histBias : 0);
     const diff = sD - sN;
-    const decisive = Math.abs(diff) >= (anchored ? PAIR_AMBIGUOUS_MARGIN : PAIR_UNANCHORED_MARGIN);
+    let decisive = Math.abs(diff) >= (anchored ? PAIR_AMBIGUOUS_MARGIN : PAIR_UNANCHORED_MARGIN);
 
-    // --- 3. Too close to call: history, then the company-wide habit, then (last resort) the default shift ---
+    // Too close to call: history, then the company-wide habit, then (last resort) the default shift
     const prior = histPat || orgPrior || (assignedNight ? 'N' : 'D');
-    const pat = decisive ? (diff > 0 ? 'D' : 'N') : prior;
-    const res = pat === 'D' ? rD : rN;
+    let pat = decisive ? (diff > 0 ? 'D' : 'N') : prior;
+    let res = pat === 'D' ? rD : rN;
+    let total = pat === 'D' ? sD : sN;
 
-    // --- 4. Learn from this chain (for the NEXT chains) ---
+    // Night duty straight followed by a day duty (e.g. 19:51 -> 08:00, 08:02 -> 20:00): only if it clearly explains more punches
+    let mixed = false;
+    if (rM.score - Math.max(sD, sN) >= PAIR_MIXED_MARGIN) { pat = 'M'; res = rM; total = rM.score; mixed = true; decisive = true; }
+    return { rD, rN, rM, pat, res, total, decisive, mixed };
+  };
+
+  chains.forEach((chain0, ci) => {
+    const anchored = ci > 0;                       // a chain that follows an earlier one starts after a >14h rest
+    let chain = chain0, ev = evalChain(chain, anchored);
+
+    // --- flex taps: two punches 1-5 minutes apart are normally one double tap. But if keeping BOTH makes the
+    //     day add up better (Out of the night duty + In of the next duty, e.g. 08:00 and 08:02), keep both. ---
+    for (const k of chain0) {
+      if (!k.alt) continue;
+      const trial = chain.slice();
+      trial.splice(trial.indexOf(k) + 1, 0, k.alt);
+      const ev2 = evalChain(trial, anchored);
+      if (ev2.mixed && ev2.total > ev.total + 0.5) { chain = trial; ev = ev2; k.altUsed = true; }   // only for a genuine back-to-back duty; ordinary double taps stay ignored
+    }
+
+    const { pat, res, decisive, mixed, rD, rN } = ev;
+
+    // --- Learn from this chain (for the NEXT chains) ---
     if (anchored) {                                 // the first punch after a >14h rest is an In
       const sm = parseHM(chain[0].time);
       if (sm >= 240 && sm < 810) evidence.push('D');
       else if (sm >= 1080 || sm < 180) evidence.push('N');
     }
-    if (decisive && chain.length >= 4) { for (let v = Math.min(3, Math.floor(chain.length / 2)); v > 0; v--) evidence.push(pat); }  // each proven day counts, max 3 votes
+    if (decisive && !mixed && chain.length >= 4) { for (let v = Math.min(3, Math.floor(chain.length / 2)); v > 0; v--) evidence.push(pat); }  // each proven day counts, max 3 votes
     if (!decisive && pairingSignature(rD.parts) !== pairingSignature(rN.parts)) {
       note(chain[0].date, `Day/night pairing was a guess for this period (${pat === 'N' ? 'night' : 'day'}) - please verify the punches`);
     }
@@ -2805,6 +2858,10 @@ function buildEmployeeWorkSessions(empId, prevMonthLast, monthDates) {
         const [a, b] = part.pair;
         if (part.skipped && part.skipped.length) note(a.date, `Extra tap${part.skipped.length > 1 ? 's' : ''} ignored: ${part.skipped.map(x => x.time).join(', ')}`);
         const over = b.date !== a.date;
+        if (pat === 'M' && over) {
+          const nx = parts[idx + 1];
+          if (nx && nx.pair && (nx.pair[0].ms - b.ms) <= 15 * 60000) note(a.date, `Back-to-back duty: night ${a.time} to ${b.time}, then day ${nx.pair[0].time} to ${nx.pair[1].time} (about 24h) - please confirm`);
+        }
         const dur = Math.round((b.ms - a.ms) / 60000);
         if (dur > LONG_DAY_WARN_MINS) note(a.date, `Very long day ${Math.floor(dur / 60)}h ${dur % 60}m (${a.time} to ${b.time}) - please confirm both punches are real`);
         add(a.date, {
