@@ -2635,7 +2635,9 @@ function pickBestShiftForSession(emp, isOvernight, inTimeHM) {
 //    score almost the same. Such guessed days are flagged in Punch Check.
 // A session belongs to the date of its In punch.
 // ----------------------------------------------------------------------------
-const MAX_SESSION_MINS = 14 * 60;
+const MAX_SESSION_MINS = 18 * 60;      // longest single duty accepted (early start + late finish days, e.g. 05:50 -> 20:00 = 14h10m)
+const NIGHT_MAX_SESSION_MINS = 14 * 60; // evening -> next-morning sessions keep the tighter limit
+const LONG_DAY_WARN_MINS = 14 * 60;   // days longer than this are paired but flagged for a quick check
 const PAIR_ORPHAN_PENALTY = -2;
 const PAIR_ANCHOR_PENALTY = -3;   // first punch of a chain follows a >14h rest, so it is an In: do not discard it
 const PAIR_AMBIGUOUS_MARGIN = 1.0; // anchored chain: day/night readings closer than this = genuinely ambiguous -> use history + flag
@@ -2651,6 +2653,7 @@ function punchSessionScore(a, b, pat) {
   let sc;
   if (crosses) {
     if (tin < 1020) return null;               // a night session must start in the evening
+    if (gap > NIGHT_MAX_SESSION_MINS) return null;
     if (pat !== 'N') return null;              // ... and only exists in the night reading
     sc = 3;
   } else if (tin >= 180 && tin < 810) {
@@ -2802,6 +2805,8 @@ function buildEmployeeWorkSessions(empId, prevMonthLast, monthDates) {
         const [a, b] = part.pair;
         if (part.skipped && part.skipped.length) note(a.date, `Extra tap${part.skipped.length > 1 ? 's' : ''} ignored: ${part.skipped.map(x => x.time).join(', ')}`);
         const over = b.date !== a.date;
+        const dur = Math.round((b.ms - a.ms) / 60000);
+        if (dur > LONG_DAY_WARN_MINS) note(a.date, `Very long day ${Math.floor(dur / 60)}h ${dur % 60}m (${a.time} to ${b.time}) - please confirm both punches are real`);
         add(a.date, {
           in: a, out: b,
           workedMins: Math.round((b.ms - a.ms) / 60000),
