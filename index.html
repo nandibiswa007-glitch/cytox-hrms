@@ -3109,16 +3109,24 @@ function computeEmployeeMonthAttendance(emp, ym) {
 
     const isOngoingShift = !primary.isOvernight && (dt === todayLocalStr) && (nowEpochMs < schedEnd) && (primary.out.ms < schedEnd);
 
-    const rawLate = Math.max(0, Math.round((primary.in.ms - schedStart) / 60000));
-    const lateMins = rawLate > graceMins ? rawLate : 0;
-    const earlyMins = isOngoingShift ? 0 : Math.max(0, Math.round((schedEnd - primary.out.ms) / 60000));
+    // BUGFIX: grace is a buffer, not a cliff. Being 1 minute over the grace period
+    // must only cost that 1 minute, not the whole late/early time from scratch.
+    // rawLateMins/rawEarlyMins are the true, ungraced clock difference (used for
+    // display and for the short-leave/half-day bracket checks below, unchanged);
+    // the grace is subtracted exactly once, right here, from the combined total,
+    // to get the minutes that are actually chargeable.
+    const rawLateMins = Math.max(0, Math.round((primary.in.ms - schedStart) / 60000));
+    const rawEarlyMins = isOngoingShift ? 0 : Math.max(0, Math.round((schedEnd - primary.out.ms) / 60000));
+    const lateMins = rawLateMins;
+    const earlyMins = rawEarlyMins;
 
     const gpKey = `${emp.id}|${dt}`;
     const hasGatePass = !!state.gatePasses[gpKey];
-    let rawShortMins = hasGatePass ? 0 : (lateMins + earlyMins);
+    let rawShortMins = hasGatePass ? 0 : (rawLateMins + rawEarlyMins);
     if (lv?.type === 'OD_HALF' && rawShortMins > 0) {
       rawShortMins = Math.max(0, rawShortMins - Math.round(effShiftMins / 2));
     }
+    const graceAdjustedShortMins = hasGatePass ? 0 : Math.max(0, rawShortMins - graceMins);
 
     // Workman OT on Primary Shift:
     // - After shift end: every minute past schedEnd
@@ -3201,12 +3209,12 @@ function computeEmployeeMonthAttendance(emp, ym) {
     dailyRows.push({
       date: dt, emp, shiftName: shiftDispName,
       inStr: inDisplay, outStr: outDisplay, scans: allScans,
-      workedMins: totalWorkedMins, lateMins, earlyMins, rawShortMins, shortMins: rawShortMins, otHours,
+      workedMins: totalWorkedMins, lateMins, earlyMins, rawShortMins, shortMins: graceAdjustedShortMins, otHours,
       compOffEarned: 0, extraDays,
       workedUnits: 1 + extraDays, holidayUnits: 0, presentUnits: 1 + extraDays, absentUnits: 0,
       isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isInProgress: isOngoingShift,
       statusLabel, badgeClass,
-      deduction: Math.round(rawShortMins * effPerMinRate), dayPerMinRate: effPerMinRate,
+      deduction: Math.round(graceAdjustedShortMins * effPerMinRate), dayPerMinRate: effPerMinRate,
       gatePass: hasGatePass, shortLeaveApplied: false, shortLeaveMode: '',
       manualLeaveType: lv ? lv.type : ''
     });
@@ -3493,7 +3501,7 @@ function renderAttendance() {
     if (canManageLeaveOd()) {
       if (r.shortLeaveApplied) {
         actionBtns.push(`<button class="btn btn-amber btn-xs" onclick="toggleShortLeave('${r.emp.id}','${r.date}',false)">Revoke SL</button>`);
-      } else if (r.emp.category === 'Staff' && r.shortMins >= Number(state.settings.shortLeaveMinMins || 60) && !r.isHalfDay && !r.gatePass) {
+      } else if (r.emp.category === 'Staff' && r.rawShortMins >= Number(state.settings.shortLeaveMinMins || 60) && !r.isHalfDay && !r.gatePass) {
         actionBtns.push(`<button class="btn btn-blue btn-xs" onclick="toggleShortLeave('${r.emp.id}','${r.date}',true)">Apply SL</button>`);
       }
       if (r.manualLeaveType && r.manualLeaveType !== 'SHORT_LEAVE') {
