@@ -830,6 +830,7 @@
           <button class="btn btn-blue punch-edit-only" onclick="openPunchEditorModal()">+ Add / Edit Punch</button>
           <button class="btn btn-amber punch-req-only" onclick="openPayrollPunchRequestModal()">📝 Request Punch Fix</button>
           <button class="btn btn-light" onclick="exportAttendanceCSV()">Export CSV</button>
+          <button class="btn btn-green" onclick="exportMonthlySummaryExcel('attMonthPicker')">📊 Monthly Summary (Excel)</button>
           <button class="btn btn-amber" onclick="openPunchCheck()">🔍 Punch Check</button>
         </div>
       </div>
@@ -907,6 +908,7 @@
             <option value="ALL_OT">Double Shift: All Night Hrs as OT</option>
           </select>
           <button class="btn btn-green" onclick="exportPayrollCSV()">Export Disbursement CSV</button>
+          <button class="btn btn-green" onclick="exportMonthlySummaryExcel('payMonthPicker')">📊 Monthly Summary (Excel)</button>
           <button class="btn btn-light" onclick="exportConsolidatedCSV()">Consolidated Sheet</button>
           <button class="btn btn-light" onclick="exportBankFileCSV()">Bank Transfer List</button>
           <button class="btn btn-light" onclick="exportStatutoryCSV()">PF / ESIC / LWF / TDS</button>
@@ -1617,6 +1619,7 @@
       <h3>🔍 Punch Check</h3>
       <button class="modal-close" onclick="closeModal('punchCheckModal')">&times;</button>
     </div>
+    <button type="button" class="btn btn-blue" style="margin-bottom:10px;" onclick="checkAgainstMachine()">🔄 Check Against Machine &amp; Correct</button>
     <div id="punchCheckSummary" class="helper-box" style="margin-bottom:10px;"></div>
     <div class="table-wrap" style="max-height:420px;background:#fff;">
       <table>
@@ -1706,6 +1709,7 @@
 
     <div class="toolbar" style="justify-content:flex-end;margin-top:12px;">
       <button type="button" class="btn btn-light" onclick="closeModal('punchModal')">Cancel</button>
+      <button type="button" class="btn btn-light" onclick="restoreMachinePunches()">↺ Restore Machine Punches</button>
       <button type="button" class="btn btn-blue" onclick="saveUnifiedPunch()">✔ Save &amp; Replace This Day's Punch</button>
     </div>
 
@@ -2361,12 +2365,12 @@ function mergeTombstones(target, sourceList) {
     }
   });
 }
-// Find the employee a device punch belongs to: exact name -> device ID -> unique partial name (e.g. "Babli" vs "Babli Ruhella")
+// Find the employee a device punch belongs to: Device ID -> exact name -> unique partial name
 function findEmployeeForPunch(rawId, rawName) {
   const nm = normName(rawName);
-  let emp = nm ? state.employees.find(e => normName(e.name) === nm) : null;
   const rid = String(rawId || '').trim();
-  if (!emp && rid) emp = state.employees.find(e => e.deviceId && String(e.deviceId) === rid) || null;
+  let emp = rid ? state.employees.find(e => e.deviceId && String(e.deviceId) === rid && e.active !== false) || null : null;
+  if (!emp && nm) emp = state.employees.find(e => normName(e.name) === nm) || null;
   if (!emp && nm) {
     const cands = state.employees.filter(e => {
       const en = normName(e.name);
@@ -2521,6 +2525,19 @@ function deleteDayPunches(empId, date) {
   if (m && m.classList.contains('open')) loadExistingDayPunchesIntoModal();
 }
 
+async function restoreMachinePunches() {
+  if (!canEditPunches()) return requirePermission('ADMIN', 'Restore Machine Punches');
+  const empId = document.getElementById('mpEmpSelect').value;
+  const date = document.getElementById('mpDateInput').value;
+  if (!empId || !date) return alert('Choose the employee and date first.');
+  const keys = [...getSuppressedSet()].filter(k => k.startsWith(`${empId}|${date}`));
+  unsuppressPunchKeys(keys);
+  if (keys.length) { logActivity('IMPORT', 'Restored Deleted Punches', empId, `${date}: ${keys.length}`); saveState(); }
+  await syncFromLocalDeviceBridge(true);
+  loadExistingDayPunchesIntoModal();
+  const times = state.rawPunches.filter(p => p.empId === empId && p.ts.startsWith(date)).map(p => p.ts.slice(11, 16)).sort();
+  alert(`Punches now stored for ${date}: ${times.join(', ') || 'none'}.\nDeleted punches un-blocked: ${keys.length}.\nIf still none, check that the bridge is running and that this employee's Device ID matches the machine.`);
+}
 function addExtraPunch() {
   if (!requirePermission('ADMIN', 'Add Punch')) return;
   const empId = document.getElementById('mpEmpSelect').value;
@@ -2668,6 +2685,16 @@ function fmtHM(mins) {
 }
 function localDateStr(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+// OT is paid in full half-hours; up to 5 minutes short still counts (2:55 -> 3:00, 3:10 -> 3:00, 5:31 -> 5:30).
+// Applies from December 2026 so that earlier, already-paid months do not change.
+function roundOtMins(mins, dt) {
+  if (String(dt) < '2026-12-01') return mins;
+  return Math.floor((mins + 5) / 30) * 30;
+}
+function fmtOT(hours) {
+  const m = Math.round(Number(hours || 0) * 60);
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
 }
 function addDays(dateStr, days) {
   const [y, m, d] = String(dateStr).split('-').map(Number);
@@ -3271,7 +3298,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
           manualLeaveType: ''
         });
       } else if (emp.category === 'Worker') {
-        const offOtHrs = +(totalWorkedMins / 60).toFixed(2);
+        const offOtHrs = +(roundOtMins(totalWorkedMins, dt) / 60).toFixed(2);
         dailyRows.push({
           date: dt, emp, shiftName: dayMeta.label,
           inStr: firstS.in.time, outStr, scans: allScans,
@@ -3279,7 +3306,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
           compOffEarned: 0, extraDays: 0,
           workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
           isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
-          statusLabel: `${dayMeta.label} OT (${offOtHrs}h)`, badgeClass: 'b-warn',
+          statusLabel: `${dayMeta.label} OT (${fmtOT(offOtHrs)})`, badgeClass: 'b-warn',
           deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
           manualLeaveType: ''
         });
@@ -3309,9 +3336,9 @@ function computeEmployeeMonthAttendance(emp, ym) {
     const extras = byLongest.slice(1).sort((a, b) => a.in.ms - b.in.ms);
 
     // Special Override: Pure Urgent Call-In OT Only
-    if (dayOverrideId === 'URGENT_OT') {
+    if (dayOverrideId === 'URGENT_OT' && completedSessions.reduce((a, s) => a + s.workedMins, 0) < 360) {
       const totalWorkedMins = completedSessions.reduce((acc, s) => acc + s.workedMins, 0);
-      const urgentOtHrs = emp.category === 'Worker' ? +(totalWorkedMins / 60).toFixed(2) : 0;
+      const urgentOtHrs = emp.category === 'Worker' ? +(roundOtMins(totalWorkedMins, dt) / 60).toFixed(2) : 0;
       const allScans = completedSessions.reduce((arr, s) => arr.concat(s.scans), []);
       dailyRows.push({
         date: dt, emp, shiftName: 'Urgent Call-In (OT Only)',
@@ -3321,7 +3348,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
         compOffEarned: 0, extraDays: 0,
         workedUnits: 0, holidayUnits: 0, presentUnits: 0, absentUnits: 0,
         isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isInProgress: false,
-        statusLabel: `Urgent Call-In OT (${urgentOtHrs}h)`, badgeClass: 'b-warn',
+        statusLabel: `Urgent Call-In OT (${fmtOT(urgentOtHrs)})`, badgeClass: 'b-warn',
         deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
         manualLeaveType: ''
       });
@@ -3368,7 +3395,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
       const afterEndOt = Math.max(0, Math.round((primary.out.ms - schedEnd) / 60000));
       const earlyArrivalMins = Math.max(0, Math.round((schedStart - primary.in.ms) / 60000));
       const beforeStartOt = earlyArrivalMins >= 30 ? earlyArrivalMins : 0;
-      otMins = afterEndOt + beforeStartOt;
+      otMins = roundOtMins(afterEndOt, dt) + roundOtMins(beforeStartOt, dt);
     }
 
     let totalWorkedMins = primary.workedMins;
@@ -3384,19 +3411,17 @@ function computeEmployeeMonthAttendance(emp, ym) {
       const exRange = `${ex.in.time}–${ex.out.time}${ex.isOvernight ? '(+1d)' : ''}`;
       if (ex.workedMins < 360) {
         if (emp.category === 'Worker') {
-          otMins += ex.workedMins;
-          urgentOtMinsTotal += ex.workedMins;
+          const m = roundOtMins(ex.workedMins, dt);
+          otMins += m;
+          urgentOtMinsTotal += m;
         }
         extraTags.push(`Urgent OT ${exRange}`);
       } else {
+        // A full second shift is one extra day; only the time beyond 9 hours is OT.
         hasDoubleShift = true;
         if (emp.category === 'Worker') {
-          if (state.settings.emergencyPayMode === 'EXTRA_DAY') {
-            extraDays += 1;
-            otMins += Math.max(0, ex.workedMins - 540);
-          } else {
-            otMins += ex.workedMins;
-          }
+          extraDays += 1;
+          otMins += roundOtMins(Math.max(0, ex.workedMins - 540), dt);
         }
         extraTags.push(`2nd Shift ${exRange}`);
       }
@@ -3421,7 +3446,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
       statusLabel = 'Double Shift (Day + Night)';
       badgeClass = 'b-warn';
     } else if (urgentOtMinsTotal > 0) {
-      statusLabel = `${primary.isOvernight ? 'Night' : 'Day'} + Urgent OT (+${+(urgentOtMinsTotal / 60).toFixed(2)}h)`;
+      statusLabel = `${primary.isOvernight ? 'Night' : 'Day'} + Urgent OT (+${fmtOT(urgentOtMinsTotal / 60)})`;
       badgeClass = 'b-warn';
     } else if (lv?.type === 'OD_HALF') {
       statusLabel = 'Present + Half OD';
@@ -3502,6 +3527,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
         r.presentUnits = 0.5;
         r.absentUnits = 0.5;
         r.deduction = 0;
+        r.shortMins = 0;
         r.statusLabel = `Half Day (>${slMaxHrsLabel}h Short)`;
         r.badgeClass = 'b-warn';
       }
@@ -3536,6 +3562,23 @@ function computeEmployeeMonthAttendance(emp, ym) {
           const slKey = `${emp.id}|${r.date}`;
           r.slQuotaExhausted = slOverrides[slKey] !== 'OFF' && shortLeavesUsed >= maxSl;
         }
+      }
+    }
+  }
+
+  // Workers (Dec 2026 onward): more than the short-leave limit late/early, having worked 3h+, is a Half Day (no minute cut).
+  if (emp.category !== 'Staff') {
+    for (const r of dailyRows) {
+      if (r.date >= '2026-12-01' && !r.gatePass && !r.isHolidayRow && !r.isOffDayWorked && !r.isSinglePunch && !r.isInProgress &&
+          r.workedUnits === 1 && r.workedMins >= 180 && r.rawShortMins > slRelaxMins) {
+        r.isHalfDay = true;
+        r.workedUnits = 0.5;
+        r.presentUnits = 0.5;
+        r.absentUnits = 0.5;
+        r.deduction = 0;
+        r.shortMins = 0;
+        r.statusLabel = `Half Day (>${slMaxHrsLabel}h Short)`;
+        r.badgeClass = 'b-warn';
       }
     }
   }
@@ -3681,7 +3724,7 @@ function renderAttendance() {
         <td>${x.effectiveHolidayDays > 0 ? `<span class="badge b-present">+${x.effectiveHolidayDays} Hol</span>` : '0'}</td>
         <td><strong style="color:var(--green);font-size:14px;">${x.payableDays}</strong></td>
         <td><strong style="color:${x.absentDays > 0 ? 'var(--red)' : 'var(--muted)'};">${x.absentDays}</strong></td>
-        <td>${x.emp.category === 'Staff' ? '<span class="badge b-muted">N/A</span>' : `<strong>${x.otHours.toFixed(1)}h</strong>`}</td>
+        <td>${x.emp.category === 'Staff' ? '<span class="badge b-muted">N/A</span>' : `<strong>${fmtOT(x.otHours)}</strong>`}</td>
         <td>${x.emp.category === 'Staff' ? (x.compOffEarned > 0 ? `<span class="badge b-staff">+${x.compOffEarned} CO</span>` : '0') : '<span class="badge b-muted">OT</span>'}</td>
         <td>${x.cut > 0 ? `<span style="color:var(--red);font-weight:700;">-${cur}${x.cut.toLocaleString('en-IN')}</span>` : `${cur}0`}</td>
         <td>${fabCell}</td>
@@ -3740,7 +3783,7 @@ function renderAttendance() {
 
     const otText = r.emp.category === 'Staff'
       ? (r.compOffEarned > 0 ? `<span class="badge b-staff">+${r.compOffEarned} Comp-Off</span>` : `<span class="badge b-muted">N/A</span>`)
-      : (r.otHours > 0 ? `<strong style="color:var(--green);">${r.otHours}h</strong>` : '0h');
+      : (r.otHours > 0 ? `<strong style="color:var(--green);">${fmtOT(r.otHours)}</strong>` : '0h');
 
     let actionBtns = [];
     if (canEditPunches()) {
@@ -4008,7 +4051,7 @@ function renderPayroll() {
 
     const otCell = r.emp.category === 'Staff'
       ? `<span class="badge b-muted">Not Applicable</span>`
-      : `${r.otHours.toFixed(1)}h • <strong>${cur}${r.otPay.toLocaleString('en-IN')}</strong>${r.offDayOtHours > 0 ? `<div style="font-size:10.5px;color:var(--amber);">Incl. ${r.offDayOtHours.toFixed(1)}h Sun/Hol</div>` : ''}`;
+      : `${fmtOT(r.otHours)} • <strong>${cur}${r.otPay.toLocaleString('en-IN')}</strong>${r.offDayOtHours > 0 ? `<div style="font-size:10.5px;color:var(--amber);">Incl. ${fmtOT(r.offDayOtHours)} Sun/Hol</div>` : ''}`;
 
     const fabCell = r.emp.category === 'Staff'
       ? `<span class="badge b-muted">Staff Excluded</span>`
@@ -4155,7 +4198,7 @@ function openBreakupModal(empId, ym) {
     earn.push(['Wages', monthlyActual, r.baseEarned, 0]);
   }
   if (r.arrear) earn.push(['Arrear', 0, 0, r.arrear]);
-  if (r.otPay) earn.push([`Overtime (${r.otHours.toFixed(1)} hrs)`, 0, r.otPay, 0]);
+  if (r.otPay) earn.push([`Overtime (${fmtOT(r.otHours)})`, 0, r.otPay, 0]);
   if (r.fullAttBonus) earn.push(['Attendance Reward', 0, r.fullAttBonus, 0]);
   if (r.conveyancePay) earn.push(['Conveyance', 0, r.conveyancePay, 0]);
   if (r.extraBonus) earn.push(['Bonus / Incentive', 0, r.extraBonus, 0]);
@@ -4619,6 +4662,69 @@ function collectPunchAudit(ym) {
   });
   return rows;
 }
+// Compares every machine punch of the chosen month with what the software holds.
+async function checkAgainstMachine() {
+  if (!canEditPunches()) return requirePermission('ADMIN', 'Check Against Machine');
+  const ym = document.getElementById('attMonthPicker').value;
+  let list;
+  try {
+    const url = state.settings.bridgeUrl || 'http://localhost:8080/api/punches';
+    list = (await (await fetch(url)).json()).punches;
+  } catch (e) {
+    alert('Bridge is not running. Select the file cytox_live_punches.json instead.');
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.json';
+    inp.onchange = async () => {
+      try { reconcileMachinePunches(JSON.parse(await inp.files[0].text()), ym); }
+      catch (err) { alert('That file could not be read: ' + err.message); }
+    };
+    inp.click();
+    return;
+  }
+  reconcileMachinePunches(list || [], ym);
+}
+
+function reconcileMachinePunches(list, ym) {
+  const blocked = getSuppressedSet();
+  const have = new Set(state.rawPunches.map(p => `${p.empId}|${p.ts}`));
+  const daysWithPunch = new Set(state.rawPunches.map(p => `${p.empId}|${p.ts.slice(0, 10)}`));
+  const add = [], restore = [], move = [], review = [], unknown = new Set();
+  list.filter(p => String(p.ts || '').startsWith(ym)).forEach(p => {
+    const rid = String(p.empId || '').trim();
+    const emp = findEmployeeForPunch(rid, p.name);
+    if (!emp || isTombstonedName(state, p.name)) { unknown.add(`${rid} ${p.name || ''}`); return; }
+    const key = `${emp.id}|${p.ts}`;
+    if (have.has(key)) return;
+    const item = { emp, ts: p.ts, key };
+    // Same second stored under someone else = wrong employee (only when the Device ID proves the owner)
+    const wrong = String(emp.deviceId) === rid && state.rawPunches.find(x => x.ts === p.ts && x.empId !== emp.id && /SalaryBox|Face Machine/.test(x.source || ''));
+    if (wrong && !blocked.has(key)) { item.from = wrong; move.push(item); }
+    else if (!blocked.has(key)) add.push(item);
+    else if (!daysWithPunch.has(`${emp.id}|${p.ts.slice(0, 10)}`)) restore.push(item);
+    else review.push(item);
+  });
+  const show = arr => arr.slice(0, 12).map(x => `  ${x.emp.name} ${x.ts.slice(8, 10)}/${x.ts.slice(5, 7)} ${x.ts.slice(11, 16)}`).join('\n') + (arr.length > 12 ? `\n  ...and ${arr.length - 12} more` : '');
+  const parts = [`Machine check for ${ym}`];
+  if (add.length) parts.push(`Not yet in software: ${add.length}\n${show(add)}`);
+  if (restore.length) parts.push(`Whole day lost (was deleted): ${restore.length}\n${show(restore)}`);
+  if (move.length) parts.push(`Under the wrong employee: ${move.length}\n${show(move)}`);
+  if (review.length) parts.push(`Deleted or edited by a user, NOT changed (check with Edit Punch): ${review.length}\n${show(review)}`);
+  if (unknown.size) parts.push(`Machine IDs with no employee: ${[...unknown].join(', ')}`);
+  const fix = add.length + restore.length + move.length;
+  if (!fix) return alert(parts.join('\n\n') + '\n\nNothing to add automatically.');
+  if (!confirm(parts.join('\n\n') + `\n\nPress OK to correct ${fix} punch(es).`)) return;
+  move.forEach(x => { state.rawPunches = state.rawPunches.filter(p => p !== x.from); });
+  unsuppressPunchKeys(restore.map(x => x.key));
+  [...add, ...restore, ...move].forEach(x => {
+    if (!have.has(x.key)) { have.add(x.key); state.rawPunches.push({ empId: x.emp.id, ts: x.ts, source: 'SalaryBox Live' }); }
+  });
+  logActivity('IMPORT', 'Machine Check Correction', ym, `Added ${add.length}, restored ${restore.length}, moved ${move.length}`);
+  saveState();
+  renderAll();
+  openPunchCheck();
+}
+
 function openPunchCheck() {
   const ym = document.getElementById('attMonthPicker').value;
   const all = collectPunchAudit(ym);
@@ -6160,6 +6266,257 @@ function exportStatutoryCSV() {
   downloadCSV(rows, `Cytox_Statutory_Summary_${ym}.csv`);
 }
 
+// ======================================================================
+// MONTHLY SUMMARY IN EXCEL (.xlsx) - one row per employee for the whole month
+// (built-in minimal .xlsx writer: no library and no internet needed)
+// ======================================================================
+const _crcTable = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; } return t; })();
+function _crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = _crcTable[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function _zipStore(files) {
+  const enc = new TextEncoder();
+  const u16 = n => [n & 255, (n >> 8) & 255];
+  const u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  const chunks = [], central = [];
+  let offset = 0;
+  files.forEach(f => {
+    const name = enc.encode(f.name), crc = _crc32(f.data), len = f.data.length;
+    const lh = new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(len), ...u32(len), ...u16(name.length), ...u16(0)]);
+    chunks.push(lh, name, f.data);
+    central.push(new Uint8Array([0x50, 0x4b, 0x01, 0x02, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(len), ...u32(len), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), name);
+    offset += lh.length + name.length + len;
+  });
+  const cdSize = central.reduce((a, c) => a + c.length, 0);
+  const end = new Uint8Array([0x50, 0x4b, 0x05, 0x06, ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(offset), ...u16(0)]);
+  const all = [...chunks, ...central, end];
+  const out = new Uint8Array(all.reduce((a, c) => a + c.length, 0));
+  let pos = 0; all.forEach(c => { out.set(c, pos); pos += c.length; });
+  return out;
+}
+function _xlCol(i) { let s = '', n = i + 1; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+function _xmlEsc(v) { return String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+// style ids: 0 normal | 1 header | 2 text | 3 integer | 4 one-decimal | 5 money | 6 title | 7 subtitle | 8 total label | 9 total money | 10 total one-decimal | 11 total integer | 12 wrapped note | 13 note heading | 14 two-decimal
+const _XLSX_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  '<numFmts count="2"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="#,##0;[Red]-#,##0;0"/></numFmts>' +
+  '<fonts count="6"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font><font><i/><sz val="10"/><color rgb="FF555555"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><sz val="10"/><name val="Arial"/></font></fonts>' +
+  '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3864"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7ECF5"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+  '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders>' +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  '<cellXfs count="15">' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>' +
+  '<xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+  '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+  '<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+  '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>' +
+  '<xf numFmtId="165" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>' +
+  '<xf numFmtId="164" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+  '<xf numFmtId="1" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+  '<xf numFmtId="0" fontId="5" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
+  '<xf numFmtId="0" fontId="4" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+  '<xf numFmtId="2" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+  '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+
+function _sheetXml(sh) {
+  let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>';
+  x += `<sheetViews><sheetView workbookViewId="0"${sh.selected ? ' tabSelected="1"' : ''}>`;
+  if (sh.freeze) {
+    const tl = `${_xlCol(sh.freeze.col)}${sh.freeze.row + 1}`;
+    x += `<pane xSplit="${sh.freeze.col}" ySplit="${sh.freeze.row}" topLeftCell="${tl}" activePane="bottomRight" state="frozen"/><selection pane="topRight"/><selection pane="bottomLeft"/><selection pane="bottomRight" activeCell="${tl}" sqref="${tl}"/>`;
+  }
+  x += '</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>';
+  sh.widths.forEach((w, i) => { x += `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`; });
+  x += '</cols><sheetData>';
+  sh.rows.forEach((row, ri) => {
+    const r = ri + 1;
+    const ht = sh.rowHeights && sh.rowHeights[r];
+    x += `<row r="${r}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>`;
+    row.forEach((c, ci) => {
+      if (c === null || c === undefined) return;
+      const ref = `${_xlCol(ci)}${r}`;
+      if (c.f) x += `<c r="${ref}" s="${c.s || 0}"><f>${_xmlEsc(c.f)}</f><v>${c.v}</v></c>`;
+      else if (typeof c.v === 'number') x += `<c r="${ref}" s="${c.s || 0}"><v>${c.v}</v></c>`;
+      else if (c.v === '' || c.v === null || c.v === undefined) x += `<c r="${ref}" s="${c.s || 0}"/>`;
+      else x += `<c r="${ref}" s="${c.s || 0}" t="inlineStr"><is><t xml:space="preserve">${_xmlEsc(c.v)}</t></is></c>`;
+    });
+    x += '</row>';
+  });
+  x += '</sheetData>';
+  if (sh.merges && sh.merges.length) x += `<mergeCells count="${sh.merges.length}">${sh.merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>`;
+  x += '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  return x;
+}
+function buildXlsxBytes(sheets) {
+  const enc = new TextEncoder();
+  const files = [
+    { name: '[Content_Types].xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>' },
+    { name: '_rels/.rels', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+    { name: 'xl/workbook.xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>' + sheets.map((sh, i) => `<sheet name="${_xmlEsc(sh.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>' },
+    { name: 'xl/_rels/workbook.xml.rels', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') + `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { name: 'xl/styles.xml', text: _XLSX_STYLES }
+  ];
+  sheets.forEach((sh, i) => files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, text: _sheetXml(sh) }));
+  return _zipStore(files.map(f => ({ name: f.name, data: enc.encode(f.text) })));
+}
+function downloadXlsx(sheets, filename) {
+  const blob = new Blob([buildXlsxBytes(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+function buildMonthlySummarySheets(ym) {
+  const [Y, M] = ym.split('-').map(Number);
+  const daysInMonth = new Date(Y, M, 0).getDate();
+  let sundaysInMonth = 0;
+  for (let d = 1; d <= daysInMonth; d++) if (new Date(Y, M - 1, d).getDay() === 0) sundaysInMonth++;
+  const holidaysInMonth = (state.holidays || []).filter(h => String(h.date).startsWith(ym)).length;
+  const monthLabel = new Date(Y, M - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+  const r2 = v => Math.round((Number(v) || 0) * 100) / 100;
+  const isSun = dt => new Date(dt + 'T00:00:00').getDay() === 0;
+
+  const payRows = computePayrollRows(ym).slice().sort((a, b) => (a.emp.category === b.emp.category ? 0 : (a.emp.category === 'Staff' ? -1 : 1)));
+  const data = payRows.map(r => {
+    const dr = r.dailyRows;
+    const offWorked = dr.filter(x => x.isOffDayWorked && !x.isSinglePunch && !x.isShortPunchAbsent && !x.isInProgress);
+    const lateMins = dr.reduce((s, x) => s + (x.lateMins || 0) + (x.earlyMins || 0), 0);
+    const cutMins = dr.reduce((s, x) => s + (x.shortMins || 0), 0);
+    return {
+      r,
+      present: r2(r.workedDays),
+      holidays: r2(r.effectiveHolidayDays),
+      sunWorked: offWorked.filter(x => isSun(x.date)).length,
+      holWorked: offWorked.filter(x => !isSun(x.date)).length,
+      payable: r2(r.payableDays),
+      absent: r2(r.absentDays),
+      missing: r.missingOutDays,
+      ot: r2(r.otHours),
+      offOt: r2(r.offDayOtHours),
+      lateHrs: r2(lateMins / 60),
+      cutHrs: r2(cutMins / 60)
+    };
+  });
+
+  // column definitions: key, heading, width, style, value getter, total?, formula?
+  const cols = [
+    { k: 'sno', h: 'S.No.', w: 6, s: 3, g: (d, i) => i + 1 },
+    { k: 'name', h: 'Name', w: 24, s: 2, g: d => d.r.emp.name },
+    { k: 'cat', h: 'Category', w: 10, s: 2, g: d => d.r.emp.category === 'Staff' ? 'Staff' : 'Worker' },
+    { k: 'desig', h: 'Designation', w: 20, s: 2, g: d => d.r.emp.desig || '' },
+    { k: 'present', h: 'Present Days', w: 9, s: 14, g: d => d.present, t: 1 },
+    { k: 'hol', h: 'Paid Holidays (credited)', w: 11, s: 14, g: d => d.holidays, t: 1 },
+    { k: 'sunw', h: 'Sundays Worked', w: 9, s: 3, g: d => d.sunWorked, t: 1 },
+    { k: 'holw', h: 'Holidays Worked', w: 9, s: 3, g: d => d.holWorked, t: 1 },
+    { k: 'pay', h: 'Payable Days', w: 9, s: 14, g: d => d.payable, t: 1 },
+    { k: 'abs', h: 'Absent Days', w: 9, s: 14, g: d => d.absent, t: 1 },
+    { k: 'miss', h: 'Days With Missing Punch', w: 11, s: 3, g: d => d.missing, t: 1 },
+    { k: 'ot', h: 'Overtime Hours', w: 10, s: 4, g: d => d.ot, t: 1 },
+    { k: 'offot', h: 'of which Sunday / Holiday OT Hrs', w: 13, s: 4, g: d => d.offOt, t: 1 },
+    { k: 'late', h: 'Late + Early Hours (actual)', w: 12, s: 4, g: d => d.lateHrs, t: 1 },
+    { k: 'cuth', h: 'Hours Deducted (after grace / waivers)', w: 14, s: 4, g: d => d.cutHrs, t: 1 },
+    { k: 'rate', h: 'Monthly / Daily Rate', w: 12, s: 5, g: d => Number(d.r.emp.rate) || 0 },
+    { k: 'earn', h: 'Earned Salary', w: 12, s: 5, g: d => d.r.baseEarned, t: 1 },
+    { k: 'arr', h: 'Arrear', w: 10, s: 5, g: d => d.r.arrear, t: 1 },
+    { k: 'otp', h: 'Overtime Pay', w: 11, s: 5, g: d => d.r.otPay, t: 1 },
+    { k: 'award', h: 'Attendance Award', w: 11, s: 5, g: d => d.r.fullAttBonus, t: 1 },
+    { k: 'xb', h: 'Extra Bonus', w: 10, s: 5, g: d => d.r.extraBonus, t: 1 },
+    { k: 'conv', h: 'Conveyance', w: 11, s: 5, g: d => d.r.conveyancePay, t: 1 },
+    { k: 'gross', h: 'Gross Earnings', w: 12, s: 5, t: 1, f: L => `${L.earn}+${L.arr}+${L.otp}+${L.award}+${L.xb}+${L.conv}`, g: d => d.r.baseEarned + d.r.arrear + d.r.otPay + d.r.fullAttBonus + d.r.extraBonus + d.r.conveyancePay },
+    { k: 'cut', h: 'Late Deduction', w: 11, s: 5, g: d => d.r.shortCut, t: 1 },
+    { k: 'epf', h: 'EPF (Employee 12%)', w: 11, s: 5, g: d => d.r.pfAmt, t: 1 },
+    { k: 'esic', h: 'ESIC (Employee 0.75%)', w: 11, s: 5, g: d => d.r.esicAmt, t: 1 },
+    { k: 'lwf', h: 'LWF', w: 8, s: 5, g: d => d.r.lwfAmt, t: 1 },
+    { k: 'tds', h: 'TDS', w: 9, s: 5, g: d => d.r.tds, t: 1 },
+    { k: 'adv', h: 'Salary Advance', w: 10, s: 5, g: d => d.r.advance, t: 1 },
+    { k: 'ded', h: 'Total Deductions', w: 12, s: 5, t: 1, f: L => `${L.cut}+${L.epf}+${L.esic}+${L.lwf}+${L.tds}+${L.adv}`, g: d => d.r.shortCut + d.r.pfAmt + d.r.esicAmt + d.r.lwfAmt + d.r.tds + d.r.advance },
+    { k: 'net', h: 'Net Salary', w: 13, s: 5, t: 1, f: L => `MAX(0,${L.gross}-${L.ded})`, g: d => Math.max(0, d.r.grossEarnings - d.r.totalDeductions) },
+    { k: 'epfer', h: 'EPF Employer 12% (info)', w: 12, s: 5, g: d => d.r.employerPfAmt, t: 1 },
+    { k: 'esicer', h: 'ESIC Employer 3.25% (info)', w: 12, s: 5, g: d => d.r.employerEsicAmt, t: 1 },
+    { k: 'uan', h: 'UAN', w: 15, s: 2, g: d => d.r.emp.uan || '' },
+    { k: 'pan', h: 'PAN', w: 12, s: 2, g: d => d.r.emp.pan || '' },
+    { k: 'bank', h: 'Bank Name', w: 16, s: 2, g: d => d.r.emp.bankName || '' },
+    { k: 'acc', h: 'Account No.', w: 18, s: 2, g: d => d.r.emp.bankAcc ? String(d.r.emp.bankAcc) : '' },
+    { k: 'ifsc', h: 'IFSC', w: 13, s: 2, g: d => d.r.emp.ifsc || '' }
+  ];
+  const colLetter = {}; cols.forEach((c, i) => { colLetter[c.k] = _xlCol(i); });
+
+  const HEAD_ROW = 5, FIRST = HEAD_ROW + 1, LAST = HEAD_ROW + data.length, TOTAL = LAST + 1;
+  const company = state.settings.companyName || 'Cytox India Private Limited';
+  const nCols = cols.length;
+  const rows = [];
+  const blank = () => new Array(nCols).fill(null);
+  let r1 = blank(); r1[0] = { v: company, s: 6 }; rows.push(r1);
+  let r2_ = blank(); r2_[0] = { v: `Monthly Attendance & Salary Summary - ${monthLabel}`, s: 6 }; rows.push(r2_);
+  let r3 = blank(); r3[0] = { v: `Days in month: ${daysInMonth}   |   Sundays: ${sundaysInMonth}   |   Paid holidays in month: ${holidaysInMonth}   |   Salary days basis: ${state.settings.monthDays || 26}`, s: 7 }; rows.push(r3);
+  let r4 = blank(); r4[0] = { v: `Generated on ${new Date().toLocaleString('en-IN')} from Cyto-X HRMS. Amounts in rupees. See the "Notes" sheet for what each column means.`, s: 7 }; rows.push(r4);
+  rows.push(cols.map(c => ({ v: c.h, s: 1 })));
+  data.forEach((d, i) => {
+    const rowNo = FIRST + i;
+    const L = {}; Object.keys(colLetter).forEach(k => { L[k] = `${colLetter[k]}${rowNo}`; });
+    rows.push(cols.map(c => {
+      const val = c.g(d, i);
+      if (c.f) return { f: c.f(L), v: val, s: c.s };
+      return { v: (typeof val === 'number' && !isFinite(val)) ? 0 : val, s: c.s };
+    }));
+  });
+  // totals row (SUM formulas, with the value also stored so every viewer shows it)
+  const totalRow = cols.map((c, i) => {
+    if (i === 1) return { v: `TOTAL (${data.length} employees)`, s: 8 };
+    if (!c.t) return { v: '', s: 8 };
+    const sum = data.reduce((a, d, di) => a + (Number(c.g(d, di)) || 0), 0);
+    const ts = c.s === 5 ? 9 : (c.s === 4 ? 10 : 11);
+    return { f: `SUM(${colLetter[c.k]}${FIRST}:${colLetter[c.k]}${LAST})`, v: r2(sum), s: ts };
+  });
+  if (data.length) rows.push(totalRow);
+
+  const main = {
+    name: 'Monthly Summary', rows, widths: cols.map(c => c.w), selected: true,
+    freeze: { col: 2, row: HEAD_ROW }, rowHeights: { [HEAD_ROW]: 58 },
+    merges: []
+  };
+
+  const notes = [
+    ['Column', 'What it means'],
+    ['Present Days', 'Days actually worked (a double shift can count as more than 1 day).'],
+    ['Paid Holidays (credited)', 'Company paid holidays and Sundays credited in salary, after the monthly cap.'],
+    ['Sundays Worked / Holidays Worked', 'Number of Sundays / paid holidays on which the employee punched in and worked. Their extra pay is in Overtime (workers) or comp-off (staff).'],
+    ['Payable Days', 'Present Days + Paid Holidays. Earned Salary = Rate / salary-days-basis x Payable Days.'],
+    ['Absent Days', 'Working days with no valid attendance and no approved leave.'],
+    ['Days With Missing Punch', 'Days with only one punch. A worker with any missing punch does not get the Attendance Award.'],
+    ['Overtime Hours / Pay', 'Workers only. Overtime hours x hourly rate x the OT multiplier set for the employee. Includes Sunday / holiday OT.'],
+    ['Late + Early Hours (actual)', 'Total time the employee came late or left early, before any grace period or waiver.'],
+    ['Hours Deducted', 'The part of that time that was actually charged after grace minutes, short leaves and waivers. Late Deduction = these hours x per-minute rate.'],
+    ['Attendance Award', 'Full-attendance bonus for workers with no absence and no missing punch.'],
+    ['Conveyance', 'As set on the employee (fixed or pro-rata on payable days).'],
+    ['Gross Earnings', 'Earned Salary + Arrear + Overtime Pay + Attendance Award + Extra Bonus + Conveyance (formula).'],
+    ['EPF / ESIC / LWF', 'Employee deductions as configured in Tab 4 (PF wage ceiling, ESIC limit, LWF rate and cap).'],
+    ['Total Deductions / Net Salary', 'Late Deduction + EPF + ESIC + LWF + TDS + Advance; Net = Gross Earnings - Total Deductions, never below 0 (formulas).'],
+    ['EPF Employer / ESIC Employer', 'For information only. They are not deducted from the employee.'],
+    ['Note', 'Months that are still running show the attendance computed so far. Check the "Punch Check" screen for missing punches before finalising salary.']
+  ].map((row, i) => [{ v: row[0], s: i === 0 ? 13 : 2 }, { v: row[1], s: i === 0 ? 13 : 12 }]);
+  const notesSheet = { name: 'Notes', rows: notes, widths: [32, 110], rowHeights: {} };
+  notes.forEach((_, i) => { if (i > 0) notesSheet.rowHeights[i + 1] = 30; });
+  return [main, notesSheet];
+}
+
+function exportMonthlySummaryExcel(pickerId) {
+  const el = document.getElementById(pickerId || 'payMonthPicker');
+  const ym = el && el.value;
+  if (!ym) return alert('Please select a month first.');
+  try {
+    const sheets = buildMonthlySummarySheets(ym);
+    downloadXlsx(sheets, `Cytox_Monthly_Summary_${ym}.xlsx`);
+  } catch (e) {
+    alert('Could not build the Excel file: ' + e.message);
+    console.error(e);
+  }
+}
+
 function downloadCSV(rows, filename) {
   const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -6965,6 +7322,24 @@ async function saveCloudSyncSettings() {
   }
 }
 
+// Requests are merged by ID so one device can never wipe another device's request. A decision beats PENDING.
+function mergeRequests(target, source) {
+  if (!source) return false;
+  const gone = new Set([...(target.cancelledRequests || []), ...(source.cancelledRequests || [])]);
+  const map = new Map();
+  [...(target.employeeRequests || []), ...(source.employeeRequests || [])].forEach(r => {
+    if (!r || !r.id || gone.has(r.id)) return;
+    const old = map.get(r.id);
+    if (!old || (old.status === 'PENDING' && r.status !== 'PENDING')) map.set(r.id, r);
+  });
+  const merged = [...map.values()].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const sig = list => (list || []).map(r => r.id + r.status).sort().join();
+  const changed = sig(merged) !== sig(target.employeeRequests);
+  target.employeeRequests = merged;
+  target.cancelledRequests = [...gone];
+  return changed;
+}
+
 async function pushToCloud(silent = false) {
   const endpoint = buildCloudEndpoint();
   if (!endpoint) {
@@ -6977,12 +7352,17 @@ async function pushToCloud(silent = false) {
   }
   try {
     // Safety: never overwrite the cloud with a stale copy that still contains someone deleted on another device
+    let cloudCopy = null;
     try {
       const chk = await fetch(endpoint, { cache: 'no-store' });
       if (chk.ok) {
         const rc = await chk.json();
         let cd = rc;
         if (rc && typeof rc.payload === 'string') cd = JSON.parse(rc.payload);
+        if (cd && Array.isArray(cd.employees)) {
+          cloudCopy = cd;
+          if (mergeRequests(state, cd)) renderAll();
+        }
         if (cd && Array.isArray(cd.deletedEmployees)) {
           mergeTombstones(state, cd.deletedEmployees);
           if (applyTombstones(state) > 0) { populateEmployeeDropdowns(); renderAll(); renderDeletedButton(); }
@@ -6994,14 +7374,25 @@ async function pushToCloud(silent = false) {
         }
       }
     } catch (e) {}
-    const pushTs = Number(state.lastUpdatedAt || Date.now());
+    // A staff phone only adds its own request / login details to the latest cloud copy; it never overwrites attendance or salary.
+    let outgoing = state;
+    if (isEmployeeUser()) {
+      if (!cloudCopy) throw new Error('Could not read the cloud copy. Please check internet and try again.');
+      outgoing = cloudCopy;
+      mergeRequests(outgoing, state);
+      const mine = state.employees.find(e => e.id === currentUser.empId);
+      const theirs = outgoing.employees.find(e => e.id === currentUser.empId);
+      if (mine && theirs) ['portalPassword', 'portalUsername', 'mobile'].forEach(k => { if (mine[k]) theirs[k] = mine[k]; });
+    }
+    const pushTs = isEmployeeUser() ? Date.now() : Number(state.lastUpdatedAt || Date.now());
     state.lastUpdatedAt = pushTs;
+    outgoing.lastUpdatedAt = pushTs;
     // Wrap state as a JSON string inside a Firebase-safe envelope so keys containing '/' or '.'
     // (like CIPL/FBD/SP-014|2026-11) NEVER trigger Firebase HTTP 400 errors and empty arrays are preserved.
     const envelope = {
       v: 2,
       lastUpdatedAt: pushTs,
-      payload: JSON.stringify(state)
+      payload: JSON.stringify(outgoing)
     };
     const resp = await fetch(endpoint, {
       method: 'PUT',
@@ -7061,7 +7452,12 @@ async function pullFromCloud(silent = false, forcePull = false) {
 
     const cloudTs = Number(rawCloud.lastUpdatedAt || cloudData.lastUpdatedAt || 0);
     const localTs = Number(state.lastUpdatedAt || 0);
-    if (silent && !forcePull && localTs > 0 && cloudTs <= localTs) return false;
+    if (silent && !forcePull && localTs > 0 && cloudTs <= localTs) {
+      // Even when this device is newer, still bring in new staff requests.
+      if (mergeRequests(state, cloudData)) { await saveState(true, true); renderAll(); }
+      return false;
+    }
+    mergeRequests(cloudData, state);
 
     const myCloudCfg = { ...state.settings.cloudSync };
     const localTombs = Array.isArray(state.deletedEmployees) ? state.deletedEmployees : [];
@@ -7456,6 +7852,7 @@ function cancelEssRequest(reqId) {
   if (!req) return;
   if (!confirm('Cancel this pending request?')) return;
   state.employeeRequests = state.employeeRequests.filter(r => r.id !== reqId);
+  (state.cancelledRequests = state.cancelledRequests || []).push(reqId);
   logActivity('LEAVE_OD', `Cancelled ${req.type} Request`, req.empName, `Date: ${req.fromDate}`);
   saveState();
   renderEssPortal();
