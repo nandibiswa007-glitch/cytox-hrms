@@ -682,7 +682,7 @@
     <input type="file" id="logoFileInput" accept="image/*" style="display:none;" onchange="handleLogoUpload(event)">
     <div class="brand-title">
       <h1 id="companyNameHeader">Cytox India Private Limited</h1>
-      <p>Cyto-X HRMS v14 • Attendance, Paid Holidays, Overtime &amp; Salary Disbursement</p>
+      <p>Cyto-X HRMS v20 • Attendance, Paid Holidays, Overtime &amp; Salary Disbursement</p>
     </div>
   </div>
   <div class="topbar-right">
@@ -691,6 +691,8 @@
     <button class="btn btn-red mgmt-only leave-edit-only" id="topbarPendingReqBtn" style="display:none;" onclick="openPendingRequestsQueue()">🔔 Requests <span id="topbarReqCount" class="req-count-pill" style="background:#fff;color:#dc2626;">0</span></button>
     <div class="user-pill" id="activeUserPill">👤 Not Signed In</div>
     <button class="btn btn-light" id="myAccountBtn" onclick="openMyProfileModal()" title="Change My Username / Password">🔑 My Account</button>
+    <button class="btn btn-light mgmt-only leave-edit-only" id="topbarUndoBtn" onclick="undoLastAction()" title="Undo the last action (Ctrl+Z)" disabled style="opacity:0.65;">↶ Undo</button>
+    <button class="btn btn-light mgmt-only leave-edit-only" id="topbarUndoHistBtn" onclick="openUndoHistoryModal()" title="View Undo / Redo History" style="padding:8px 9px;">🕘</button>
     <button class="btn btn-light mgmt-only super-only" onclick="openHolidayModal()">📅 Paid Holidays</button>
     <button class="btn btn-blue mgmt-only punch-edit-only" onclick="openPunchEditorModal()">+ Punch In / Out</button>
     <button class="btn btn-amber mgmt-only punch-req-only" onclick="openPayrollPunchRequestModal()">📝 Req Punch Fix</button>
@@ -798,7 +800,7 @@
       <div class="card-header">
         <div>
           <div class="card-title">Attendance &amp; Punch Register</div>
-          <div class="card-sub">Whole-Day Paid Holidays auto-credit +1.0 Paid Day • Day→Night Mid-Week Rotation • Sunday/Holiday OT &amp; Comp-Off</div>
+          <div class="card-sub">Auto Calendar-Day Basis (28/29/30/31 Days) + Paid Sundays &amp; Holidays • Independent Late (10m W / 15m S Grace) &amp; Shift-End OT (30m Slabs) • 1-Click Partial/Half OD</div>
         </div>
         <div class="toolbar">
           <input type="month" id="attMonthPicker" onchange="onAttMonthChange()">
@@ -819,6 +821,7 @@
           <select id="attStatusFilter" onchange="renderAttendance()" style="display:none;">
             <option value="ALL">All Days</option>
             <option value="HOLIDAY">Paid Holidays Only</option>
+            <option value="SUNDAY">Paid Sundays (Weekly Off)</option>
             <option value="OFF_WORK">Sunday / Holiday Worked</option>
             <option value="SINGLE">Missing Out Punch Only</option>
             <option value="PRESENT">Present / OD / FD</option>
@@ -845,7 +848,7 @@
               <th>Dept / Role</th>
               <th>Shift</th>
               <th>Worked Days</th>
-              <th>Paid Holidays</th>
+              <th>Paid Sun + Hol</th>
               <th>Total Payable</th>
               <th>Absent</th>
               <th>OT Hours</th>
@@ -893,7 +896,7 @@
       <div class="card-header">
         <div>
           <div class="card-title">Salary Disbursement &amp; Statutory Compliance — <span id="payMonthTitle"></span></div>
-          <div class="card-sub">Whole-Day Paid Holidays are automatically included in Payable Days &amp; Earned Wage • Click <b>Breakup / Slip</b> for full formula</div>
+          <div class="card-sub">Faridabad Payroll Master Rules: Cash Gross pro-rated over Calendar Days (28/29/30/31) • 1x OT on 8-hr basis (0% PF/ESIC on OT) • ₹500 Att. Reward</div>
         </div>
         <div class="toolbar">
           <input type="month" id="payMonthPicker" onchange="renderPayroll()">
@@ -902,6 +905,9 @@
             <option value="Worker">Workmen Only</option>
             <option value="Staff">Staff Only</option>
           </select>
+          <button class="btn btn-amber super-only" onclick="openFbdSalaryTallyModal()">📋 Tally &amp; Sync Faridabad Master (Oct 2026)</button>
+          <button class="btn btn-light leave-edit-only" onclick="autoAllotStaffElForMonth('payMonthPicker')" title="Automatically cover Staff Absent days using their Earned Leave balance (like Fbd Staff Excel sheet)">✔ Allot Staff EL</button>
+          <button class="btn btn-red leave-edit-only" onclick="revertAutoAllottedElForMonth('payMonthPicker')" title="Undo / remove all Auto-Allotted EL entries for this month and restore Staff EL balances">↶ Revert Auto-EL</button>
           <button class="btn btn-blue salary-edit-only" onclick="applyStatutoryPfEsicAll()">Auto-Sync PF &amp; ESIC</button>
           <select id="emergencyPayMode" class="super-only" onchange="saveEmergencyMode()">
             <option value="EXTRA_DAY">Double Shift: +1 Full Day + Excess OT</option>
@@ -922,7 +928,7 @@
               <th class="sticky-col-1">Employee Name</th>
               <th>Category</th>
               <th>Salary / Rate</th>
-              <th>Payable Days (Incl. Hol.)</th>
+              <th>Payable Days (Incl. Sun &amp; Hol.)</th>
               <th>Earned Wage</th>
               <th>OT Hrs &amp; Pay</th>
               <th>Full Att. Bonus</th>
@@ -995,6 +1001,7 @@
             <option value="Staff">Staff Only</option>
           </select>
           <button class="btn btn-light import-edit-only" onclick="openShiftRosterModal()">⇄ Mid-Week Shift Change</button>
+          <button class="btn btn-amber super-only" onclick="openFbdSalaryTallyModal()">📋 Tally &amp; Sync Faridabad Master (Oct 2026)</button>
           <button class="btn btn-blue salary-edit-only" onclick="applyStatutoryPfEsicAll()">Auto-Sync PF &amp; ESIC</button>
           <button class="btn btn-primary super-only" onclick="openEmpModal()">+ Add Worker / Staff</button>
           <button class="btn btn-light super-only" id="restoreDeletedBtn" onclick="openRestoreDeleted()">♻ Deleted / Restore (0)</button>
@@ -1029,6 +1036,8 @@
         <div class="toolbar">
           <input type="month" id="leaveMonthPicker" onchange="renderLeaveTab()">
           <button class="btn btn-primary leave-edit-only" onclick="openOdLeaveModal()">+ Apply EL / Comp-Off / OD / Short Leave</button>
+          <button class="btn btn-green leave-edit-only" onclick="autoAllotStaffElForMonth('leaveMonthPicker')" title="Cover Staff Absent days in this month using available EL balance">✔ Allot Staff EL to Absent Days</button>
+          <button class="btn btn-red leave-edit-only" onclick="revertAutoAllottedElForMonth('leaveMonthPicker')" title="Undo / remove all Auto-Allotted EL entries for this month and restore Staff EL balances">↶ Revert Auto-Allotted EL</button>
           <button class="btn btn-amber leave-edit-only" onclick="openAdjustElModal()">± Adjust EL / Comp-Off</button>
         </div>
       </div>
@@ -1171,19 +1180,27 @@
       </div>
     </div>
 
-    <!-- 2. WHOLE-DAY PAID HOLIDAYS (ALSO ACCESSIBLE FROM TAB 1 BUTTON) -->
+    <!-- 2. WHOLE-DAY PAID HOLIDAYS (MULTI-YEAR ARCHIVE + EXCEL/CSV UPLOAD + CIRCULAR ATTACHMENT) -->
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-title">2. Whole-Day Paid Holidays (Auto-Calculates Salary)</div>
+          <div class="card-title">2. Yearly Paid Holidays (Auto-Switches to Current Year &amp; Archives Past Years)</div>
           <div class="card-sub">Off on Holiday = +1.0 Paid Day • Workman works on Holiday = +1.0 Paid Day + 100% OT • Staff works on Holiday = +1.0 Paid Day + 1.0 Comp-Off</div>
         </div>
         <div class="toolbar">
-          <button class="btn btn-light super-only" onclick="loadHaryana2026Holidays()">+ Load Haryana 2026 Holidays</button>
-          <button class="btn btn-blue super-only" onclick="openHolidayModal()">+ Add Whole-Day Holiday</button>
+          <select id="holidayYearFilterInline" onchange="onHolidayYearFilterChange(this.value)" title="Switch Holiday Year (Past years stay saved)"></select>
+          <button class="btn btn-green super-only" onclick="document.getElementById('holidayFileInput').click()">⬆ Upload Holiday List (PDF / JPG / Excel / Word / CSV)</button>
+          <input type="file" id="holidayFileInput" accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,.xlsx,.xls,.docx,.csv,.tsv,.txt,.json" style="display:none;" onchange="handleHolidayListUpload(event)">
+          <button class="btn btn-light super-only" onclick="document.getElementById('holidayDocInput').click()">📎 Attach Circular (PDF/Img)</button>
+          <input type="file" id="holidayDocInput" accept=".pdf,image/*" style="display:none;" onchange="handleHolidayCircularAttach(event)">
+          <button class="btn btn-light super-only" onclick="loadHaryanaHolidaysForYear(2027)">+ Haryana 2027</button>
+          <button class="btn btn-light super-only" onclick="loadHaryanaHolidaysForYear(2026)">+ Haryana 2026</button>
+          <button class="btn btn-light" onclick="exportHolidaysCSV()">⬇ Export Year CSV</button>
+          <button class="btn btn-blue super-only" onclick="openHolidayModal()">+ Add Holiday</button>
         </div>
       </div>
-      <div class="table-wrap" style="max-height:240px;">
+      <div id="holidayCircularBarInline" style="margin-bottom:10px;display:none;"></div>
+      <div class="table-wrap" style="max-height:260px;">
         <table>
           <thead>
             <tr>
@@ -1218,7 +1235,22 @@
 
       <div class="form-grid">
         <div class="form-group"><label>Company Name</label><input type="text" id="cfgCompanyName"></div>
-        <div class="form-group"><label>Standard Days / Month</label><input type="number" id="cfgMonthDays" min="20" max="31"></div>
+        <div class="form-group"><label>Monthly Salary Days Basis</label>
+          <select id="cfgSalaryDaysBasis" onchange="toggleCfgMonthDaysState()">
+            <option value="CALENDAR">Auto Calendar Days (28/29/30/31 + Paid Sundays — Faridabad Master)</option>
+            <option value="FIXED_26">Fixed Working Days (e.g. 26 Days, Sundays Excluded)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Fixed Days/Month (if Fixed mode)</label><input type="number" id="cfgMonthDays" min="20" max="31"></div>
+        <div class="form-group"><label>Worker OT Hourly Divisor (Hrs/Day)</label><input type="number" id="cfgOtDivisorHours" min="6" max="12" step="0.5" title="Faridabad Master Sheet uses 8 hours: (Cash Gross / Calendar Days) / 8 × Net OT Hours"></div>
+        <div class="form-group"><label>Worker OT Rounding Rule</label>
+          <select id="cfgOtRoundingMode">
+            <option value="HALF_HOUR">Completed Half-Hours only (3h 25m = 3h 00m, 5h 31m = 5h 30m)</option>
+            <option value="HOUR">Completed Hours only (3h 25m = 3h, 5h 31m = 5h)</option>
+            <option value="EXACT">Exact Minutes (no rounding)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Faridabad Worker Basic Floor (₹, Payslip)</label><input type="number" id="cfgWorkerBasicFloor" min="0"></div>
         <div class="form-group"><label>Workman Grace (Mins)</label><input type="number" id="cfgWorkerGrace" min="0" max="60"></div>
         <div class="form-group"><label>Staff Grace (Mins)</label><input type="number" id="cfgStaffGrace" min="0" max="60"></div>
         <div class="form-group"><label>Workman Full Att. Bonus (₹)</label><input type="number" id="cfgFullAttBonus" min="0"></div>
@@ -1245,6 +1277,12 @@
         <div class="form-group"><label>Staff: Basic % of Salary (PF wage)</label><input type="number" id="cfgStaffBasicPct" min="1" max="100"></div>
         <div class="form-group"><label>Staff: HRA % of Basic (payslip)</label><input type="number" id="cfgStaffHraPct" min="0" max="100"></div>
         <div class="form-group"><label>ESIC Wage Limit (₹/month)</label><input type="number" id="cfgEsicLimit" min="0"></div>
+        <div class="form-group"><label>ESIC Wage Base Rule (0.75% ROUNDUP)</label>
+          <select id="cfgEsicBaseMode">
+            <option value="FLOOR_15500">Pro-Rated ₹15,500 Basic Floor (Matches Oct 2026 Faridabad Sheet)</option>
+            <option value="EARNED_GROSS">Full Earned Cash Gross + Arrear (Statutory Gross)</option>
+          </select>
+        </div>
         <div class="form-group"><label>Employer ESIC (3.25%)</label>
           <select id="cfgTrackErEsic"><option value="no">Not tracked (as in salary sheet)</option><option value="yes">Track in cost &amp; statutory report</option></select>
         </div>
@@ -1259,7 +1297,7 @@
       <div class="check-card" style="margin-top:12px;">
         <input type="checkbox" id="cfgCapMonthlyWithHol" checked>
         <div>
-          <strong>Cap Monthly-Salaried Base Days at Standard Days/Month (26) When Adding Paid Holidays</strong>
+          <strong>Cap Monthly-Salaried Base Days at Month Basis (28/29/30/31 or 26) When Adding Paid Sundays &amp; Holidays</strong>
           <div style="font-size:12px;color:var(--muted);">Recommended ON: Ensures 24 worked days + 2 Paid Holidays = 26/26 full monthly salary, while Daily-rate workers always get +1.0 Paid Day per holiday.</div>
         </div>
       </div>
@@ -1332,6 +1370,7 @@
             <option value="SHIFT">Shifts</option>
             <option value="RULES">Company Rules</option>
             <option value="SECURITY">Logins &amp; Users</option>
+            <option value="UNDO">Undo / Redo</option>
             <option value="CLOUD">Cloud Sync</option>
           </select>
           <input type="date" id="auditDateFilter" onchange="renderSecurityTab()" title="Filter by Date">
@@ -1589,9 +1628,52 @@
       </div>
     </div>
 
-    <div class="toolbar" style="margin-bottom:14px;">
+    <div class="toolbar" style="margin-bottom:10px;">
       <button class="btn btn-green" onclick="addCompanyHoliday()">✔ Save Paid Holiday &amp; Update Salary</button>
-      <button class="btn btn-light" onclick="loadHaryana2026Holidays()">+ Load Haryana 2026 Major Holidays</button>
+      <button class="btn btn-blue" onclick="document.getElementById('holidayFileInput').click()">⬆ Upload PDF / JPG / Excel / Word / CSV</button>
+      <button class="btn btn-light" onclick="document.getElementById('holidayDocInput').click()">📎 Attach Circular (PDF/Img)</button>
+      <button class="btn btn-light" onclick="loadHaryanaHolidaysForYear(2027)">+ Haryana 2027</button>
+      <button class="btn btn-light" onclick="loadHaryanaHolidaysForYear(2026)">+ Haryana 2026</button>
+      <button class="btn btn-light" onclick="downloadHolidayTemplateCSV()">⬇ Sample Template</button>
+    </div>
+
+    <div class="toolbar" style="margin-bottom:10px;justify-content:space-between;">
+      <div>
+        <strong style="font-size:12.5px;color:var(--navy);">Viewing Year:</strong>
+        <select id="holidayYearFilterModal" onchange="onHolidayYearFilterChange(this.value)"></select>
+      </div>
+      <div id="holidayCircularBarModal" style="display:none;"></div>
+    </div>
+
+    <div id="holidayUploadProgress" class="helper-box" style="display:none;margin-top:0;margin-bottom:10px;font-weight:700;"></div>
+
+    <div id="holidayImportPreviewBox" class="mapping-box" style="display:none;margin-bottom:12px;background:#fffbeb;border-color:#fde68a;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <strong style="color:var(--navy);font-size:13.5px;" id="holidayImportPreviewTitle">Extracted Holidays Preview</strong>
+          <div style="font-size:11.5px;color:var(--muted);">Review/edit any date or holiday name below before saving (all previous years stay archived).</div>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn btn-light btn-xs" onclick="addBlankHolidayPreviewRow()">+ Add Row</button>
+          <button type="button" class="btn btn-green btn-xs" onclick="commitExtractedHolidays()">✔ Confirm &amp; Save Selected</button>
+          <button type="button" class="btn btn-light btn-xs" onclick="cancelExtractedHolidays()">Cancel</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="max-height:220px;background:#fff;">
+        <table>
+          <thead>
+            <tr>
+              <th>Use</th>
+              <th>Date (YYYY-MM-DD)</th>
+              <th>Holiday Occasion</th>
+              <th>Credit</th>
+              <th>Group</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="holidayImportPreviewBody"></tbody>
+        </table>
+      </div>
     </div>
 
     <div class="table-wrap" style="max-height:260px;">
@@ -1803,7 +1885,10 @@
       <div class="form-group"><label>Bank Name</label><input type="text" id="empBankNameInput"></div>
       <div class="form-group"><label>Bank A/c No.</label><input type="text" id="empBankAccInput"></div>
       <div class="form-group"><label>IFSC Code</label><input type="text" id="empIfscInput" style="text-transform:uppercase;"></div>
-      <div class="form-group"><label>PF Wage % of Salary</label><input type="number" id="empPfPctInput" min="1" max="100" placeholder="Auto (Staff 50 / Worker 100)"></div>
+      <div class="form-group"><label>Custom Monthly Basic (₹, Optional)</label><input type="number" id="empMonthlyBasicInput" min="0" step="0.5" placeholder="Auto (Staff 50% / Worker 15500)"></div>
+      <div class="form-group"><label>Custom Monthly HRA (₹, Optional)</label><input type="number" id="empMonthlyHraInput" min="0" step="0.5" placeholder="Auto (Staff 40% Basic / Worker 0)"></div>
+      <div class="form-group"><label>Default Monthly TDS (₹, Optional)</label><input type="number" id="empDefaultTdsInput" min="0" placeholder="e.g. 87000 (Sandeep Chopra)"></div>
+      <div class="form-group"><label>PF Wage % Override (Optional)</label><input type="number" id="empPfPctInput" min="1" max="100" placeholder="Auto (Basic + Special Allow)"></div>
       <div class="form-group"><label>Default Shift</label><select id="empShiftInput"></select></div>
       <div class="form-group">
         <label>Wage Type</label>
@@ -1863,6 +1948,12 @@
     <div class="form-grid" style="margin-top:8px;">
       <div class="check-card"><input type="checkbox" id="empPfInput"><div><strong>Deduct PF (12%)</strong></div></div>
       <div class="check-card"><input type="checkbox" id="empEsicInput"><div><strong>Deduct ESIC (0.75%)</strong></div></div>
+    </div>
+    <div class="check-card" id="staffCtcBox" style="display:none;">
+      <input type="checkbox" id="empRateInclErPfInput">
+      <div><strong>Rate Entered Is Staff New Gross / CTC (Col R, Including Employer PF up to ₹3,000)</strong>
+        <div style="font-size:11.5px;color:var(--muted);">Leave UNCHECKED if rate is already Monthly Cash Gross (Col V). Check ONLY if entering Col R (e.g. ₹72,225 → Cash Gross ₹69,225).</div>
+      </div>
     </div>
 
     <div class="mapping-box" style="margin-top:10px;margin-bottom:4px;padding:11px 12px;">
@@ -2121,21 +2212,104 @@
   </div>
 </div>
 
+
+<!-- FARIDABAD SALARY MASTER TALLY & SYNC MODAL -->
+<div class="modal-backdrop" id="fbdSalaryTallyModal">
+  <div class="modal" style="max-width:1040px;width:96%;">
+    <div class="modal-head">
+      <h3>📋 Faridabad Salary Structure Tally &amp; Sync (Oct 2026 Master Sheet — Faridabad Only)</h3>
+      <button class="modal-close" onclick="closeModal('fbdSalaryTallyModal')">&times;</button>
+    </div>
+    <div id="fbdTallySummaryBox" class="helper-box" style="margin-top:0;margin-bottom:10px;"></div>
+    <div class="toolbar" style="margin-bottom:10px;justify-content:space-between;">
+      <div class="toolbar">
+        <button type="button" class="btn btn-light btn-xs" onclick="toggleAllFbdTallyChecks('MATCHED')">Select All Matched</button>
+        <button type="button" class="btn btn-light btn-xs" onclick="toggleAllFbdTallyChecks('DIFF')">Select Differences Only</button>
+        <button type="button" class="btn btn-light btn-xs" onclick="toggleAllFbdTallyChecks('ALL')">Select All (Incl. New)</button>
+        <button type="button" class="btn btn-light btn-xs" onclick="toggleAllFbdTallyChecks('NONE')">Clear Selection</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);">Zero Rajkot rows included • Preserves all punches, leaves, Device IDs &amp; logins</div>
+    </div>
+    <div class="table-wrap" style="max-height:420px;background:#fff;">
+      <table>
+        <thead>
+          <tr>
+            <th>Apply</th>
+            <th>Sheet Name (Faridabad)</th>
+            <th>Matched HRMS Employee</th>
+            <th>Current Rate / Flags</th>
+            <th>Master Cash Gross / Basic / HRA</th>
+            <th>Master PF / ESIC / LWF / TDS</th>
+            <th>Status / Difference</th>
+          </tr>
+        </thead>
+        <tbody id="fbdTallyTableBody"></tbody>
+      </table>
+    </div>
+    <div class="toolbar" style="justify-content:flex-end;margin-top:14px;">
+      <button type="button" class="btn btn-light" onclick="closeModal('fbdSalaryTallyModal')">Close</button>
+      <button type="button" class="btn btn-green" onclick="applySelectedFbdSalaryMaster()">✔ Apply Selected Salary Structures (Zero Data Loss)</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- UNDO / REDO HISTORY MODAL -->
+<div class="modal-backdrop" id="undoHistoryModal">
+  <div class="modal" style="max-width:720px;width:95%;">
+    <div class="modal-head">
+      <h3>↶ Undo &amp; Redo Last Tasks (Restore Previous State)</h3>
+      <button class="modal-close" onclick="closeModal('undoHistoryModal')">&times;</button>
+    </div>
+    <div class="helper-box" style="margin-top:0;margin-bottom:10px;">
+      Every change (Allot EL, Leave/OD, Punch Edit, Salary Change, Holiday, Employee Edit, Import) is automatically snapshotted before saving. Click <b>↶ Undo Last Task</b> or restore any checkpoint below.
+    </div>
+    <div class="toolbar" style="margin-bottom:12px;justify-content:space-between;">
+      <div class="toolbar">
+        <button type="button" class="btn btn-amber" id="modalUndoLastBtn" onclick="undoLastAction()">↶ Undo Last Task</button>
+        <button type="button" class="btn btn-blue" id="modalRedoBtn" onclick="redoLastAction()">↷ Redo</button>
+      </div>
+      <button type="button" class="btn btn-red btn-xs" onclick="closeModal('undoHistoryModal');revertAutoAllottedElForMonth('payMonthPicker');">↶ Revert Auto-Allotted EL (Selected Month)</button>
+    </div>
+    <div class="table-wrap" style="max-height:340px;background:#fff;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Time</th>
+            <th>Task That Was Performed</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="undoHistoryTableBody"></tbody>
+      </table>
+    </div>
+    <div class="toolbar" style="justify-content:flex-end;margin-top:12px;">
+      <button type="button" class="btn btn-light" onclick="closeModal('undoHistoryModal')">Close</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const STORAGE_KEY = 'cytox_hrms_v3_data';
 const LEGACY_KEYS = ['cytox_hrms_v3_data', 'cytox_hrms_v2_data', 'cytox_hrms_v1_data', 'shiftpay_erp_v1', 'workpulse_erp_v1'];
 
 const EMBEDDED_NOV2026_EMPLOYEES = [];
 const EMBEDDED_NOV2026_PUNCHES = [];
+const FARIDABAD_OCT2026_MASTER = [{"name": "Sandeep Chopra", "aliases": [], "category": "Staff", "subCat": "Staff", "doj": "2020-07-15", "desig": "Director", "dept": "Operations", "pan": "ABTPC4863H", "bankName": "ICICI Bank", "bankAcc": "003701031614", "ifsc": "", "uan": "100330730246", "rate": 333580.0, "cashGross": 330580.0, "rateIncludesErPf": true, "monthlyErPf": 3000.0, "monthlyBasic": 166790.0, "monthlyHra": 66716.0, "pf": true, "esic": false, "lwf": true, "defaultTds": 87000, "octNetPay": 240545}, {"name": "Satbir Sehgal", "aliases": [], "category": "Staff", "subCat": "Staff", "doj": "2020-09-15", "desig": "Assistant Manager", "dept": "New Product & Process Development", "pan": "BHRPS9753D", "bankName": "Axis Bank", "bankAcc": "910010047352376", "ifsc": "", "uan": "100340151715", "rate": 84700.0, "cashGross": 81700.0, "rateIncludesErPf": true, "monthlyErPf": 3000.0, "monthlyBasic": 42350.0, "monthlyHra": 16940.0, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 78665}, {"name": "Babli Ruhela", "aliases": ["babli ruhella", "babli"], "category": "Staff", "subCat": "Staff", "doj": "2020-10-01", "desig": "Assistant Manager", "dept": "Design & Development", "pan": "AOSPR6376Q", "bankName": "Axis Bank", "bankAcc": "254010100058636", "ifsc": "", "uan": "100104094763", "rate": 85300.0, "cashGross": 82300.0, "rateIncludesErPf": true, "monthlyErPf": 3000.0, "monthlyBasic": 42650.0, "monthlyHra": 17060.0, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 79265}, {"name": "Biswa Nandi", "aliases": [], "category": "Staff", "subCat": "Staff", "doj": "2022-10-01", "desig": "Assistant Manager", "dept": "Quality Control & Assurance", "pan": "ARSPN4861F", "bankName": "HDFC Bank", "bankAcc": "50100093663551", "ifsc": "HDFC0002645", "uan": "100676554267", "rate": 72225.0, "cashGross": 69225.0, "rateIncludesErPf": true, "monthlyErPf": 3000.0, "monthlyBasic": 36112.5, "monthlyHra": 14445.0, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 66190}, {"name": "Vijay Kumar Jha", "aliases": [], "category": "Staff", "subCat": "Staff", "doj": "2022-10-01", "desig": "Assistant Manager", "dept": "Product/Process Development & Production", "pan": "AHBPJ4055G", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "100403978340", "rate": 69300.0, "cashGross": 66300.0, "rateIncludesErPf": true, "monthlyErPf": 3000.0, "monthlyBasic": 34650.0, "monthlyHra": 13860.0, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 63265}, {"name": "Narendra Kumar Sharma", "aliases": ["narendra sharma"], "category": "Staff", "subCat": "Staff", "doj": "2022-11-01", "desig": "Executive Export", "dept": "Export", "pan": "CKEPS2236L", "bankName": "Axis Bank", "bankAcc": "254010100042051", "ifsc": "", "uan": "100250873197", "rate": 49500.0, "cashGross": 46500.0, "rateIncludesErPf": true, "monthlyErPf": 3000.0, "monthlyBasic": 24750.0, "monthlyHra": 9900.0, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 43465}, {"name": "Inderpal Singh Rawat", "aliases": ["inder pal singh", "indrapal rawat", "inderpal rawat"], "category": "Staff", "subCat": "Staff", "doj": "2024-09-16", "desig": "Purchase Executive", "dept": "Purchase", "pan": "APGPR2666N", "bankName": "Union Bank of India", "bankAcc": "307102010053598", "ifsc": "UBIN0530719", "uan": "100167126564", "rate": 30800.0, "cashGross": 28160.0, "rateIncludesErPf": true, "monthlyErPf": 2640.0, "monthlyBasic": 15500.0, "monthlyHra": 6200.0, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 25490}, {"name": "Aayush Sharma", "aliases": [], "category": "Staff", "subCat": "Staff", "doj": "2024-12-02", "desig": "Assistant Manager-Business Development", "dept": "Business Development", "pan": "NNZPS0074M", "bankName": "HDFC Bank", "bankAcc": "50100548500851", "ifsc": "", "uan": "101667475584", "rate": 65800.0, "cashGross": 62800.0, "rateIncludesErPf": true, "monthlyErPf": 3000.0, "monthlyBasic": 32900.0, "monthlyHra": 13160.0, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 59765}, {"name": "Prabhat Pandey", "aliases": [], "category": "Staff", "subCat": "Staff", "doj": "2025-09-08", "desig": "Sr Design Engineers", "dept": "Design & Development", "pan": "FACPP2850Q", "bankName": "SBI", "bankAcc": "43130112821", "ifsc": "SBIN0032318", "uan": "", "rate": 60560.0, "cashGross": 57560.0, "rateIncludesErPf": true, "monthlyErPf": 3000.0, "monthlyBasic": 30280.0, "monthlyHra": 12112.0, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 54525}, {"name": "Pramod Panchal", "aliases": [], "category": "Worker", "subCat": "Worker", "doj": "2021-11-01", "desig": "", "dept": "", "pan": "BOZPK8278D", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 26800.0, "cashGross": 26800.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 23765}, {"name": "Sourav Mahor", "aliases": ["sourabh mahar", "sourabh mahor"], "category": "Worker", "subCat": "Worker", "doj": "2022-11-16", "desig": "", "dept": "", "pan": "DWKPM8448B", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 25000.0, "cashGross": 25000.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 21255}, {"name": "Shiv Ram", "aliases": [], "category": "Worker", "subCat": "Worker", "doj": "2022-08-30", "desig": "", "dept": "", "pan": "EKQPR7273L", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 19350.0, "cashGross": 19350.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": false, "esic": false, "lwf": false, "defaultTds": 0, "octNetPay": 18102}, {"name": "Mohd. Akbar", "aliases": ["md akbar", "mohd akbar"], "category": "Worker", "subCat": "Worker", "doj": "2023-04-07", "desig": "", "dept": "", "pan": "DLLPA4285E", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 15500.0, "cashGross": 15500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 12622}, {"name": "Laxman Prasad", "aliases": [], "category": "Worker", "subCat": "Worker", "doj": "2022-09-22", "desig": "", "dept": "", "pan": "AWVPP6562F", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 20800.0, "cashGross": 20800.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 18152}, {"name": "Daddan Yadav", "aliases": [], "category": "Worker", "subCat": "Worker", "doj": "2023-09-15", "desig": "", "dept": "", "pan": "AGRPY2354A", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 15500.0, "cashGross": 15500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 13492}, {"name": "Ram Sunder", "aliases": [], "category": "Worker", "subCat": "Worker", "doj": "2022-12-07", "desig": "", "dept": "", "pan": "HTFPS9779M", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 17000.0, "cashGross": 17000.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 13854}, {"name": "Deepak", "aliases": ["deepak jatav"], "category": "Worker", "subCat": "Worker", "doj": "2023-04-15", "desig": "", "dept": "", "pan": "HJSPD1711D", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 15500.0, "cashGross": 15500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 13492}, {"name": "Shyam Sunder-HPDC", "aliases": ["shyam sundar", "shyam sunder"], "category": "Worker", "subCat": "Worker", "doj": "2024-07-20", "desig": "", "dept": "", "pan": "CCTPC7387K", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 16500.0, "cashGross": 16500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 16500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 14370}, {"name": "Roshan Rajak-HPDC", "aliases": ["raushan rajak", "roshan rajak"], "category": "Worker", "subCat": "Worker", "doj": "2024-03-02", "desig": "", "dept": "", "pan": "HCZPR3977K", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 15500.0, "cashGross": 15500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 5440}, {"name": "Raj Kumar", "aliases": ["rajkumar"], "category": "Worker", "subCat": "Worker", "doj": "2022-09-01", "desig": "", "dept": "", "pan": "BKKPK8555M", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 30830.0, "cashGross": 30830.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 5800.0, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 26894}, {"name": "Sohan Lal-HPDC", "aliases": ["sohan lal"], "category": "Worker", "subCat": "Worker", "doj": "2024-11-06", "desig": "", "dept": "", "pan": "BMJPL1710Q", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 15500.0, "cashGross": 15500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 13492}, {"name": "Vishwanath-CNC", "aliases": [], "category": "Worker", "subCat": "Worker", "doj": "2025-04-17", "desig": "", "dept": "", "pan": "CCOPV4067Q", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 17500.0, "cashGross": 17500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 12297}, {"name": "Shushil Kumar-HPDC", "aliases": ["shushil mahto", "shushil kumar"], "category": "Worker", "subCat": "Contractor", "doj": "2025-04-28", "desig": "", "dept": "", "pan": "", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 15500.0, "cashGross": 15500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 12404}, {"name": "Sunil Kumar-HPDC", "aliases": ["sunil kumar"], "category": "Worker", "subCat": "Worker", "doj": "2025-06-12", "desig": "", "dept": "", "pan": "QPFPS3085P", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 18500.0, "cashGross": 18500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 11445}, {"name": "Rajaram yadav HPDC", "aliases": ["rajaram yadav"], "category": "Worker", "subCat": "Contractor", "doj": "2025-09-01", "desig": "", "dept": "", "pan": "ABSPY0029N", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 17100.0, "cashGross": 17100.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": false, "esic": false, "lwf": false, "defaultTds": 0, "octNetPay": 17100}, {"name": "Rajesh Kumar Assy", "aliases": ["rajesh kumar"], "category": "Worker", "subCat": "Contractor", "doj": "2025-09-09", "desig": "", "dept": "", "pan": "JRFPK8340L", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 15500.0, "cashGross": 15500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 12187}, {"name": "Jitendra Kumar Azad-HPDC", "aliases": ["jitendra singh", "jitendra kumar azad"], "category": "Worker", "subCat": "Contractor", "doj": "2025-11-05", "desig": "", "dept": "", "pan": "BDUPA7736D", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 15500.0, "cashGross": 15500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 13492}, {"name": "Ankur CNC", "aliases": ["ankur"], "category": "Worker", "subCat": "Contractor", "doj": "", "desig": "", "dept": "", "pan": "", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 17000.0, "cashGross": 17000.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 6211}, {"name": "Pratham Narang", "aliases": [], "category": "Staff", "subCat": "Staff", "doj": "2026-06-22", "desig": "Software Engineer", "dept": "Development", "pan": "CNZPN7437E", "bankName": "SBI", "bankAcc": "40521134241", "ifsc": "SBIN0014460", "uan": "", "rate": 37800.0, "cashGross": 34800.0, "rateIncludesErPf": true, "monthlyErPf": 3000.0, "monthlyBasic": 18900.0, "monthlyHra": 9000.0, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 31765}, {"name": "Maheepat HPDC", "aliases": [], "category": "Worker", "subCat": "Contractor", "doj": "", "desig": "", "dept": "", "pan": "", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 18000.0, "cashGross": 18000.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 18000.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 4049}, {"name": "Ravindra Giri -  GDC", "aliases": [], "category": "Worker", "subCat": "Worker", "doj": "", "desig": "", "dept": "", "pan": "", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 15500.0, "cashGross": 15500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": false, "esic": false, "lwf": false, "defaultTds": 0, "octNetPay": 4000}, {"name": "Amit Giri - CNC", "aliases": [], "category": "Worker", "subCat": "Worker", "doj": "", "desig": "", "dept": "", "pan": "", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 16500.0, "cashGross": 16500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 16500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 14370}, {"name": "Prabhakar Kumar Jha", "aliases": ["prabhakar jha"], "category": "Staff", "subCat": "Staff", "doj": "2026-07-27", "desig": "Accountant", "dept": "Accounts", "pan": "BBOPJ6886P", "bankName": "Yes Bank", "bankAcc": "126499500007974", "ifsc": "YESB0001264", "uan": "102149769389", "rate": 35934.0, "cashGross": 32933.8, "rateIncludesErPf": true, "monthlyErPf": 3000.2, "monthlyBasic": 17967.0, "monthlyHra": 7186.8, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 29899}, {"name": "Rahul Maurya", "aliases": [], "category": "Staff", "subCat": "Staff", "doj": "2026-09-21", "desig": "Quality Assurance", "dept": "Quality Assurance", "pan": "", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 54222.0, "cashGross": 51222.0, "rateIncludesErPf": true, "monthlyErPf": 3000.0, "monthlyBasic": 27111.0, "monthlyHra": 10844.4, "pf": true, "esic": false, "lwf": true, "defaultTds": 0, "octNetPay": 48187}, {"name": "Purushotam", "aliases": [], "category": "Worker", "subCat": "Worker", "doj": "2026-09-03", "desig": "", "dept": "", "pan": "", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 17750.0, "cashGross": 17750.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 15468}, {"name": "Rohan", "aliases": [], "category": "Worker", "subCat": "Worker", "doj": "2026-09-16", "desig": "", "dept": "", "pan": "", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 15500.0, "cashGross": 15500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": true, "esic": true, "lwf": true, "defaultTds": 0, "octNetPay": 11751}, {"name": "Deepak Paswan", "aliases": [], "category": "Worker", "subCat": "Worker", "doj": "", "desig": "", "dept": "", "pan": "", "bankName": "", "bankAcc": "", "ifsc": "", "uan": "", "rate": 15500.0, "cashGross": 15500.0, "rateIncludesErPf": false, "monthlyErPf": 0.0, "monthlyBasic": 15500.0, "monthlyHra": 0.0, "pf": false, "esic": false, "lwf": false, "defaultTds": 0, "octNetPay": 14500}];
 
 const DEFAULT_STATE = {
   settings: {
     companyName: 'Cytox India Private Limited',
     currency: '₹',
+    salaryDaysBasis: 'CALENDAR',
     monthDays: 26,
-    workerGraceMins: 5,
+    otDivisorHours: 8,
+    otRoundingMode: 'HALF_HOUR',
+    workerBasicFloor: 15500,
+    workerGraceMins: 10,
     staffGraceMins: 15,
-    fullAttendanceBonus: 1000,
+    fullAttendanceBonus: 500,
     monthlyElAccrual: 2,
     monthlyShortLeaves: 2,
     shortLeaveMins: 150,
@@ -2152,11 +2326,14 @@ const DEFAULT_STATE = {
     staffBasicPct: 50,
     staffHraPctOfBasic: 40,
     esicThreshold: 21000,
+    esicBaseMode: 'FLOOR_15500',
     trackEmployerEsic: false,
     lwfEnabled: true,
     lwfRatePct: 0.2,
     lwfCap: 35,
     statutoryRulesVersion: 1,
+    fbdPayrollRulesVersion: 6,
+    fbdSalarySyncVersion: 6,
     capMonthlyWithHol: true,
     smartShiftSwap: true,
     autoShortLeave: true,
@@ -2208,8 +2385,19 @@ const DEFAULT_STATE = {
     { date: '2026-10-02', name: 'Mahatma Gandhi Jayanti', credit: 1, group: 'ALL' },
     { date: '2026-10-20', name: 'Dussehra', credit: 1, group: 'ALL' },
     { date: '2026-11-09', name: 'Vishwakarma Day / Govardhan Puja', credit: 1, group: 'ALL' },
-    { date: '2026-12-25', name: 'Christmas Day', credit: 1, group: 'ALL' }
+    { date: '2026-12-25', name: 'Christmas Day', credit: 1, group: 'ALL' },
+    { date: '2027-01-26', name: 'Republic Day', credit: 1, group: 'ALL' },
+    { date: '2027-03-22', name: 'Holi', credit: 1, group: 'ALL' },
+    { date: '2027-04-14', name: 'Dr. B.R. Ambedkar Jayanti', credit: 1, group: 'ALL' },
+    { date: '2027-08-15', name: 'Independence Day', credit: 1, group: 'ALL' },
+    { date: '2027-10-02', name: 'Mahatma Gandhi Jayanti', credit: 1, group: 'ALL' },
+    { date: '2027-10-09', name: 'Dussehra (Vijayadashami)', credit: 1, group: 'ALL' },
+    { date: '2027-10-29', name: 'Diwali (Deepavali)', credit: 1, group: 'ALL' },
+    { date: '2027-10-30', name: 'Vishwakarma Day / Govardhan Puja', credit: 1, group: 'ALL' },
+    { date: '2027-11-14', name: 'Guru Nanak Dev Jayanti', credit: 1, group: 'ALL' },
+    { date: '2027-12-25', name: 'Christmas Day', credit: 1, group: 'ALL' }
   ],
+  holidayDocs: {},
   gatePasses: {},
   shortLeaveOverrides: {},
   leaves: [],
@@ -2250,16 +2438,95 @@ async function idbPutKV(key, val) {
   } catch (e) {}
 }
 
+function idbGetKV(key) {
+  return new Promise(async resolve => {
+    try {
+      const db = await openCytoxIDB();
+      if (!db) return resolve(null);
+      const tx = db.transaction('kv', 'readonly');
+      const req = tx.objectStore('kv').get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => resolve(null);
+    } catch (e) { resolve(null); }
+  });
+}
+
+function matchFbdMasterForList(employeesList, rec) {
+  const norm = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const targetNames = [norm(rec.name), ...(rec.aliases || []).map(a => norm(a))];
+  let hit = (employeesList || []).find(e => targetNames.includes(norm(e.name)));
+  if (hit) return hit;
+  const stripSuffix = s => norm(s).replace(/[\s-]*(hpdc|cnc|gdc|assy\.?|fabrication)$/g, '').trim();
+  const baseRec = stripSuffix(rec.name);
+  hit = (employeesList || []).find(e => stripSuffix(e.name) === baseRec);
+  if (hit) return hit;
+  if (baseRec.split(' ').length >= 2) {
+    const recToks = baseRec.split(' ').filter(Boolean);
+    const subset = (employeesList || []).filter(e => {
+      const et = stripSuffix(e.name).split(' ').filter(Boolean);
+      if (!et.length) return false;
+      const [small, big] = recToks.length <= et.length ? [recToks, et] : [et, recToks];
+      return small.length >= 2 && small[0] === big[0] && small.every(t => big.includes(t));
+    });
+    if (subset.length === 1) return subset[0];
+  }
+  return null;
+}
+
+function applyFbdRecordToEmployee(e, r) {
+  e.category = r.category;
+  e.wageType = 'Monthly';
+  e.rate = r.rate;
+  e.rateIncludesErPf = !!r.rateIncludesErPf;
+  e.monthlyErPf = Number(r.monthlyErPf || 0);
+  e.monthlyBasic = r.monthlyBasic;
+  e.monthlyHra = r.monthlyHra;
+  e.splitForRate = r.rate;
+  e.pf = !!r.pf;
+  e.esic = !!r.esic;
+  e.lwf = !!r.lwf;
+  e.defaultTds = Number(r.defaultTds || 0);
+  delete e.pfWagePct;
+  if (r.doj && !e.doj) e.doj = r.doj;
+  if (r.desig && (!e.desig || e.desig === 'Operator' || e.desig === 'Executive')) e.desig = r.desig;
+  if (r.dept && (!e.dept || e.dept === 'General')) e.dept = r.dept;
+  if (r.pan && !e.pan) e.pan = r.pan;
+  if (r.uan && !e.uan) e.uan = r.uan;
+  if (r.bankName && !e.bankName) e.bankName = r.bankName;
+  if (r.bankAcc && !e.bankAcc) e.bankAcc = r.bankAcc;
+  if (r.ifsc && !e.ifsc) e.ifsc = r.ifsc;
+}
+
+function autoSyncFaridabadMasterInState(merged) {
+  if (!merged || !Array.isArray(merged.employees) || !merged.employees.length) return 0;
+  let updated = 0;
+  for (const r of FARIDABAD_OCT2026_MASTER) {
+    const emp = matchFbdMasterForList(merged.employees, r);
+    if (emp) {
+      applyFbdRecordToEmployee(emp, r);
+      updated++;
+    }
+  }
+  return updated;
+}
+
 function normalizeLoadedState(parsed) {
+  const rawSettings = (parsed && parsed.settings && typeof parsed.settings === 'object') ? parsed.settings : {};
+  const rawViewerPermVer = Number(rawSettings.viewerPermVersion || 0);
+  const rawStatRulesVer = Number(rawSettings.statutoryRulesVersion || 0);
+  const rawSinglePunchVer = Number(rawSettings.singlePunchPolicyVersion || 0);
+  const rawFbdRulesVer = Number(rawSettings.fbdPayrollRulesVersion || 0);
+  const rawFbdSyncVer = Number(rawSettings.fbdSalarySyncVersion || 0);
+
   const merged = {
     ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
     ...parsed,
     settings: {
       ...DEFAULT_STATE.settings,
-      ...(parsed.settings || {}),
-      viewerPermissions: { ...DEFAULT_STATE.settings.viewerPermissions, ...((parsed.settings && parsed.settings.viewerPermissions) || {}) },
-      selfService: { ...DEFAULT_STATE.settings.selfService, ...((parsed.settings && parsed.settings.selfService) || {}) },
-      cloudSync: { ...DEFAULT_STATE.settings.cloudSync, ...((parsed.settings && parsed.settings.cloudSync) || {}) }
+      ...rawSettings,
+      viewerPermissions: { ...DEFAULT_STATE.settings.viewerPermissions, ...(rawSettings.viewerPermissions || {}) },
+      selfService: { ...DEFAULT_STATE.settings.selfService, ...(rawSettings.selfService || {}) },
+      cloudSync: { ...DEFAULT_STATE.settings.cloudSync, ...(rawSettings.cloudSync || {}) }
     },
     dayShifts: parsed.dayShifts || {},
     shiftHistory: parsed.shiftHistory || [],
@@ -2290,7 +2557,7 @@ function normalizeLoadedState(parsed) {
       dbUrl: 'https://cytox-hrms-default-rtdb.asia-southeast1.firebasedatabase.app/'
     };
   }
-  if (!merged.settings.viewerPermVersion || merged.settings.viewerPermVersion < 2) {
+  if (rawViewerPermVer < 2) {
     merged.settings.viewerPermVersion = 2;
     merged.settings.viewerPermissions = {
       editPunch: false,
@@ -2304,13 +2571,53 @@ function normalizeLoadedState(parsed) {
     };
   }
   if (merged.settings.pfCapMode === 'CAP_15000') merged.settings.pfCapMode = 'CAP_STATUTORY';
-  if (!merged.settings.statutoryRulesVersion) {
+  if (rawStatRulesVer < 1) {
     merged.settings.statutoryRulesVersion = 1;
-    merged.settings.pfCapMode = 'CAP_STATUTORY'; // matches the company salary sheet: PF capped at the statutory ceiling
+    merged.settings.pfCapMode = 'CAP_STATUTORY';
   }
-  if (!merged.settings.singlePunchPolicyVersion || merged.settings.singlePunchPolicyVersion < 2) {
+  if (rawSinglePunchVer < 2) {
     merged.settings.singlePunchPolicyVersion = 2;
     merged.settings.singlePunchMode = 'ZERO_DAY';
+  }
+  merged.holidayDocs = (parsed && parsed.holidayDocs && typeof parsed.holidayDocs === 'object') ? parsed.holidayDocs : {};
+  if (rawFbdRulesVer < 5) {
+    merged.settings.fbdPayrollRulesVersion = 5;
+    merged.settings.esicBaseMode = 'FLOOR_15500';
+    merged.settings.salaryDaysBasis = 'CALENDAR';
+    merged.settings.otDivisorHours = 8;
+    merged.settings.otRoundingMode = 'EXACT';
+    merged.settings.workerBasicFloor = 15500;
+    merged.settings.pfCeilingNew = 25000;
+    merged.settings.pfCapMode = 'CAP_STATUTORY';
+    merged.settings.lwfEnabled = true;
+    merged.settings.lwfRatePct = 0.2;
+    merged.settings.lwfCap = 35;
+    if (Number(merged.settings.fullAttendanceBonus) === 1000) {
+      merged.settings.fullAttendanceBonus = 500;
+    }
+    const has2027 = (merged.holidays || []).some(h => String(h.date || '').startsWith('2027-'));
+    if (!has2027) {
+      const preset2027 = [
+        { date: '2027-01-26', name: 'Republic Day', credit: 1, group: 'ALL' },
+        { date: '2027-03-22', name: 'Holi', credit: 1, group: 'ALL' },
+        { date: '2027-04-14', name: 'Dr. B.R. Ambedkar Jayanti', credit: 1, group: 'ALL' },
+        { date: '2027-08-15', name: 'Independence Day', credit: 1, group: 'ALL' },
+        { date: '2027-10-02', name: 'Mahatma Gandhi Jayanti', credit: 1, group: 'ALL' },
+        { date: '2027-10-09', name: 'Dussehra (Vijayadashami)', credit: 1, group: 'ALL' },
+        { date: '2027-10-29', name: 'Diwali (Deepavali)', credit: 1, group: 'ALL' },
+        { date: '2027-10-30', name: 'Vishwakarma Day / Govardhan Puja', credit: 1, group: 'ALL' },
+        { date: '2027-11-14', name: 'Guru Nanak Dev Jayanti', credit: 1, group: 'ALL' },
+        { date: '2027-12-25', name: 'Christmas Day', credit: 1, group: 'ALL' }
+      ];
+      const existingD = new Set((merged.holidays || []).map(h => h.date));
+      preset2027.forEach(p => { if (!existingD.has(p.date)) merged.holidays.push(p); });
+    }
+  }
+  if (rawFbdRulesVer < 6) {
+    merged.settings.fbdPayrollRulesVersion = 6;
+    merged.settings.workerGraceMins = 10;
+    merged.settings.staffGraceMins = 15;
+    merged.settings.otRoundingMode = 'HALF_HOUR';
   }
   if (!merged.settings.shortLeaveMinMins) {
     merged.settings.shortLeaveMinMins = 60;
@@ -2319,7 +2626,6 @@ function normalizeLoadedState(parsed) {
     merged.settings.shortLeaveMaxMins = 150;
     merged.settings.shortLeaveMins = 150;
   }
-  // Standard company shifts (times are fixed; custom shifts added by the user are left untouched)
   const STD_SHIFTS = [
     { id: 'SH_8TO5', name: 'Morning Shift (08:00–17:00)', start: '08:00', end: '17:00', overnight: false, group: 'Worker' },
     { id: 'SH_GEN', name: 'General Shift (09:00–18:00)', start: '09:00', end: '18:00', overnight: false, group: 'Worker' },
@@ -2340,6 +2646,13 @@ function normalizeLoadedState(parsed) {
   }
   applyTombstones(merged);
   repairDuplicateEmployeeIds(merged);
+  if (rawFbdSyncVer < 6) {
+    merged.settings.fbdSalarySyncVersion = 6;
+    const syncedCount = autoSyncFaridabadMasterInState(merged);
+    if (syncedCount > 0) {
+      merged._fbdAutoSyncedV18 = syncedCount;
+    }
+  }
   return merged;
 }
 
@@ -2595,11 +2908,266 @@ let parsedExcelEntries = [];
 let parsedExcelEmployees = [];
 let detectedImportMonth = '';
 
+// ============================================================================
+// UNIVERSAL MULTI-STEP UNDO / REDO ENGINE (PERSISTS ACROSS REFRESH IN INDEXEDDB)
+// ============================================================================
+const UNDO_IDB_KEY = 'cytox_hrms_undo_stack_v1';
+const MAX_UNDO_STEPS = 15;
+let undoStack = [];
+let redoStack = [];
+let isApplyingUndoRedo = false;
+
+function makeUndoDataSnapshot(st) {
+  const s = st || state;
+  const cleanSettings = { ...(s.settings || {}) };
+  delete cleanSettings.customLogoDataUrl;
+  if (cleanSettings.cloudSync) {
+    cleanSettings.cloudSync = { ...cleanSettings.cloudSync };
+    delete cleanSettings.cloudSync.lastSyncAt;
+  }
+  return JSON.stringify({
+    settings: cleanSettings,
+    shifts: s.shifts || [],
+    employees: s.employees || [],
+    rawPunches: s.rawPunches || [],
+    dayShifts: s.dayShifts || {},
+    shiftHistory: s.shiftHistory || [],
+    holidays: s.holidays || [],
+    gatePasses: s.gatePasses || {},
+    shortLeaveOverrides: s.shortLeaveOverrides || {},
+    leaves: s.leaves || [],
+    employeeRequests: s.employeeRequests || [],
+    elAdjustments: s.elAdjustments || [],
+    payrollAdjustments: s.payrollAdjustments || {},
+    deletedEmployees: s.deletedEmployees || [],
+    suppressedPunches: s.suppressedPunches || []
+  });
+}
+
+let lastCommittedUndoSnapshot = makeUndoDataSnapshot(state);
+
+function deriveLastActionLabel() {
+  const log = Array.isArray(state.activityLog) ? state.activityLog[0] : null;
+  if (log && log.ts && log.module !== 'SECURITY' && log.module !== 'UNDO') {
+    const ageMs = Date.now() - new Date(log.ts).getTime();
+    if (ageMs >= -5000 && ageMs <= 8000) {
+      return `${log.action}${log.target && log.target !== '—' ? ' — ' + log.target : ''}`;
+    }
+  }
+  return 'Data Change';
+}
+
+function persistUndoStackAsync() {
+  try {
+    const toStore = undoStack.slice(-5);
+    idbPutKV(UNDO_IDB_KEY, JSON.stringify(toStore));
+  } catch (e) {}
+}
+
+async function restoreUndoStackFromIDB() {
+  try {
+    const raw = await idbGetKV(UNDO_IDB_KEY);
+    if (!raw) return;
+    const arr = JSON.parse(raw);
+    if (Array.isArray(arr) && arr.length) {
+      undoStack = arr.filter(x => x && typeof x.snapshot === 'string').slice(-MAX_UNDO_STEPS);
+      updateUndoButtonsUI();
+    }
+  } catch (e) {}
+}
+
+function updateUndoButtonsUI() {
+  const btn = document.getElementById('topbarUndoBtn');
+  if (btn) {
+    const n = undoStack.length;
+    btn.disabled = n === 0;
+    btn.style.opacity = n === 0 ? '0.6' : '1';
+    btn.textContent = n > 0 ? `↶ Undo (${n})` : '↶ Undo';
+    btn.title = n > 0 ? `Undo: ${undoStack[n - 1].label} (${undoStack[n - 1].timeStr}) — Shortcut: Ctrl+Z` : 'No recent action to undo';
+  }
+  const mUndo = document.getElementById('modalUndoLastBtn');
+  if (mUndo) {
+    mUndo.disabled = undoStack.length === 0;
+    mUndo.textContent = undoStack.length > 0 ? `↶ Undo: ${undoStack[undoStack.length - 1].label.slice(0, 34)}` : '↶ Undo Last Task';
+  }
+  const mRedo = document.getElementById('modalRedoBtn');
+  if (mRedo) {
+    mRedo.disabled = redoStack.length === 0;
+    mRedo.textContent = redoStack.length > 0 ? `↷ Redo (${redoStack.length})` : '↷ Redo';
+  }
+}
+
+function applyUndoDataSnapshot(snapshotJson) {
+  const snap = JSON.parse(snapshotJson);
+  const keepLogo = (state.settings && state.settings.customLogoDataUrl) || '';
+  const keepCloud = state.settings && state.settings.cloudSync ? { ...state.settings.cloudSync } : {};
+  const keepHolidayDocs = state.holidayDocs || {};
+  const keepUsers = state.users || [];
+  const keepLog = state.activityLog || [];
+
+  state.settings = {
+    ...DEFAULT_STATE.settings,
+    ...(snap.settings || {}),
+    customLogoDataUrl: keepLogo,
+    cloudSync: { ...((snap.settings && snap.settings.cloudSync) || {}), ...keepCloud }
+  };
+  state.shifts = snap.shifts || state.shifts;
+  state.employees = snap.employees || [];
+  state.rawPunches = snap.rawPunches || [];
+  state.dayShifts = snap.dayShifts || {};
+  state.shiftHistory = snap.shiftHistory || [];
+  state.holidays = snap.holidays || [];
+  state.gatePasses = snap.gatePasses || {};
+  state.shortLeaveOverrides = snap.shortLeaveOverrides || {};
+  state.leaves = snap.leaves || [];
+  state.employeeRequests = snap.employeeRequests || [];
+  state.elAdjustments = snap.elAdjustments || [];
+  state.payrollAdjustments = snap.payrollAdjustments || {};
+  state.deletedEmployees = snap.deletedEmployees || [];
+  state.suppressedPunches = snap.suppressedPunches || [];
+  state.holidayDocs = keepHolidayDocs;
+  state.users = keepUsers;
+  state.activityLog = keepLog;
+}
+
+function undoLastAction(targetIndex = -1) {
+  if (!canManageLeaveOd() && !canEditPunches() && !isSuperAdmin()) {
+    return requirePermission('ADMIN', 'Undo Last Action');
+  }
+  if (!undoStack.length) {
+    const ym = document.getElementById('payMonthPicker')?.value || document.getElementById('attMonthPicker')?.value || '';
+    const autoElCnt = (state.leaves || []).filter(l => (!ym || l.date.startsWith(ym)) && l.type === 'EL' && (String(l.id || '').startsWith('LV_AUTO_') || String(l.note || '').toLowerCase().includes('auto-allotted el'))).length;
+    if (autoElCnt > 0) {
+      if (confirm(`No session undo step is queued, but ${autoElCnt} Auto-Allotted EL entry/entries were found for ${ym}.\n\nDo you want to revert those Auto-Allotted EL entries now?`)) {
+        revertAutoAllottedElForMonth('payMonthPicker');
+      }
+      return;
+    }
+    return alert('No recent action available to undo.');
+  }
+  const idx = (targetIndex >= 0 && targetIndex < undoStack.length) ? targetIndex : (undoStack.length - 1);
+  const entry = undoStack[idx];
+  const stepsCount = undoStack.length - idx;
+  const confirmMsg = stepsCount === 1
+    ? `Undo last task?\n\n• Task: ${entry.label}\n• Saved at: ${entry.timeStr}\n\nThis restores your exact attendance, leaves, and salary figures from right before this task.`
+    : `Undo the last ${stepsCount} tasks back to before "${entry.label}" (${entry.timeStr})?`;
+  if (!confirm(confirmMsg)) return;
+
+  const currentSnap = makeUndoDataSnapshot(state);
+  redoStack.push({
+    id: 'REDO_' + Date.now(),
+    label: entry.label,
+    timeStr: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    snapshot: currentSnap
+  });
+  if (redoStack.length > MAX_UNDO_STEPS) redoStack.shift();
+
+  undoStack = undoStack.slice(0, idx);
+  isApplyingUndoRedo = true;
+  try {
+    applyUndoDataSnapshot(entry.snapshot);
+    logActivity('UNDO', 'Undid Last Action', entry.label, `Restored state from before ${entry.timeStr}${stepsCount > 1 ? ` (${stepsCount} steps)` : ''}`);
+    lastCommittedUndoSnapshot = makeUndoDataSnapshot(state);
+    saveState(false, false);
+  } finally {
+    isApplyingUndoRedo = false;
+  }
+  persistUndoStackAsync();
+  applyBranding();
+  populateEmployeeDropdowns();
+  renderAll();
+  updateUndoButtonsUI();
+  if (document.getElementById('undoHistoryModal')?.classList.contains('open')) renderUndoHistoryTable();
+  alert(`✔ Undone: "${entry.label}"!\n\nYour previous attendance, leave balances, and salaries have been restored.`);
+}
+
+function redoLastAction() {
+  if (!redoStack.length) return alert('Nothing to redo.');
+  const entry = redoStack.pop();
+  const currentSnap = makeUndoDataSnapshot(state);
+  undoStack.push({
+    id: 'UNDO_' + Date.now(),
+    label: entry.label,
+    timeStr: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    snapshot: currentSnap
+  });
+  isApplyingUndoRedo = true;
+  try {
+    applyUndoDataSnapshot(entry.snapshot);
+    logActivity('UNDO', 'Redid Action', entry.label, 'Re-applied previously undone change');
+    lastCommittedUndoSnapshot = makeUndoDataSnapshot(state);
+    saveState(false, false);
+  } finally {
+    isApplyingUndoRedo = false;
+  }
+  persistUndoStackAsync();
+  applyBranding();
+  populateEmployeeDropdowns();
+  renderAll();
+  updateUndoButtonsUI();
+  if (document.getElementById('undoHistoryModal')?.classList.contains('open')) renderUndoHistoryTable();
+}
+
+function renderUndoHistoryTable() {
+  const tbody = document.getElementById('undoHistoryTableBody');
+  if (!tbody) return;
+  updateUndoButtonsUI();
+  if (!undoStack.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px;">No undo checkpoints recorded yet. Any change you make (Allot EL, Leave/OD, Punch Edit, Salary Rate, etc.) will automatically appear here.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = undoStack.slice().reverse().map((u, revIdx) => {
+    const origIdx = undoStack.length - 1 - revIdx;
+    return `
+      <tr>
+        <td>${revIdx === 0 ? '<span class="badge b-warn">Latest</span>' : (revIdx + 1)}</td>
+        <td style="white-space:nowrap;">${u.timeStr}</td>
+        <td><strong>${u.label}</strong></td>
+        <td><button type="button" class="btn btn-amber btn-xs" onclick="undoLastAction(${origIdx})">↶ Undo to Here</button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openUndoHistoryModal() {
+  renderUndoHistoryTable();
+  openModal('undoHistoryModal');
+}
+
+// Global Ctrl+Z / Cmd+Z shortcut when not typing inside a form field
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && String(e.key || '').toLowerCase() === 'z') {
+    const tag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!currentUser || currentUser.role === 'EMPLOYEE') return;
+    if (undoStack.length > 0) {
+      e.preventDefault();
+      undoLastAction();
+    }
+  }
+});
+
 let cloudPushTimer = null;
 async function saveState(skipCloudPush = false, preserveTimestamp = false) {
   if (!preserveTimestamp) {
     state.lastUpdatedAt = Date.now();
   }
+  // Automatically capture pre-edit snapshot for Undo whenever real HR/Payroll data changed
+  const curUndoSnap = makeUndoDataSnapshot(state);
+  if (!isApplyingUndoRedo && !preserveTimestamp && lastCommittedUndoSnapshot && curUndoSnap !== lastCommittedUndoSnapshot) {
+    undoStack.push({
+      id: 'UNDO_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+      label: deriveLastActionLabel(),
+      timeStr: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      snapshot: lastCommittedUndoSnapshot
+    });
+    if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
+    redoStack = [];
+    persistUndoStackAsync();
+    updateUndoButtonsUI();
+  }
+  lastCommittedUndoSnapshot = curUndoSnap;
+
   const serialized = JSON.stringify(state);
   try {
     localStorage.setItem(STORAGE_KEY, serialized);
@@ -2686,11 +3254,87 @@ function fmtHM(mins) {
 function localDateStr(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-// OT is paid in full half-hours; up to 5 minutes short still counts (2:55 -> 3:00, 3:10 -> 3:00, 5:31 -> 5:30).
-// Applies from December 2026 so that earlier, already-paid months do not change.
-function roundOtMins(mins, dt) {
-  if (String(dt) < '2026-12-01') return mins;
-  return Math.floor((mins + 5) / 30) * 30;
+function getMonthBasisDays(ym) {
+  const [y, m] = String(ym || '2027-01').split('-').map(Number);
+  const calDays = new Date(y, m, 0).getDate();
+  if ((state.settings.salaryDaysBasis || 'CALENDAR') === 'FIXED_26') {
+    return Number(state.settings.monthDays || 26);
+  }
+  return calDays;
+}
+function getEmployeeSalarySplit(emp, ym) {
+  const st = state.settings;
+  const enteredRate = Number(emp.rate || 0);
+  const pfCeil = pfCeilingForMonth(ym);
+  const capOn = (st.pfCapMode || 'CAP_STATUTORY') !== 'ACTUAL';
+  const splitMatchesRate = (emp.splitForRate === undefined || emp.splitForRate === null || Math.abs(enteredRate - Number(emp.splitForRate)) < 0.5);
+  const hasCustomBasic = splitMatchesRate && emp.monthlyBasic !== undefined && emp.monthlyBasic !== null && emp.monthlyBasic !== '' && Number(emp.monthlyBasic) > 0;
+  const hasCustomHra = splitMatchesRate && emp.monthlyHra !== undefined && emp.monthlyHra !== null && emp.monthlyHra !== '' && Number(emp.monthlyHra) >= 0;
+  const hasCustomErPf = splitMatchesRate && emp.monthlyErPf !== undefined && emp.monthlyErPf !== null && emp.monthlyErPf !== '' && Number(emp.monthlyErPf) > 0;
+
+  if (emp.wageType === 'Daily') {
+    return { enteredRate, monthlyCashGross: enteredRate, monthlyBasic: enteredRate, monthlyHra: 0, monthlySpcl: 0, monthlyErPfInside: 0 };
+  }
+
+  let monthlyCashGross = enteredRate;
+  let monthlyErPfInside = 0;
+  let monthlyBasic = 0;
+  let monthlyHra = 0;
+  let monthlySpcl = 0;
+
+  if (emp.category === 'Staff') {
+    const bp = Number(st.staffBasicPct || 50) / 100;
+    const hp = Number(st.staffHraPctOfBasic || 40) / 100;
+    if (emp.rateIncludesErPf && emp.pf) {
+      // Rate entered is Col R (New Gross incl. Employer PF, e.g. Biswa = 72,225 -> Cash Gross 69,225)
+      monthlyBasic = hasCustomBasic ? Number(emp.monthlyBasic) : +(enteredRate * bp).toFixed(2);
+      monthlyHra = hasCustomHra ? Number(emp.monthlyHra) : +(monthlyBasic * hp).toFixed(2);
+      if (hasCustomErPf) {
+        monthlyErPfInside = Number(emp.monthlyErPf);
+      } else {
+        const prelimNonHra = Math.max(0, enteredRate - monthlyHra);
+        const pfCapBase = capOn ? Math.min(prelimNonHra / 1.12, pfCeil) : (prelimNonHra / 1.12);
+        monthlyErPfInside = Math.round(pfCapBase * 0.12);
+      }
+      monthlyCashGross = Math.max(0, +(enteredRate - monthlyErPfInside).toFixed(2));
+      monthlySpcl = Math.max(0, +(monthlyCashGross - monthlyBasic - monthlyHra).toFixed(2));
+    } else {
+      monthlyCashGross = enteredRate;
+      if (hasCustomBasic) {
+        monthlyBasic = Number(emp.monthlyBasic);
+      } else {
+        const estColR = emp.pf ? (enteredRate + Math.min(Math.round(enteredRate * 0.8 * 0.12), Math.round(pfCeil * 0.12))) : enteredRate;
+        monthlyBasic = Math.min(enteredRate, +(estColR * bp).toFixed(2));
+      }
+      monthlyHra = hasCustomHra ? Number(emp.monthlyHra) : Math.min(Math.max(0, monthlyCashGross - monthlyBasic), +(monthlyBasic * hp).toFixed(2));
+      monthlySpcl = Math.max(0, +(monthlyCashGross - monthlyBasic - monthlyHra).toFixed(2));
+    }
+  } else {
+    monthlyCashGross = enteredRate;
+    const wFloor = Number(st.workerBasicFloor || 15500);
+    monthlyBasic = hasCustomBasic ? Number(emp.monthlyBasic) : Math.min(monthlyCashGross, wFloor);
+    monthlyHra = hasCustomHra ? Number(emp.monthlyHra) : 0;
+    monthlySpcl = Math.max(0, +(monthlyCashGross - monthlyBasic - monthlyHra).toFixed(2));
+  }
+  return { enteredRate, monthlyCashGross, monthlyBasic, monthlyHra, monthlySpcl, monthlyErPfInside };
+}
+function getEmployeeCashGrossInfo(emp, ym) { return getEmployeeSalarySplit(emp, ym); }
+// OT counting: only COMPLETED half-hours (or hours) are paid - a part slab is never rounded up.
+//   3h 25m -> 3h 00m | 1h 22m -> 1h 00m | 5h 31m -> 5h 30m   (default: completed half-hours)
+function roundOtMins(mins, dt, noTolerance) {
+  const m = Math.max(0, Math.round(mins));
+  const mode = state.settings.otRoundingMode || 'HALF_HOUR';
+  if (mode === 'EXACT') return m;
+  const tol = noTolerance ? 0 : 5; // a punch a few minutes short of a slab (e.g. 19:58) still counts
+  if (mode === 'HOUR') return Math.floor((m + tol) / 60) * 60;
+  return Math.floor((m + tol) / 30) * 30;
+}
+function isLateOffsetOtEmployee(emp) { return /^shyam\s+sund[ae]r\b/i.test(String(emp.name || '').trim()); }
+function isWorkedHoursOtEmployee(emp) { return /^ankur\b/i.test(String(emp.name || '').trim()); }
+// hours as h:mm text (5.52 decimal hours = 5:31) - used in exports so 5.52 is never misread as 5:52
+function fmtHMfromHours(hours) {
+  const m = Math.round(Number(hours || 0) * 60);
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 }
 function fmtOT(hours) {
   const m = Math.round(Number(hours || 0) * 60);
@@ -3089,8 +3733,12 @@ function computeEmployeeMonthAttendance(emp, ym) {
 
   const baseShift = getShiftById(emp.shiftId);
   const baseShiftMins = getShiftDurationMins(baseShift);
-  const dailyRate = emp.wageType === 'Daily' ? Number(emp.rate) : (Number(emp.rate) / Number(state.settings.monthDays || 26));
-  const hourlyRate = dailyRate / (baseShiftMins / 60);
+  const monthBasisDays = getMonthBasisDays(ym);
+  const isCalendarBasis = (state.settings.salaryDaysBasis || 'CALENDAR') !== 'FIXED_26';
+  const grossInfo = getEmployeeCashGrossInfo(emp, ym);
+  const dailyRate = emp.wageType === 'Daily' ? grossInfo.monthlyCashGross : (grossInfo.monthlyCashGross / monthBasisDays);
+  const otDivisorHrs = Number(state.settings.otDivisorHours || 8);
+  const hourlyRate = dailyRate / otDivisorHrs;
   const perMinRate = dailyRate / baseShiftMins;
 
   const nowObj = new Date();
@@ -3115,12 +3763,23 @@ function computeEmployeeMonthAttendance(emp, ym) {
   let cutoffDate = activeDatesSet.size > 0 ? Array.from(activeDatesSet).sort().pop() : `${ym}-01`;
   if (ym === todayLocalStr.slice(0, 7) && cutoffDate > todayLocalStr) {
     cutoffDate = todayLocalStr;
+  } else if (activeDatesSet.size > 0) {
+    // Include any trailing Paid Holidays or Sundays right after the last punch date (never past today)
+    const maxAllowed = (ym === todayLocalStr.slice(0, 7)) ? todayLocalStr : monthDates[monthDates.length - 1];
+    let probe = addDays(cutoffDate, 1);
+    while (probe <= maxAllowed && probe.startsWith(ym)) {
+      const pm = getDayHolidayOrSunday(emp, probe);
+      if (pm.isPaidHoliday || pm.isSunday) { cutoffDate = probe; probe = addDays(probe, 1); }
+      else break;
+    }
   }
 
   const dailyRows = [];
 
   for (const dt of monthDates) {
     if (dt > cutoffDate) continue;
+    if (emp.doj && dt < emp.doj) continue;
+    if (emp.dol && dt > emp.dol) continue;
     const lv = leaveMap[dt];
     const dayMeta = getDayHolidayOrSunday(emp, dt);
 
@@ -3150,8 +3809,23 @@ function computeEmployeeMonthAttendance(emp, ym) {
       continue;
     }
 
-    // B. Regular Sunday with NO punches -> Skip
-    if (dayMeta.isSunday && !dayMeta.isPaidHoliday && sessions.length === 0 && !lv) continue;
+    // B. Regular Sunday with NO punches -> Paid Weekly Off in Calendar-Day mode (or Skip in Fixed-26 mode)
+    if (dayMeta.isSunday && !dayMeta.isPaidHoliday && sessions.length === 0 && !lv) {
+      if (!isCalendarBasis) continue;
+      dailyRows.push({
+        date: dt, emp, shiftName: 'Weekly Off (Sunday)',
+        inStr: 'WEEKLY OFF', outStr: 'Paid Sunday', scans: [],
+        workedMins: 0, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0,
+        otHours: 0, compOffEarned: 0, extraDays: 0,
+        workedUnits: 0, holidayUnits: 0, weeklyOffUnits: 1, presentUnits: 1, absentUnits: 0,
+        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isSundayRow: true, isInProgress: false,
+        statusLabel: 'Paid Sunday (Weekly Off)',
+        badgeClass: 'b-present',
+        deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+        manualLeaveType: ''
+      });
+      continue;
+    }
 
     // C. Approved Full-Day Paid Leave (EL, Comp-Off, OD) or Unpaid LWP
     if (lv && (lv.type === 'OD_FULL' || lv.type === 'EL' || lv.type === 'COMP_OFF' || lv.type === 'LWP')) {
@@ -3220,13 +3894,14 @@ function computeEmployeeMonthAttendance(emp, ym) {
       const singleShiftLabel = sp.isNightSingle ? 'Night Shift (Auto)' : activeShift.name;
 
       if (dayMeta.isPaidHoliday || dayMeta.isSunday) {
+        const sunCredit = (isCalendarBasis && dayMeta.isSunday && !dayMeta.isPaidHoliday) ? 1 : 0;
         dailyRows.push({
           date: dt, emp, shiftName: dayMeta.label,
           inStr: inDisp, outStr: outDisp, scans: sp.scans,
           workedMins: 0, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
           compOffEarned: 0, extraDays: 0,
-          workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-          isSinglePunch: true, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: isLiveToday,
+          workedUnits: 0, holidayUnits: holCredit, weeklyOffUnits: sunCredit, presentUnits: holCredit + sunCredit, absentUnits: 0,
+          isSinglePunch: true, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isSundayRow: dayMeta.isSunday && !dayMeta.isPaidHoliday, isInProgress: isLiveToday,
           statusLabel: isLiveToday ? `${dayMeta.label} (On Duty — 0h till Out)` : `${dayMeta.label} — Missing Punch (0h OT)`,
           badgeClass: isLiveToday ? 'b-info' : 'b-warn',
           deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
@@ -3275,6 +3950,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
     if (dayMeta.isPaidHoliday || dayMeta.isSunday) {
       const totalWorkedMins = completedSessions.reduce((acc, s) => acc + s.workedMins, 0);
       const holCredit = dayMeta.isPaidHoliday ? dayMeta.credit : 0;
+      const sunCredit = (isCalendarBasis && dayMeta.isSunday && !dayMeta.isPaidHoliday) ? 1 : 0;
       const sortedC = completedSessions.slice().sort((a, b) => a.in.ms - b.in.ms);
       const firstS = sortedC[0];
       const lastS = sortedC[sortedC.length - 1];
@@ -3290,8 +3966,8 @@ function computeEmployeeMonthAttendance(emp, ym) {
           inStr: firstS.in.time, outStr: isLiveOffToday ? `${outStr} (In Progress)` : outStr, scans: allScans,
           workedMins: totalWorkedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
           compOffEarned: 0, extraDays: 0,
-          workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-          isSinglePunch: false, isShortPunchAbsent: !isLiveOffToday, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: isLiveOffToday,
+          workedUnits: 0, holidayUnits: holCredit, weeklyOffUnits: sunCredit, presentUnits: holCredit + sunCredit, absentUnits: 0,
+          isSinglePunch: false, isShortPunchAbsent: !isLiveOffToday, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isSundayRow: dayMeta.isSunday && !dayMeta.isPaidHoliday, isInProgress: isLiveOffToday,
           statusLabel: isLiveOffToday ? `${dayMeta.label} (In Progress)` : `${dayMeta.label} — Short Punch (<1h, 0h OT)`,
           badgeClass: isLiveOffToday ? 'b-info' : 'b-absent',
           deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
@@ -3304,8 +3980,8 @@ function computeEmployeeMonthAttendance(emp, ym) {
           inStr: firstS.in.time, outStr, scans: allScans,
           workedMins: totalWorkedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: offOtHrs,
           compOffEarned: 0, extraDays: 0,
-          workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-          isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
+          workedUnits: 0, holidayUnits: holCredit, weeklyOffUnits: sunCredit, presentUnits: holCredit + sunCredit, absentUnits: 0,
+          isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isSundayRow: dayMeta.isSunday && !dayMeta.isPaidHoliday, isInProgress: false,
           statusLabel: `${dayMeta.label} OT (${fmtOT(offOtHrs)})`, badgeClass: 'b-warn',
           deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
           manualLeaveType: ''
@@ -3317,8 +3993,8 @@ function computeEmployeeMonthAttendance(emp, ym) {
           inStr: firstS.in.time, outStr, scans: allScans,
           workedMins: totalWorkedMins, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0, otHours: 0,
           compOffEarned: coEarned, extraDays: 0,
-          workedUnits: 0, holidayUnits: holCredit, presentUnits: holCredit, absentUnits: 0,
-          isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isInProgress: false,
+          workedUnits: 0, holidayUnits: holCredit, weeklyOffUnits: sunCredit, presentUnits: holCredit + sunCredit, absentUnits: 0,
+          isSinglePunch: false, isOffDayWorked: true, isHolidayRow: dayMeta.isPaidHoliday, isSundayRow: dayMeta.isSunday && !dayMeta.isPaidHoliday, isInProgress: false,
           statusLabel: `Comp-Off Earned (+${coEarned})`, badgeClass: 'b-staff',
           deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
           manualLeaveType: ''
@@ -3358,7 +4034,9 @@ function computeEmployeeMonthAttendance(emp, ym) {
     const picked = pickBestShiftForSession(emp, activeShift, primary.isOvernight, primary.in.time, hasExplicitShift);
     const effShift = picked.shift;
     const effShiftMins = getShiftDurationMins(effShift);
-    const effPerMinRate = dailyRate / effShiftMins;
+    const effPerMinRate = emp.category === 'Worker'
+      ? (dailyRate / (otDivisorHrs * 60))
+      : (dailyRate / effShiftMins);
 
     const schedStart = new Date(`${dt}T${effShift.start}:00`).getTime();
     const nextDt = addDays(dt, 1);
@@ -3374,28 +4052,44 @@ function computeEmployeeMonthAttendance(emp, ym) {
     // is finally produced (graceAdjustedShortMins, a little further down).
     const rawLateMins = Math.max(0, Math.round((primary.in.ms - schedStart) / 60000));
     const rawEarlyMins = isOngoingShift ? 0 : Math.max(0, Math.round((schedEnd - primary.out.ms) / 60000));
-    const lateMins = rawLateMins;
+    const afterEndMins = Math.max(0, Math.round((primary.out.ms - schedEnd) / 60000));
+    const earlyArrivalMins = Math.max(0, Math.round((schedStart - primary.in.ms) / 60000));
+
+    // OVERTIME RULE (workers): time after shift end, plus early arrival of 30 minutes or more.
+    // Arriving late does not reduce OT (late is charged separately), except for Shyam Sunder (below).
+    // EXCEPTION - Ankur only: OT = total time worked minus the shift length.
+    //   22:45 -> 09:07 on the 21:00-06:00 shift = 10h22m worked -> 1h OT (late 1h45m)
+    let otMins = 0;
+    const effectiveLateMins = rawLateMins;
+    if (emp.category === 'Worker') {
+      if (isWorkedHoursOtEmployee(emp)) {
+        otMins = roundOtMins(Math.max(0, primary.workedMins - effShiftMins), dt, true);
+      } else {
+        const beforeStartOt = earlyArrivalMins >= 30 ? earlyArrivalMins : 0;
+        otMins = roundOtMins(afterEndMins, dt) + roundOtMins(beforeStartOt, dt);
+      }
+    }
+
+    const lateMins = effectiveLateMins;
     const earlyMins = rawEarlyMins;
 
     const gpKey = `${emp.id}|${dt}`;
     const hasGatePass = !!state.gatePasses[gpKey];
-    let rawShortMins = hasGatePass ? 0 : (rawLateMins + rawEarlyMins);
+    let rawShortMins = hasGatePass ? 0 : (effectiveLateMins + rawEarlyMins);
     if (lv?.type === 'OD_HALF' && rawShortMins > 0) {
       rawShortMins = Math.max(0, rawShortMins - Math.round(effShiftMins / 2));
     }
-    // NEW: Partial OD -- the employee's actual late/early time (whatever it is) is exactly
-    // what the On-Duty visit explains, so it is waived in full rather than a blanket half-shift.
     if (lv?.type === 'OD_PARTIAL' && rawShortMins > 0) {
       rawShortMins = 0;
     }
     const graceAdjustedShortMins = hasGatePass ? 0 : Math.max(0, rawShortMins - graceMins);
 
-    let otMins = 0;
-    if (emp.category === 'Worker') {
-      const afterEndOt = Math.max(0, Math.round((primary.out.ms - schedEnd) / 60000));
-      const earlyArrivalMins = Math.max(0, Math.round((schedStart - primary.in.ms) / 60000));
+    // Shyam Sunder ONLY: late time beyond the grace period is taken out of the after-shift OT (09:00-18:00, 10 min grace):
+    //   09:56 -> 20:00 = late 46m, OT 2h - 46m = 1h     09:11 -> 19:00 = late 1m, OT 1h
+    // A gate pass or OD that waives the late time also keeps the full OT.
+    if (emp.category === 'Worker' && isLateOffsetOtEmployee(emp)) {
       const beforeStartOt = earlyArrivalMins >= 30 ? earlyArrivalMins : 0;
-      otMins = roundOtMins(afterEndOt, dt) + roundOtMins(beforeStartOt, dt);
+      otMins = roundOtMins(Math.max(0, afterEndMins - graceAdjustedShortMins), dt) + roundOtMins(beforeStartOt, dt);
     }
 
     let totalWorkedMins = primary.workedMins;
@@ -3639,19 +4333,34 @@ function computeStaffLeaveAndCompOff(emp, ym) {
   };
 }
 
-function computePayableDaysBreakdown(emp, dailyRows) {
-  const monthDays = Number(state.settings.monthDays || 26);
+function computePayableDaysBreakdown(emp, dailyRows, ym) {
+  const refYm = ym || (dailyRows && dailyRows[0] ? dailyRows[0].date.slice(0, 7) : document.getElementById('attMonthPicker')?.value || '2027-01');
+  const monthBasisDays = getMonthBasisDays(refYm);
   const capMonthly = state.settings.capMonthlyWithHol !== false;
   const workedDays = dailyRows.reduce((s, r) => s + (r.workedUnits || 0), 0);
+  const extraShiftDays = dailyRows.reduce((s, r) => s + (r.extraDays || 0), 0);
+  const baseWorkedDays = Math.max(0, workedDays - extraShiftDays);
   const rawHolidayDays = dailyRows.reduce((s, r) => s + (r.holidayUnits || 0), 0);
+  const rawWeeklyOffDays = dailyRows.reduce((s, r) => s + (r.weeklyOffUnits || 0), 0);
   const absentDays = dailyRows.reduce((s, r) => s + (r.absentUnits || 0), 0);
 
-  let effectiveHolidayDays = rawHolidayDays;
-  if (emp.wageType === 'Monthly' && capMonthly && (workedDays + rawHolidayDays) > monthDays) {
-    effectiveHolidayDays = Math.max(0, monthDays - workedDays);
+  // If employee did 0 worked/paid-leave days in the entire month (e.g. inactive/absent all month), do not pay free Sundays/holidays
+  let effectiveWeeklyOffDays = workedDays > 0 ? rawWeeklyOffDays : 0;
+  let effectiveHolidayDays = workedDays > 0 ? rawHolidayDays : 0;
+
+  if (emp.wageType === 'Monthly' && capMonthly) {
+    const remainingCap = Math.max(0, monthBasisDays - baseWorkedDays);
+    if ((effectiveWeeklyOffDays + effectiveHolidayDays) > remainingCap) {
+      effectiveWeeklyOffDays = Math.min(effectiveWeeklyOffDays, remainingCap);
+      effectiveHolidayDays = Math.max(0, remainingCap - effectiveWeeklyOffDays);
+    }
   }
-  const payableDays = workedDays + effectiveHolidayDays;
-  return { workedDays, rawHolidayDays, effectiveHolidayDays, payableDays, absentDays };
+  const payableDays = workedDays + effectiveWeeklyOffDays + effectiveHolidayDays;
+  return {
+    workedDays, rawHolidayDays, effectiveHolidayDays,
+    rawWeeklyOffDays, effectiveWeeklyOffDays,
+    monthBasisDays, payableDays, absentDays
+  };
 }
 
 // Render Attendance Tab
@@ -3677,7 +4386,7 @@ function renderAttendance() {
   activeEmps.forEach(emp => {
     const res = computeEmployeeMonthAttendance(emp, ym);
     allRows.push(...res.dailyRows);
-    const bd = computePayableDaysBreakdown(emp, res.dailyRows);
+    const bd = computePayableDaysBreakdown(emp, res.dailyRows, ym);
     const missingOutDays = res.dailyRows.filter(r => r.isSinglePunch).length;
     const workedMins = res.dailyRows.reduce((s, r) => s + r.workedMins, 0);
     const otHours = emp.category === 'Worker' ? res.dailyRows.reduce((s, r) => s + r.otHours, 0) : 0;
@@ -3721,7 +4430,9 @@ function renderAttendance() {
         <td>${x.emp.dept}<div style="font-size:11px;color:var(--muted);">${x.emp.desig}</div></td>
         <td style="font-size:12px;">${sh.start}–${sh.end}</td>
         <td><strong>${x.workedDays}</strong></td>
-        <td>${x.effectiveHolidayDays > 0 ? `<span class="badge b-present">+${x.effectiveHolidayDays} Hol</span>` : '0'}</td>
+        <td>${(x.effectiveWeeklyOffDays || 0) + (x.effectiveHolidayDays || 0) > 0
+          ? `${x.effectiveWeeklyOffDays > 0 ? `<span class="badge b-info">${x.effectiveWeeklyOffDays} Sun</span> ` : ''}${x.effectiveHolidayDays > 0 ? `<span class="badge b-present">+${x.effectiveHolidayDays} Hol</span>` : ''}`
+          : '0'}</td>
         <td><strong style="color:var(--green);font-size:14px;">${x.payableDays}</strong></td>
         <td><strong style="color:${x.absentDays > 0 ? 'var(--red)' : 'var(--muted)'};">${x.absentDays}</strong></td>
         <td>${x.emp.category === 'Staff' ? '<span class="badge b-muted">N/A</span>' : `<strong>${fmtOT(x.otHours)}</strong>`}</td>
@@ -3743,6 +4454,7 @@ function renderAttendance() {
     .filter(r => empFilter === 'ALL' || r.emp.id === empFilter)
     .filter(r => {
       if (statusFilter === 'HOLIDAY') return r.isHolidayRow;
+      if (statusFilter === 'SUNDAY') return r.isSundayRow;
       if (statusFilter === 'OFF_WORK') return r.isOffDayWorked;
       if (statusFilter === 'SINGLE') return r.isSinglePunch;
       if (statusFilter === 'PRESENT') return r.presentUnits > 0;
@@ -3806,9 +4518,13 @@ function renderAttendance() {
       if (r.manualLeaveType && r.manualLeaveType !== 'SHORT_LEAVE') {
         actionBtns.push(`<button class="btn btn-red btn-xs" onclick="revokeDayLeaveOrOd('${r.emp.id}','${r.date}')">Revoke ${r.manualLeaveType}</button>`);
       }
-      if (r.absentUnits > 0 && !r.isHalfDay) {
-        if (r.emp.category === 'Staff' || r.emp.allowOd) {
-          actionBtns.push(`<button class="btn btn-light btn-xs" onclick="quickAssignLeave('${r.emp.id}','${r.date}','OD_FULL','Approved OD')">OD</button>`);
+      if ((r.isHalfDay || r.rawShortMins > 0 || r.shortMins > 0) && !r.gatePass && r.manualLeaveType !== 'OD_PARTIAL' && r.manualLeaveType !== 'OD_HALF' && r.manualLeaveType !== 'OD_FULL') {
+        actionBtns.push(`<button class="btn btn-blue btn-xs" title="Waive exact early-exit / late time as On-Duty" onclick="quickAssignLeave('${r.emp.id}','${r.date}','OD_PARTIAL','Approved Partial OD')">Partial OD</button>`);
+        actionBtns.push(`<button class="btn btn-light btn-xs" title="Apply Half-Day On-Duty" onclick="quickAssignLeave('${r.emp.id}','${r.date}','OD_HALF','Approved Half-Day OD')">Half OD</button>`);
+      }
+      if (r.absentUnits > 0) {
+        if (!r.isHalfDay) {
+          actionBtns.push(`<button class="btn btn-light btn-xs" onclick="quickAssignLeave('${r.emp.id}','${r.date}','OD_FULL','Approved Full-Day OD')">Full OD</button>`);
         }
         if (r.emp.category === 'Staff') {
           actionBtns.push(`<button class="btn btn-green btn-xs" onclick="quickAssignLeave('${r.emp.id}','${r.date}','EL','Earned Leave')">EL</button>`);
@@ -3934,13 +4650,14 @@ function pfCeilingForMonth(ym) {
 
 function computePayrollRows(ym) {
   const activeEmps = state.employees.filter(e => e.active);
-  const fullAttBonusAmt = Number(state.settings.fullAttendanceBonus || 1000);
-  const monthDays = Number(state.settings.monthDays || 26);
-  const pfCapMode = state.settings.pfCapMode || 'ACTUAL';
+  const fullAttBonusAmt = Number(state.settings.fullAttendanceBonus ?? 500);
+  const monthDays = getMonthBasisDays(ym);
+  const pfCapMode = state.settings.pfCapMode || 'CAP_STATUTORY';
 
   return activeEmps.map(emp => {
     const att = computeEmployeeMonthAttendance(emp, ym);
-    const bd = computePayableDaysBreakdown(emp, att.dailyRows);
+    const bd = computePayableDaysBreakdown(emp, att.dailyRows, ym);
+    const grossInfo = getEmployeeCashGrossInfo(emp, ym);
     const missingOutDays = att.dailyRows.filter(r => r.isSinglePunch).length;
     const doubleShiftDays = att.dailyRows.filter(r => r.extraDays > 0).length;
     const offDayOtHours = emp.category === 'Worker' ? att.dailyRows.filter(r => r.isOffDayWorked).reduce((s, r) => s + r.otHours, 0) : 0;
@@ -3948,8 +4665,8 @@ function computePayrollRows(ym) {
     const shortCut = att.dailyRows.reduce((s, r) => s + r.deduction, 0);
 
     const baseEarned = emp.wageType === 'Daily'
-      ? Math.round(bd.payableDays * Number(emp.rate))
-      : Math.round((Number(emp.rate) / monthDays) * bd.payableDays);
+      ? Math.round(bd.payableDays * grossInfo.monthlyCashGross)
+      : Math.round((grossInfo.monthlyCashGross / monthDays) * bd.payableDays);
 
     const otHourlyFinal = att.hourlyRate * Number(emp.otMult || 1);
     const otPay = emp.category === 'Worker'
@@ -3981,31 +4698,62 @@ function computePayrollRows(ym) {
       }
     }
 
-    // PF: staff PF is on the Basic part (default 50% of salary); workers on full wages. Capped at the statutory ceiling.
-    const pfPct = (emp.pfWagePct !== undefined && emp.pfWagePct !== null && emp.pfWagePct !== '')
-      ? Number(emp.pfWagePct)
-      : (emp.category === 'Staff' ? Number(state.settings.staffBasicPct || 50) : 100);
-    let pfWageBase = Math.round(baseEarned * pfPct / 100);
+    // Earned salary split (pro-rated by Payable Days / Calendar Days)
+    const payRatio = (emp.wageType === 'Daily' || monthDays <= 0) ? 1 : (bd.payableDays / monthDays);
+    const earnedBasicExact = emp.wageType === 'Daily' ? baseEarned : (grossInfo.monthlyBasic * payRatio);
+    const earnedHraExact = emp.wageType === 'Daily' ? 0 : (grossInfo.monthlyHra * payRatio);
+    const earnedSpclExact = emp.wageType === 'Daily' ? 0 : Math.max(0, (grossInfo.monthlyCashGross * payRatio) - earnedBasicExact - earnedHraExact);
+
+    // PF (Faridabad Master Sheet — BOTH Staff & Workers): 12% on (Earned Basic + Earned Special Allowance), excluding HRA, capped at ₹25,000 (₹3,000 max).
+    let pfWageBase = 0;
+    if (emp.pfWagePct !== undefined && emp.pfWagePct !== null && emp.pfWagePct !== '') {
+      pfWageBase = Math.round(baseEarned * Number(emp.pfWagePct) / 100);
+    } else {
+      pfWageBase = Math.round(earnedBasicExact + earnedSpclExact);
+    }
     if (pfCapMode !== 'ACTUAL') pfWageBase = Math.min(pfWageBase, pfCeilingForMonth(ym));
     const pfAmt = emp.pf ? Math.round(pfWageBase * 0.12) : 0;
     const employerPfAmt = emp.pf ? Math.round(pfWageBase * 0.12) : 0;
 
-    // ESIC: only while earned wages are within the ESIC limit (as in the company salary sheet)
-    const esicGross = baseEarned + otPay + arrear;
-    const esicEligible = !!emp.esic && (baseEarned + arrear) <= Number(state.settings.esicThreshold || 21000);
-    const esicAmt = esicEligible ? Math.round(esicGross * 0.0075) : 0;
-    const employerEsicAmt = (state.settings.trackEmployerEsic && esicEligible) ? Math.round(esicGross * 0.0325) : 0;
+    // ESIC (Faridabad Master Sheet): 0.75% ROUNDUP (Math.ceil) when Monthly Cash Gross <= ₹21,000; ZERO ESIC on OT/Awards!
+    const esicLimit = Number(state.settings.esicThreshold || 21000);
+    const esicFloor = Number(state.settings.workerBasicFloor || 15500);
+    const esicMode = state.settings.esicBaseMode || 'FLOOR_15500';
+    const monthlyForEsicCheck = emp.wageType === 'Daily' ? (grossInfo.monthlyCashGross * monthDays) : grossInfo.monthlyCashGross;
+    const earnedCashExact = (emp.wageType === 'Daily' ? baseEarned : (grossInfo.monthlyCashGross * payRatio)) + arrear;
+    const esicGross = (esicMode === 'FLOOR_15500' && emp.wageType !== 'Daily')
+      ? Math.min(earnedCashExact, (esicFloor * payRatio) + arrear)
+      : earnedCashExact;
+    const esicEligible = !!emp.esic && earnedCashExact > 0 && monthlyForEsicCheck <= esicLimit;
+    const esicAmt = esicEligible ? Math.ceil((esicGross * 0.0075) - 1e-9) : 0;
+    const employerEsicAmt = (state.settings.trackEmployerEsic && esicEligible) ? Math.ceil((esicGross * 0.0325) - 1e-9) : 0;
 
-    // Haryana Labour Welfare Fund (as in the salary sheet): 0.2% of wages, capped, for PF-covered employees
+    // Haryana Labour Welfare Fund: 0.2% of Earned Cash Gross + Arrear, capped at ₹35 (for PF-covered employees)
     const lwfAmt = (state.settings.lwfEnabled !== false && emp.pf && emp.lwf !== false)
-      ? Math.round(Math.min((baseEarned + arrear) * Number(state.settings.lwfRatePct || 0.2) / 100, Number(state.settings.lwfCap || 35)))
+      ? Math.round(Math.min(earnedCashExact * Number(state.settings.lwfRatePct || 0.2) / 100, Number(state.settings.lwfCap || 35)))
       : 0;
-    const tds = Number(adj.tds || 0);
+    const hasTdsOverride = adj.tds !== undefined && adj.tds !== null && adj.tds !== '';
+    const tds = hasTdsOverride ? Number(adj.tds || 0) : (bd.payableDays > 0 ? Number(emp.defaultTds || 0) : 0);
 
     const statutoryDed = pfAmt + esicAmt + lwfAmt;
     const grossEarnings = baseEarned + otPay + fullAttBonus + conveyancePay + arrear + extraBonus;
     const totalDeductions = shortCut + statutoryDed + advance + tds;
     const netSalary = Math.max(0, grossEarnings - totalDeductions);
+
+    // Reference full-month take-home (at 100% payable days, 0 cuts/OT/advance) for instant verification on Tab 2
+    const fullCashGross = emp.wageType === 'Daily' ? Math.round(grossInfo.monthlyCashGross * monthDays) : Math.round(grossInfo.monthlyCashGross);
+    let fullPfBase = (emp.pfWagePct !== undefined && emp.pfWagePct !== null && emp.pfWagePct !== '')
+      ? Math.round(fullCashGross * Number(emp.pfWagePct) / 100)
+      : Math.round(grossInfo.monthlyBasic + grossInfo.monthlySpcl);
+    if (pfCapMode !== 'ACTUAL') fullPfBase = Math.min(fullPfBase, pfCeilingForMonth(ym));
+    const fullPf = emp.pf ? Math.round(fullPfBase * 0.12) : 0;
+    const fullEsicBase = (esicMode === 'FLOOR_15500' && emp.wageType !== 'Daily') ? Math.min(fullCashGross, esicFloor) : fullCashGross;
+    const fullEsic = (!!emp.esic && fullCashGross > 0 && fullCashGross <= esicLimit) ? Math.ceil((fullEsicBase * 0.0075) - 1e-9) : 0;
+    const fullLwf = (state.settings.lwfEnabled !== false && emp.pf && emp.lwf !== false)
+      ? Math.round(Math.min(fullCashGross * Number(state.settings.lwfRatePct || 0.2) / 100, Number(state.settings.lwfCap || 35)))
+      : 0;
+    const fullTds = hasTdsOverride ? Number(adj.tds || 0) : Number(emp.defaultTds || 0);
+    const fullMonthNet = Math.max(0, fullCashGross - fullPf - fullEsic - fullLwf - fullTds);
 
     return {
       emp, ...bd, missingOutDays, doubleShiftDays, offDayOtHours,
@@ -4013,7 +4761,8 @@ function computePayrollRows(ym) {
       fullAttBonus, convEnabled, convMonthlyRate, convMode, conveyancePay, arrear,
       extraBonus, shortCut, pfAmt, employerPfAmt, pfWageBase, lwfAmt, tds, esicGross,
       esicAmt, employerEsicAmt, statutoryDed,
-      advance, grossEarnings, totalDeductions, netSalary,
+      advance, grossEarnings, totalDeductions, netSalary, fullMonthNet,
+      monthlyCashGross: grossInfo.monthlyCashGross, monthlyErPfInside: grossInfo.monthlyErPfInside,
       dailyRate: att.dailyRate, hourlyRate: att.hourlyRate, dailyRows: att.dailyRows
     };
   });
@@ -4063,17 +4812,18 @@ function renderPayroll() {
       ? `<input type="number" style="width:74px;" value="${r.conveyancePay}" ${canEditConveyance() ? '' : 'disabled'} onchange="updatePayAdj('${r.emp.id}','${ym}','conveyance',this.value)"><div style="font-size:10px;color:var(--muted);">Base: ${cur}${r.convMonthlyRate}/mo</div>`
       : `<span class="badge b-muted">Not Enabled</span>`;
 
-    const daysSub = r.effectiveHolidayDays > 0
-      ? `<div style="font-size:10.5px;color:var(--green);">${r.workedDays}w + ${r.effectiveHolidayDays}h</div>`
-      : `<div style="font-size:10.5px;color:var(--muted);">(${r.absentDays} abs)</div>`;
+    const daysParts = [`${r.workedDays}w`];
+    if (r.effectiveWeeklyOffDays > 0) daysParts.push(`${r.effectiveWeeklyOffDays}s`);
+    if (r.effectiveHolidayDays > 0) daysParts.push(`${r.effectiveHolidayDays}h`);
+    const daysSub = `<div style="font-size:10.5px;color:${(r.effectiveWeeklyOffDays || r.effectiveHolidayDays) ? 'var(--green)' : 'var(--muted)'};">${daysParts.join('+')} / ${r.monthBasisDays}d${r.absentDays > 0 ? ` (${r.absentDays} abs)` : ''}</div>`;
 
     return `
       <tr>
         <td class="sticky-col-1"><strong>${r.emp.name}</strong><div style="font-size:11px;color:var(--muted);">${r.emp.dept} • ${r.emp.desig}</div></td>
         <td>${catBadge}</td>
-        <td><input type="number" style="width:82px;" value="${r.emp.rate}" ${canEditSalaryRate() ? '' : 'disabled'} onchange="updateEmpRateInline('${r.emp.id}',this.value)"><div style="font-size:10.5px;color:var(--muted);">/${r.emp.wageType === 'Daily' ? 'day' : 'mo'}</div></td>
+        <td><input type="number" style="width:84px;" value="${r.emp.rate}" ${canEditSalaryRate() ? '' : 'disabled'} onchange="updateEmpRateInline('${r.emp.id}',this.value)"><div style="font-size:10px;color:var(--muted);">${r.monthlyErPfInside > 0 ? `Gross (Cash ${cur}${Math.round(r.monthlyCashGross).toLocaleString('en-IN')})` : (r.emp.wageType === 'Daily' ? '/day' : '/mo')}</div></td>
         <td><strong>${r.payableDays}</strong>${daysSub}</td>
-        <td>${cur}${r.baseEarned.toLocaleString('en-IN')}</td>
+        <td>${cur}${r.baseEarned.toLocaleString('en-IN')}${r.monthlyErPfInside > 0 ? `<div style="font-size:10px;color:var(--muted);">Excl. ${cur}${Math.round(r.monthlyErPfInside).toLocaleString('en-IN')} Er.PF</div>` : ''}</td>
         <td>${otCell}</td>
         <td>${fabCell}</td>
         <td>${convCell}</td>
@@ -4085,6 +4835,7 @@ function renderPayroll() {
             <input type="checkbox" ${r.emp.pf ? 'checked' : ''} ${canEditSalaryRate() ? '' : 'disabled'} onchange="toggleEmpStatutory('${r.emp.id}','pf',this.checked)">
             <span>-${cur}${r.pfAmt.toLocaleString('en-IN')}</span>
           </label>
+          ${r.lwfAmt > 0 ? `<div style="font-size:10px;color:var(--muted);">LWF: -${cur}${r.lwfAmt}</div>` : ''}
         </td>
         <td>
           <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;">
@@ -4094,7 +4845,7 @@ function renderPayroll() {
         </td>
         <td><input type="number" style="width:70px;" value="${r.advance}" ${canEditAdvance() ? '' : 'disabled'} onchange="updatePayAdj('${r.emp.id}','${ym}','advance',this.value)"></td>
         <td><input type="number" style="width:70px;" value="${r.tds}" ${canEditAdvance() ? '' : 'disabled'} onchange="updatePayAdj('${r.emp.id}','${ym}','tds',this.value)"></td>
-        <td><strong style="font-size:14.5px;color:var(--navy);">${cur}${r.netSalary.toLocaleString('en-IN')}</strong></td>
+        <td><strong style="font-size:14.5px;color:var(--navy);">${cur}${r.netSalary.toLocaleString('en-IN')}</strong>${(r.emp.wageType === 'Monthly' && Math.abs(r.payableDays - r.monthBasisDays) > 0.01) ? `<div style="font-size:10px;color:var(--muted);">Full ${r.monthBasisDays}d: ${cur}${r.fullMonthNet.toLocaleString('en-IN')}</div>` : ''}</td>
         <td><button class="btn btn-primary btn-xs" onclick="openBreakupModal('${r.emp.id}','${ym}')">Breakup / Slip</button></td>
       </tr>
     `;
@@ -4136,6 +4887,10 @@ function updateEmpRateInline(empId, val) {
   if (!emp) return;
   const oldRate = emp.rate;
   emp.rate = Number(val || 0);
+  delete emp.splitForRate;
+  delete emp.monthlyBasic;
+  delete emp.monthlyHra;
+  delete emp.monthlyErPf;
   logActivity('PAYROLL', 'Salary Rate Changed', emp.name, `₹${oldRate} → ₹${emp.rate} (${emp.wageType})`);
   const monthlyEquiv = emp.wageType === 'Daily' ? emp.rate * Number(state.settings.monthDays || 26) : emp.rate;
   emp.esic = monthlyEquiv <= 21000;
@@ -4186,16 +4941,23 @@ function openBreakupModal(empId, ym) {
     : document.getElementById('defaultCytoxSvg').outerHTML;
   const dojTxt = e.doj ? new Date(e.doj).toLocaleDateString('en-IN') : '—';
 
-  // Earnings: Actual (monthly) / Earned (this month) / Arrear / Total
-  const monthlyActual = e.wageType === 'Daily' ? Number(e.rate) * Number(st.monthDays || 26) : Number(e.rate);
+  // Earnings: Actual (monthly Cash Gross Col V) / Earned (pro-rated over Calendar Days) / Arrear / Total
+  const basisDays = getMonthBasisDays(ym);
+  const gInfo = getEmployeeSalarySplit(e, ym);
+  const ratio = (e.wageType === 'Daily' || basisDays <= 0) ? 1 : (r.payableDays / basisDays);
+  const aB = Math.round(gInfo.monthlyBasic);
+  const aH = Math.round(gInfo.monthlyHra);
+  const aS = Math.max(0, Math.round(gInfo.monthlyCashGross - gInfo.monthlyBasic - gInfo.monthlyHra));
+  const eB = Math.round(gInfo.monthlyBasic * ratio);
+  const eH = Math.round(gInfo.monthlyHra * ratio);
+  const eS = Math.max(0, r.baseEarned - eB - eH);
   const earn = [];
-  if (e.category === 'Staff') {
-    const bp = Number(st.staffBasicPct || 50) / 100, hp = Number(st.staffHraPctOfBasic || 0) / 100;
-    const aB = Math.round(monthlyActual * bp), aH = Math.round(aB * hp), aS = monthlyActual - aB - aH;
-    const eB = Math.round(r.baseEarned * bp), eH = Math.round(eB * hp), eS = r.baseEarned - eB - eH;
+  if (e.category === 'Staff' || aH > 0) {
     earn.push(['Basic', aB, eB, 0], ['HRA', aH, eH, 0], ['Special Allowance', aS, eS, 0]);
+  } else if (aS > 0) {
+    earn.push(['Basic Wages', aB, eB, 0], ['Special Allowance', aS, eS, 0]);
   } else {
-    earn.push(['Wages', monthlyActual, r.baseEarned, 0]);
+    earn.push(['Basic Wages', Math.round(gInfo.monthlyCashGross), r.baseEarned, 0]);
   }
   if (r.arrear) earn.push(['Arrear', 0, 0, r.arrear]);
   if (r.otPay) earn.push([`Overtime (${fmtOT(r.otHours)})`, 0, r.otPay, 0]);
@@ -4259,7 +5021,7 @@ function openBreakupModal(empId, ym) {
         <strong style="font-size:21px;">${cur}${fmt(r.netSalary)}</strong>
       </div>
 
-      <div class="formula-note">PF is calculated at 12% on ${cur}${fmt(r.pfWageBase)} (PF wage${st.pfCapMode !== 'ACTUAL' ? `, ceiling ${cur}${fmt(pfCeilingForMonth(ym))}` : ''}). ${erNote}</div>
+      <div class="formula-note">${gInfo.monthlyErPfInside > 0 ? `<b>New Gross (Col R): ${cur}${fmt(gInfo.enteredRate)}</b> = Cash Gross ${cur}${fmt(gInfo.monthlyCashGross)} + Employer PF ${cur}${fmt(gInfo.monthlyErPfInside)} • ` : ''}Salary Basis: <b>${r.payableDays} / ${basisDays} days</b> (${r.workedDays} Worked${r.effectiveWeeklyOffDays ? ` + ${r.effectiveWeeklyOffDays} Paid Sundays` : ''}${r.effectiveHolidayDays ? ` + ${r.effectiveHolidayDays} Paid Holidays` : ''}) • OT Basis: <b>1x Cash Gross ÷ ${basisDays}d ÷ ${Number(st.otDivisorHours || 8)}h</b> (0% PF/ESIC on OT) • PF: 12% on ${cur}${fmt(r.pfWageBase)}${st.pfCapMode !== 'ACTUAL' ? ` (cap ${cur}${fmt(pfCeilingForMonth(ym))})` : ''}. ${erNote}</div>
 
       <div style="display:flex;justify-content:space-between;margin-top:24px;font-size:12px;color:var(--muted);">
         <span>Employee Signature</span>
@@ -4273,15 +5035,124 @@ function openBreakupModal(empId, ym) {
 // ============================================================================
 // WHOLE-DAY HOLIDAY MODAL & TABLES
 // ============================================================================
+let selectedHolidayYear = String(new Date().getFullYear());
+
+function getPresetHaryanaHolidays(yr) {
+  const y = String(yr);
+  if (y === '2027') {
+    return [
+      { date: '2027-01-26', name: 'Republic Day', credit: 1, group: 'ALL' },
+      { date: '2027-03-22', name: 'Holi', credit: 1, group: 'ALL' },
+      { date: '2027-04-14', name: 'Dr. B.R. Ambedkar Jayanti', credit: 1, group: 'ALL' },
+      { date: '2027-08-15', name: 'Independence Day', credit: 1, group: 'ALL' },
+      { date: '2027-10-02', name: 'Mahatma Gandhi Jayanti', credit: 1, group: 'ALL' },
+      { date: '2027-10-09', name: 'Dussehra (Vijayadashami)', credit: 1, group: 'ALL' },
+      { date: '2027-10-29', name: 'Diwali (Deepavali)', credit: 1, group: 'ALL' },
+      { date: '2027-10-30', name: 'Vishwakarma Day / Govardhan Puja', credit: 1, group: 'ALL' },
+      { date: '2027-11-14', name: 'Guru Nanak Dev Jayanti', credit: 1, group: 'ALL' },
+      { date: '2027-12-25', name: 'Christmas Day', credit: 1, group: 'ALL' }
+    ];
+  }
+  if (y === '2026') {
+    return [
+      { date: '2026-01-26', name: 'Republic Day', credit: 1, group: 'ALL' },
+      { date: '2026-03-04', name: 'Holi', credit: 1, group: 'ALL' },
+      { date: '2026-04-14', name: 'Dr. B.R. Ambedkar Jayanti', credit: 1, group: 'ALL' },
+      { date: '2026-08-15', name: 'Independence Day', credit: 1, group: 'ALL' },
+      { date: '2026-10-02', name: 'Mahatma Gandhi Jayanti', credit: 1, group: 'ALL' },
+      { date: '2026-10-20', name: 'Dussehra', credit: 1, group: 'ALL' },
+      { date: '2026-11-09', name: 'Vishwakarma Day / Govardhan Puja', credit: 1, group: 'ALL' },
+      { date: '2026-11-24', name: 'Guru Nanak Dev Jayanti', credit: 1, group: 'ALL' },
+      { date: '2026-12-25', name: 'Christmas Day', credit: 1, group: 'ALL' }
+    ];
+  }
+  return [
+    { date: `${y}-01-26`, name: 'Republic Day', credit: 1, group: 'ALL' },
+    { date: `${y}-04-14`, name: 'Dr. B.R. Ambedkar Jayanti', credit: 1, group: 'ALL' },
+    { date: `${y}-08-15`, name: 'Independence Day', credit: 1, group: 'ALL' },
+    { date: `${y}-10-02`, name: 'Mahatma Gandhi Jayanti', credit: 1, group: 'ALL' },
+    { date: `${y}-12-25`, name: 'Christmas Day', credit: 1, group: 'ALL' }
+  ];
+}
+
+function getAvailableHolidayYears() {
+  const curY = new Date().getFullYear();
+  const ys = new Set([String(curY), String(curY - 1), '2026', '2027']);
+  (state.holidays || []).forEach(h => { if (h.date && h.date.length >= 4) ys.add(h.date.slice(0, 4)); });
+  Object.keys(state.holidayDocs || {}).forEach(y => ys.add(String(y)));
+  return Array.from(ys).sort((a, b) => b.localeCompare(a));
+}
+
+function syncHolidayYearDropdowns() {
+  const curY = String(new Date().getFullYear());
+  const years = getAvailableHolidayYears();
+  if (selectedHolidayYear !== 'ALL' && !years.includes(selectedHolidayYear)) {
+    selectedHolidayYear = curY;
+  }
+  const opts = years.map(y => {
+    const cnt = (state.holidays || []).filter(h => String(h.date || '').startsWith(y + '-')).length;
+    const tag = y === curY ? 'Current Year' : (Number(y) < Number(curY) ? 'Archived' : 'Upcoming');
+    return `<option value="${y}">${y} (${tag} • ${cnt})</option>`;
+  }).join('') + `<option value="ALL">All Saved Years (${(state.holidays || []).length})</option>`;
+
+  ['holidayYearFilterInline', 'holidayYearFilterModal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.innerHTML = opts;
+      el.value = selectedHolidayYear;
+    }
+  });
+}
+
+function onHolidayYearFilterChange(val) {
+  selectedHolidayYear = val || String(new Date().getFullYear());
+  const dInp = document.getElementById('newHolidayDate');
+  if (dInp && selectedHolidayYear !== 'ALL' && !String(dInp.value || '').startsWith(selectedHolidayYear)) {
+    dInp.value = `${selectedHolidayYear}-01-26`;
+  }
+  renderHolidays();
+}
+
 function openHolidayModal() {
+  const curY = String(new Date().getFullYear());
+  if (!selectedHolidayYear) selectedHolidayYear = curY;
+  const dInp = document.getElementById('newHolidayDate');
+  if (dInp && selectedHolidayYear !== 'ALL' && !String(dInp.value || '').startsWith(selectedHolidayYear)) {
+    dInp.value = `${selectedHolidayYear}-01-26`;
+  }
   renderHolidays();
   openModal('holidayModal');
 }
 
 function renderHolidays() {
-  const list = (state.holidays || []).sort((a, b) => a.date.localeCompare(b.date));
+  syncHolidayYearDropdowns();
+  const yr = selectedHolidayYear || String(new Date().getFullYear());
+  const list = (state.holidays || [])
+    .filter(h => yr === 'ALL' || String(h.date || '').startsWith(yr + '-'))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
   const inlineBody = document.getElementById('holidayTableBodyInline');
   const modalBody = document.getElementById('holidayTableBodyModal');
+
+  // Show attached circular PDF/Image banner if saved for the selected year
+  const docYear = yr === 'ALL' ? String(new Date().getFullYear()) : yr;
+  const docObj = (state.holidayDocs || {})[docYear];
+  const docHtml = docObj
+    ? `<div class="helper-box" style="margin:0;padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+         <span>📎 <strong>${docYear} Holiday Circular Attached:</strong> ${docObj.name} (${docObj.uploadedAt || ''})</span>
+         <span class="toolbar">
+           <button type="button" class="btn btn-blue btn-xs" onclick="viewHolidayCircular('${docYear}')">👁 View / Download</button>
+           ${isSuperAdmin() ? `<button type="button" class="btn btn-red btn-xs" onclick="removeHolidayCircular('${docYear}')">Remove</button>` : ''}
+         </span>
+       </div>`
+    : '';
+  ['holidayCircularBarInline', 'holidayCircularBarModal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.innerHTML = docHtml;
+      el.style.display = docObj ? 'block' : 'none';
+    }
+  });
 
   const rowsHtml = list.map(h => {
     const dayName = new Date(h.date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long' });
@@ -4298,7 +5169,7 @@ function renderHolidays() {
         <td>${isSuperAdmin() ? `<button class="btn btn-red btn-xs" onclick="deleteCompanyHoliday('${h.date}')">Remove</button>` : '—'}</td>
       </tr>
     `;
-  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No paid holidays added yet. Click "+ Add Whole-Day Holiday" above.</td></tr>';
+  }).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No paid holidays saved for ${yr}. Upload an Excel/CSV holiday list or click "+ Haryana ${yr}" above.</td></tr>`;
 
   const modalHtml = list.map(h => {
     const dayName = new Date(h.date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short' });
@@ -4314,7 +5185,7 @@ function renderHolidays() {
         <td>${isSuperAdmin() ? `<button class="btn btn-red btn-xs" onclick="deleteCompanyHoliday('${h.date}')">Del</button>` : '—'}</td>
       </tr>
     `;
-  }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No holidays added yet.</td></tr>';
+  }).join('') || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No holidays saved for ${yr}.</td></tr>`;
 
   if (inlineBody) inlineBody.innerHTML = rowsHtml;
   if (modalBody) modalBody.innerHTML = modalHtml;
@@ -4330,16 +5201,12 @@ function addCompanyHoliday() {
 
   state.holidays = (state.holidays || []).filter(h => h.date !== date);
   state.holidays.push({ date, name, credit, group });
+  selectedHolidayYear = date.slice(0, 4);
   logActivity('HOLIDAY', 'Added Paid Holiday', name, `Date: ${date} | Credit: +${credit} day | Group: ${group}`);
-
-  const ym = date.slice(0, 7);
-  document.getElementById('attMonthPicker').value = ym;
-  document.getElementById('payMonthPicker').value = ym;
-  document.getElementById('leaveMonthPicker').value = ym;
 
   saveState();
   renderAll();
-  alert(`Added ${credit === 1 ? 'Whole-Day' : 'Half-Day'} Paid Holiday "${name}" on ${date}! Payable Days & Salary updated automatically.`);
+  alert(`Added ${credit === 1 ? 'Whole-Day' : 'Half-Day'} Paid Holiday "${name}" on ${date}!`);
 }
 
 function deleteCompanyHoliday(date) {
@@ -4351,18 +5218,9 @@ function deleteCompanyHoliday(date) {
   renderAll();
 }
 
-function loadHaryana2026Holidays() {
-  const preset = [
-    { date: '2026-01-26', name: 'Republic Day', credit: 1, group: 'ALL' },
-    { date: '2026-03-04', name: 'Holi', credit: 1, group: 'ALL' },
-    { date: '2026-04-14', name: 'Dr. B.R. Ambedkar Jayanti', credit: 1, group: 'ALL' },
-    { date: '2026-08-15', name: 'Independence Day', credit: 1, group: 'ALL' },
-    { date: '2026-10-02', name: 'Mahatma Gandhi Jayanti', credit: 1, group: 'ALL' },
-    { date: '2026-10-20', name: 'Dussehra', credit: 1, group: 'ALL' },
-    { date: '2026-11-09', name: 'Vishwakarma Day / Govardhan Puja', credit: 1, group: 'ALL' },
-    { date: '2026-11-24', name: 'Guru Nanak Dev Jayanti', credit: 1, group: 'ALL' },
-    { date: '2026-12-25', name: 'Christmas Day', credit: 1, group: 'ALL' }
-  ];
+function loadHaryanaHolidaysForYear(yr) {
+  if (!requirePermission('SUPER_ADMIN', `Load Haryana ${yr} Holidays`)) return;
+  const preset = getPresetHaryanaHolidays(yr);
   const existingDates = new Set((state.holidays || []).map(h => h.date));
   let added = 0;
   preset.forEach(p => {
@@ -4371,9 +5229,685 @@ function loadHaryana2026Holidays() {
       added++;
     }
   });
+  selectedHolidayYear = String(yr);
+  logActivity('HOLIDAY', `Loaded Haryana ${yr} Holidays`, String(yr), `${added} new holidays added (existing years preserved)`);
   saveState();
   renderAll();
-  alert(`Added ${added} Haryana 2026 statutory paid holidays!`);
+  alert(`Loaded ${added} Haryana/Faridabad ${yr} paid holidays! (All previous years remain safely archived.)`);
+}
+
+function loadHaryana2026Holidays() { loadHaryanaHolidaysForYear(2026); }
+
+let pendingExtractedHolidays = [];
+let pendingHolidaySourceFile = null;
+
+function setHolidayUploadStatus(msg, isError = false) {
+  const el = document.getElementById('holidayUploadProgress');
+  if (!el) return;
+  if (!msg) { el.style.display = 'none'; el.textContent = ''; return; }
+  el.style.display = 'block';
+  el.style.color = isError ? 'var(--red)' : '#0369a1';
+  el.style.background = isError ? 'var(--red-soft)' : '#f0f9ff';
+  el.style.borderColor = isError ? '#fecaca' : '#bae6fd';
+  el.innerHTML = msg;
+}
+
+function loadExternalScriptOnce(url, globalCheck) {
+  return new Promise((resolve, reject) => {
+    try { if (globalCheck()) return resolve(); } catch (e) {}
+    const existing = document.querySelector(`script[src="${url}"]`);
+    if (existing) {
+      existing.addEventListener('load', () => resolve());
+      existing.addEventListener('error', () => reject(new Error('Could not load ' + url)));
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = url;
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Network blocked loading library: ' + url));
+    document.head.appendChild(s);
+  });
+}
+
+// Native offline Word (.docx) ZIP/XML table & paragraph extractor (zero libraries required!)
+async function parseDocxOfflineNative(arrayBuffer) {
+  const u8 = new Uint8Array(arrayBuffer);
+  const view = new DataView(arrayBuffer);
+  let eocdOffset = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
+  }
+  if (eocdOffset === -1) throw new Error('Not a valid .docx Word document.');
+
+  const cdEntries = view.getUint16(eocdOffset + 10, true);
+  let cdOffset = view.getUint32(eocdOffset + 16, true);
+  const decoder = new TextDecoder('utf-8');
+  let docXml = '';
+
+  for (let n = 0; n < cdEntries; n++) {
+    if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+    const compMethod = view.getUint16(cdOffset + 10, true);
+    const compSize = view.getUint32(cdOffset + 20, true);
+    const nameLen = view.getUint16(cdOffset + 28, true);
+    const extraLen = view.getUint16(cdOffset + 30, true);
+    const commentLen = view.getUint16(cdOffset + 32, true);
+    const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+    const fileName = decoder.decode(u8.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+    cdOffset += 46 + nameLen + extraLen + commentLen;
+
+    if (fileName === 'word/document.xml') {
+      const localNameLen = view.getUint16(localHeaderOffset + 26, true);
+      const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
+      const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+      const slice = u8.subarray(dataStart, dataStart + compSize);
+      if (compMethod === 0) {
+        docXml = decoder.decode(slice);
+      } else if (compMethod === 8) {
+        const ds = new DecompressionStream('deflate-raw');
+        docXml = await new Response(new Blob([slice]).stream().pipeThrough(ds)).text();
+      }
+      break;
+    }
+  }
+  if (!docXml) throw new Error('Could not find word/document.xml inside Word file.');
+
+  const xmlDoc = new DOMParser().parseFromString(docXml, 'application/xml');
+  const lines = [];
+  const trs = xmlDoc.getElementsByTagName('w:tr');
+  const handledParas = new Set();
+  for (let i = 0; i < trs.length; i++) {
+    const tcs = trs[i].getElementsByTagName('w:tc');
+    const cells = [];
+    for (let j = 0; j < tcs.length; j++) {
+      const ps = tcs[j].getElementsByTagName('w:p');
+      const cellParts = [];
+      for (let k = 0; k < ps.length; k++) {
+        handledParas.add(ps[k]);
+        const ts = ps[k].getElementsByTagName('w:t');
+        let txt = '';
+        for (let m = 0; m < ts.length; m++) txt += ts[m].textContent || '';
+        if (txt.trim()) cellParts.push(txt.trim());
+      }
+      cells.push(cellParts.join(' '));
+    }
+    const rowLine = cells.filter(Boolean).join(' | ');
+    if (rowLine) lines.push(rowLine);
+  }
+  const allPs = xmlDoc.getElementsByTagName('w:p');
+  for (let i = 0; i < allPs.length; i++) {
+    if (handledParas.has(allPs[i])) continue;
+    const ts = allPs[i].getElementsByTagName('w:t');
+    let txt = '';
+    for (let m = 0; m < ts.length; m++) txt += ts[m].textContent || '';
+    if (txt.trim()) lines.push(txt.trim());
+  }
+  return lines;
+}
+
+// PDF text + scanned-PDF OCR extractor (PDF.js + automatic Tesseract.js OCR fallback)
+async function extractLinesFromPdf(file) {
+  const buf = await file.arrayBuffer();
+  setHolidayUploadStatus('📄 Loading PDF reader...');
+  try {
+    await loadExternalScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', () => !!window.pdfjsLib);
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    const lines = [];
+    let totalChars = 0;
+
+    for (let p = 1; p <= Math.min(pdf.numPages, 10); p++) {
+      setHolidayUploadStatus(`📄 Reading PDF page ${p} of ${pdf.numPages}...`);
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      const yBuckets = [];
+      for (const item of tc.items) {
+        const str = String(item.str || '').trim();
+        if (!str) continue;
+        totalChars += str.length;
+        const y = Math.round(item.transform[5]);
+        const x = item.transform[4];
+        let bucket = yBuckets.find(b => Math.abs(b.y - y) <= 5);
+        if (!bucket) { bucket = { y, items: [] }; yBuckets.push(bucket); }
+        bucket.items.push({ x, str });
+      }
+      yBuckets.sort((a, b) => b.y - a.y);
+      yBuckets.forEach(b => {
+        b.items.sort((a, c) => a.x - c.x);
+        const lineText = b.items.map(i => i.str).join(' | ').trim();
+        if (lineText) lines.push(lineText);
+      });
+    }
+
+    if (totalChars < 25) {
+      setHolidayUploadStatus('🔍 Scanned PDF detected — running OCR on PDF pages...');
+      await loadExternalScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js', () => !!window.Tesseract);
+      const ocrLines = [];
+      for (let p = 1; p <= Math.min(pdf.numPages, 5); p++) {
+        setHolidayUploadStatus(`🔍 Running OCR on scanned PDF page ${p} of ${pdf.numPages}...`);
+        const page = await pdf.getPage(p);
+        const vp = page.getViewport({ scale: 2.0 });
+        const canvas = document.createElement('canvas');
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+        const res = await window.Tesseract.recognize(canvas, 'eng', {
+          logger: m => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              setHolidayUploadStatus(`🔍 OCR scanning PDF page ${p}: ${Math.round(m.progress * 100)}%`);
+            }
+          }
+        });
+        String(res.data.text || '').split(/\r?\n/).forEach(l => { if (l.trim()) ocrLines.push(l.trim()); });
+      }
+      return ocrLines;
+    }
+    return lines;
+  } catch (pdfErr) {
+    const rawStr = new TextDecoder('latin1').decode(new Uint8Array(buf));
+    const matches = rawStr.match(/\(([^()]{3,120})\)/g) || [];
+    const fallbackLines = matches.map(m => m.slice(1, -1).replace(/\\([()\\])/g, '$1').trim()).filter(Boolean);
+    if (fallbackLines.length > 0) return fallbackLines;
+    throw new Error('Could not read PDF (' + pdfErr.message + '). Ensure internet is connected for PDF/OCR reading, or upload Excel/CSV/DOCX.');
+  }
+}
+
+// Image (JPEG / PNG / WebP / BMP) OCR extractor using Tesseract.js
+async function extractLinesFromImage(file) {
+  setHolidayUploadStatus('🖼️ Loading OCR engine to read image...');
+  await loadExternalScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js', () => !!window.Tesseract);
+  const res = await window.Tesseract.recognize(file, 'eng', {
+    logger: m => {
+      if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+        setHolidayUploadStatus(`🔍 Scanning image text (OCR): ${Math.round(m.progress * 100)}%`);
+      }
+    }
+  });
+  return String(res.data.text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+}
+
+// Smart Universal Date & Holiday Occasion Parser for PDF, Image OCR, Word, TXT & CSV lines
+function extractHolidaysFromLines(lines, fallbackYear) {
+  const MONTHS = {
+    jan:'01', january:'01', feb:'02', february:'02', mar:'03', march:'03',
+    apr:'04', april:'04', may:'05', jun:'06', june:'06', jul:'07', july:'07',
+    aug:'08', august:'08', sep:'09', sept:'09', september:'09',
+    oct:'10', october:'10', nov:'11', november:'11', dec:'12', december:'12'
+  };
+  const WEEKDAY_RE = /\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b/gi;
+
+  let docYear = String(fallbackYear || new Date().getFullYear());
+  for (const l of lines.slice(0, 12)) {
+    const ym = l.match(/\b(202[4-9]|203[0-5])\b/);
+    if (ym) { docYear = ym[1]; break; }
+  }
+
+  const foundByDate = {};
+
+  for (const rawLine of lines) {
+    const line = String(rawLine || '').replace(/\u00A0/g, ' ').trim();
+    if (!line || line.length < 4) continue;
+
+    let dt = '';
+    let matchedSpan = '';
+
+    // 1. YYYY-MM-DD or YYYY/MM/DD
+    let m = line.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+    if (m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31) {
+      dt = `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+      matchedSpan = m[0];
+    }
+
+    // 2. DD-MM-YYYY or DD/MM/YYYY or DD.MM.YYYY or DD-MM-YY
+    if (!dt) {
+      m = line.match(/\b(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(20\d{2}|\d{2})\b/);
+      if (m) {
+        let dd = parseInt(m[1], 10), mm = parseInt(m[2], 10);
+        let yy = m[3].length === 2 ? ('20' + m[3]) : m[3];
+        if (mm > 12 && dd <= 12) { const tmp = dd; dd = mm; mm = tmp; }
+        if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+          dt = `${yy}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
+          matchedSpan = m[0];
+        }
+      }
+    }
+
+    // 3. DD Mon YYYY / DD-Mon-YYYY / 26th January, 2027 / 26 Jan
+    if (!dt) {
+      m = line.match(/\b(\d{1,2})(?:st|nd|rd|th)?[\s,.\-/]+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:[\s,.\-/]+(20\d{2}|\d{2}))?\b/i);
+      if (m) {
+        const dd = parseInt(m[1], 10);
+        const mm = MONTHS[m[2].toLowerCase()];
+        const yy = m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : docYear;
+        if (mm && dd >= 1 && dd <= 31) {
+          dt = `${yy}-${mm}-${String(dd).padStart(2,'0')}`;
+          matchedSpan = m[0];
+        }
+      }
+    }
+
+    // 4. Month DD, YYYY (e.g. January 26, 2027)
+    if (!dt) {
+      m = line.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[\s,.\-/]+(\d{1,2})(?:st|nd|rd|th)?(?:[\s,.\-/]+(20\d{2}|\d{2}))?\b/i);
+      if (m) {
+        const mm = MONTHS[m[1].toLowerCase()];
+        const dd = parseInt(m[2], 10);
+        const yy = m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : docYear;
+        if (mm && dd >= 1 && dd <= 31) {
+          dt = `${yy}-${mm}-${String(dd).padStart(2,'0')}`;
+          matchedSpan = m[0];
+        }
+      }
+    }
+
+    if (!dt) continue;
+
+    let rest = line.replace(matchedSpan, ' ');
+    rest = rest.replace(WEEKDAY_RE, ' ');
+    rest = rest.replace(/^\s*(?:sr\.?\s*no\.?|s\.?\s*no\.?)?\s*\d{1,2}\s*[.)|\-:]?\s*/i, ' ');
+    rest = rest.replace(/\b(national|gazetted|festival|restricted|optional|paid|holiday|mandatory|compulsory|yes|no|all)\b/gi, ' ');
+    const segments = rest.split(/[|\t]+/).map(s => s.replace(/^[\s\-–—:.,()]+|[\s\-–—:.,()]+$/g, '').trim()).filter(s => s.length >= 2 && !/^\d+(\.\d+)?$/.test(s));
+    let hName = segments.sort((a, b) => b.length - a.length)[0] || '';
+    if (!hName) hName = 'Company Paid Holiday';
+    const isHalf = /\bhalf[\s-]?day\b/i.test(line);
+    const group = /\bwork(?:er|men)\b/i.test(line) ? 'Worker' : (/\bstaff\b/i.test(line) ? 'Staff' : 'ALL');
+
+    foundByDate[dt] = { date: dt, name: hName, credit: isHalf ? 0.5 : 1, group, selected: true };
+  }
+
+  return Object.values(foundByDate).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function renderHolidayImportPreview() {
+  const box = document.getElementById('holidayImportPreviewBox');
+  const tbody = document.getElementById('holidayImportPreviewBody');
+  const titleEl = document.getElementById('holidayImportPreviewTitle');
+  if (!box || !tbody) return;
+  if (!pendingExtractedHolidays.length) {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+  const fname = pendingHolidaySourceFile ? pendingHolidaySourceFile.name : 'Uploaded File';
+  if (titleEl) titleEl.textContent = `Extracted ${pendingExtractedHolidays.length} Holiday(s) from ${fname}`;
+
+  tbody.innerHTML = pendingExtractedHolidays.map((h, idx) => `
+    <tr>
+      <td><input type="checkbox" ${h.selected !== false ? 'checked' : ''} onchange="pendingExtractedHolidays[${idx}].selected=this.checked"></td>
+      <td><input type="date" value="${h.date}" style="padding:4px 6px;font-size:12px;" onchange="pendingExtractedHolidays[${idx}].date=this.value"></td>
+      <td><input type="text" value="${String(h.name || '').replace(/"/g, '&quot;')}" style="width:100%;min-width:170px;padding:4px 6px;font-size:12px;" onchange="pendingExtractedHolidays[${idx}].name=this.value"></td>
+      <td>
+        <select style="padding:4px;font-size:12px;" onchange="pendingExtractedHolidays[${idx}].credit=Number(this.value)">
+          <option value="1" ${Number(h.credit || 1) === 1 ? 'selected' : ''}>Full (+1.0)</option>
+          <option value="0.5" ${Number(h.credit) === 0.5 ? 'selected' : ''}>Half (+0.5)</option>
+        </select>
+      </td>
+      <td>
+        <select style="padding:4px;font-size:12px;" onchange="pendingExtractedHolidays[${idx}].group=this.value">
+          <option value="ALL" ${(h.group || 'ALL') === 'ALL' ? 'selected' : ''}>All</option>
+          <option value="Worker" ${h.group === 'Worker' ? 'selected' : ''}>Workmen</option>
+          <option value="Staff" ${h.group === 'Staff' ? 'selected' : ''}>Staff</option>
+        </select>
+      </td>
+      <td><button type="button" class="btn btn-red btn-xs" onclick="pendingExtractedHolidays.splice(${idx},1);renderHolidayImportPreview();">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function addBlankHolidayPreviewRow() {
+  const yr = (selectedHolidayYear && selectedHolidayYear !== 'ALL') ? selectedHolidayYear : String(new Date().getFullYear());
+  pendingExtractedHolidays.push({ date: `${yr}-01-01`, name: 'New Holiday', credit: 1, group: 'ALL', selected: true });
+  renderHolidayImportPreview();
+}
+
+function cancelExtractedHolidays() {
+  pendingExtractedHolidays = [];
+  pendingHolidaySourceFile = null;
+  setHolidayUploadStatus('');
+  renderHolidayImportPreview();
+}
+
+function commitExtractedHolidays() {
+  if (!requirePermission('SUPER_ADMIN', 'Save Extracted Holidays')) return;
+  const chosen = pendingExtractedHolidays.filter(h => h.selected !== false && h.date && String(h.name || '').trim());
+  if (!chosen.length) return alert('Select at least one valid holiday row (with Date and Holiday Name).');
+
+  const yearsFound = Array.from(new Set(chosen.map(h => h.date.slice(0, 4)))).sort();
+  const byDate = {};
+  (state.holidays || []).forEach(h => { byDate[h.date] = h; });
+  chosen.forEach(h => {
+    byDate[h.date] = { date: h.date, name: String(h.name).trim(), credit: Number(h.credit || 1), group: h.group || 'ALL' };
+  });
+  state.holidays = Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
+  selectedHolidayYear = yearsFound[yearsFound.length - 1];
+
+  if (pendingHolidaySourceFile && pendingHolidaySourceFile.dataUrl) {
+    if (!state.holidayDocs || typeof state.holidayDocs !== 'object') state.holidayDocs = {};
+    state.holidayDocs[selectedHolidayYear] = {
+      name: pendingHolidaySourceFile.name,
+      mime: pendingHolidaySourceFile.mime,
+      dataUrl: pendingHolidaySourceFile.dataUrl,
+      uploadedAt: new Date().toLocaleDateString('en-IN')
+    };
+  }
+
+  const fname = pendingHolidaySourceFile ? pendingHolidaySourceFile.name : 'Uploaded File';
+  logActivity('HOLIDAY', 'Imported Holiday List', fname, `Saved ${chosen.length} holidays for year(s): ${yearsFound.join(', ')} (past years preserved)`);
+  pendingExtractedHolidays = [];
+  pendingHolidaySourceFile = null;
+  setHolidayUploadStatus('');
+  saveState();
+  renderAll();
+  alert(`✔ Saved ${chosen.length} paid holiday(s) for ${yearsFound.join(', ')}!\n\nAll previous years remain safely archived.`);
+}
+
+async function handleHolidayListUpload(ev) {
+  if (!requirePermission('SUPER_ADMIN', 'Upload Holiday List')) { ev.target.value = ''; return; }
+  const file = ev.target.files[0];
+  if (!file) return;
+
+  openModal('holidayModal');
+  setHolidayUploadStatus(`⏳ Reading "${file.name}"...`);
+
+  try {
+    const fname = file.name.toLowerCase();
+    const fallbackYr = (selectedHolidayYear && selectedHolidayYear !== 'ALL') ? selectedHolidayYear : String(new Date().getFullYear());
+    let extracted = [];
+
+    let fileDataUrl = '';
+    if (file.size <= 1500000) {
+      fileDataUrl = await new Promise(resolve => {
+        const rd = new FileReader();
+        rd.onload = () => resolve(rd.result || '');
+        rd.onerror = () => resolve('');
+        rd.readAsDataURL(file);
+      });
+    }
+    pendingHolidaySourceFile = { name: file.name, mime: file.type || 'application/octet-stream', dataUrl: fileDataUrl };
+
+    if (fname.endsWith('.xlsx') || fname.endsWith('.xls')) {
+      const buf = await file.arrayBuffer();
+      let sheets = {};
+      if (window.XLSX) {
+        const wb = window.XLSX.read(buf, { type: 'array', raw: false });
+        wb.SheetNames.forEach(sn => {
+          sheets[sn] = window.XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: false, defval: '' });
+        });
+      } else if (fname.endsWith('.xlsx')) {
+        sheets = await parseXlsxOfflineNative(buf);
+      } else {
+        throw new Error('Save legacy .xls as .xlsx or .csv and upload again.');
+      }
+      const lines = [];
+      Object.values(sheets).forEach(rows => {
+        (rows || []).forEach(row => {
+          const cells = (row || []).map(c => {
+            const normD = normalizeExcelDate(c);
+            return normD || String(c || '').trim();
+          }).filter(Boolean);
+          if (cells.length) lines.push(cells.join(' | '));
+        });
+      });
+      extracted = extractHolidaysFromLines(lines, fallbackYr);
+    } else if (fname.endsWith('.docx')) {
+      setHolidayUploadStatus(`📝 Extracting Word tables & paragraphs from "${file.name}"...`);
+      const lines = await parseDocxOfflineNative(await file.arrayBuffer());
+      extracted = extractHolidaysFromLines(lines, fallbackYr);
+    } else if (fname.endsWith('.pdf')) {
+      const lines = await extractLinesFromPdf(file);
+      extracted = extractHolidaysFromLines(lines, fallbackYr);
+    } else if (/\.(jpg|jpeg|png|webp|bmp|gif)$/i.test(fname) || (file.type && file.type.startsWith('image/'))) {
+      const lines = await extractLinesFromImage(file);
+      extracted = extractHolidaysFromLines(lines, fallbackYr);
+    } else if (fname.endsWith('.json')) {
+      const parsed = JSON.parse(await file.text());
+      const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.holidays) ? parsed.holidays : []);
+      extracted = arr.filter(h => h && h.date).map(h => ({
+        date: normalizeExcelDate(h.date) || String(h.date).slice(0, 10),
+        name: String(h.name || 'Company Paid Holiday').trim(),
+        credit: Number(h.credit) === 0.5 ? 0.5 : 1,
+        group: h.group || 'ALL',
+        selected: true
+      }));
+    } else {
+      const text = await file.text();
+      const rows = parseCsvToRows(text);
+      const lines = rows.map(r => r.join(' | '));
+      extracted = extractHolidaysFromLines(lines, fallbackYr);
+    }
+
+    if (!extracted.length) {
+      setHolidayUploadStatus(`⚠ Could not automatically detect holiday dates inside "${file.name}". You can still add rows manually below or upload a clearer image / Excel / CSV.`, true);
+      pendingExtractedHolidays = [{ date: `${fallbackYr}-01-26`, name: 'Republic Day', credit: 1, group: 'ALL', selected: true }];
+      renderHolidayImportPreview();
+      return;
+    }
+
+    pendingExtractedHolidays = extracted;
+    setHolidayUploadStatus(`✔ Found <b>${extracted.length}</b> holiday date(s) in "${file.name}"! Verify the table below and click <b>Confirm &amp; Save Selected</b>.`);
+    renderHolidayImportPreview();
+  } catch (err) {
+    setHolidayUploadStatus('Holiday Upload Error: ' + err.message, true);
+  } finally {
+    ev.target.value = '';
+  }
+}
+
+// ============================================================================
+// FARIDABAD SALARY MASTER TALLY & 1-CLICK SYNC (OCT 2026 SHEET — FARIDABAD ONLY)
+// ============================================================================
+let fbdTallyRowsCache = [];
+
+function findHrmsEmployeeForFbdMaster(rec) {
+  return matchFbdMasterForList(state.employees, rec);
+}
+
+function openFbdSalaryTallyModal() {
+  if (!requirePermission('SUPER_ADMIN', 'Tally & Sync Faridabad Salary Master')) return;
+  const cur = state.settings.currency || '₹';
+  let matchedCnt = 0, diffCnt = 0, newCnt = 0;
+
+  fbdTallyRowsCache = FARIDABAD_OCT2026_MASTER.map((rec, idx) => {
+    const emp = findHrmsEmployeeForFbdMaster(rec);
+    const diffs = [];
+    if (emp) {
+      matchedCnt++;
+      if (Math.abs(Number(emp.rate || 0) - rec.rate) >= 1) diffs.push(`Gross: ${cur}${emp.rate} → ${cur}${rec.rate}`);
+      if (!!emp.rateIncludesErPf !== !!rec.rateIncludesErPf) diffs.push(rec.rateIncludesErPf ? 'Incl. Er.PF' : 'Excl. Er.PF');
+      if (emp.category !== rec.category) diffs.push(`Cat: ${emp.category} → ${rec.category}`);
+      if (!!emp.pf !== !!rec.pf) diffs.push(`PF: ${emp.pf ? 'Y' : 'N'} → ${rec.pf ? 'Y' : 'N'}`);
+      if (!!emp.esic !== !!rec.esic) diffs.push(`ESIC: ${emp.esic ? 'Y' : 'N'} → ${rec.esic ? 'Y' : 'N'}`);
+      if (Math.abs(Number(emp.monthlyBasic || 0) - rec.monthlyBasic) >= 1) diffs.push(`Basic: ${cur}${rec.monthlyBasic}`);
+      if (Math.abs(Number(emp.monthlyHra || 0) - rec.monthlyHra) >= 1) diffs.push(`HRA: ${cur}${rec.monthlyHra}`);
+      if (Number(emp.defaultTds || 0) !== rec.defaultTds) diffs.push(`TDS: ${cur}${rec.defaultTds}`);
+      if (diffs.length) diffCnt++;
+    } else {
+      newCnt++;
+    }
+    return {
+      idx, rec, emp,
+      diffs,
+      selected: !!(emp && diffs.length > 0)
+    };
+  });
+
+  document.getElementById('fbdTallySummaryBox').innerHTML =
+    `<strong>Faridabad October 2026 Master Sheet Tally (All 3 Tabs Reconciled):</strong> ` +
+    `<b>${FARIDABAD_OCT2026_MASTER.length}</b> active Faridabad employees verified (<b>0</b> Rajkot rows) • ` +
+    `<span style="color:var(--green);font-weight:700;">✔ ${matchedCnt} matched in HRMS</span> ` +
+    `(<span style="color:var(--amber);font-weight:700;">${diffCnt} differ</span>) • ` +
+    `<span style="color:var(--muted);">${newCnt} not in HRMS yet</span>. ` +
+    `Staff use <b>Col R New Gross</b> (e.g. Biswa Nandi <b>₹72,225</b> → Cash ₹69,225 → Take-Home <b>₹66,190</b>).`;
+
+  renderFbdTallyTable();
+  openModal('fbdSalaryTallyModal');
+}
+
+function renderFbdTallyTable() {
+  const cur = state.settings.currency || '₹';
+  const tbody = document.getElementById('fbdTallyTableBody');
+  if (!tbody) return;
+  tbody.innerHTML = fbdTallyRowsCache.map((item, i) => {
+    const r = item.rec;
+    const e = item.emp;
+    const curInfo = e
+      ? `<strong>${cur}${Number(e.rate || 0).toLocaleString('en-IN')}</strong> <span style="font-size:11px;color:var(--muted);">(${e.category})</span><div style="font-size:11px;color:var(--muted);">${e.pf ? 'PF' : 'No PF'} • ${e.esic ? 'ESIC' : 'No ESIC'}${e.rateIncludesErPf ? ' • Incl ErPF' : ''}</div>`
+      : `<span class="badge b-muted">Not in HRMS</span>`;
+    const masterSplit = `<strong>Gross: ${cur}${r.rate.toLocaleString('en-IN')}</strong>${r.monthlyErPf > 0 ? ` <span style="font-size:11px;color:var(--accent);">(Cash ${cur}${r.cashGross.toLocaleString('en-IN')})</span>` : ''}<div style="font-size:11px;color:var(--muted);">B: ${cur}${r.monthlyBasic.toLocaleString('en-IN')} • H: ${cur}${r.monthlyHra.toLocaleString('en-IN')} • Oct Net: <b>${cur}${r.octNetPay.toLocaleString('en-IN')}</b></div>`;
+    const masterFlags = `${r.pf ? '<span class="badge b-info">PF</span> ' : ''}${r.esic ? '<span class="badge b-warn">ESIC</span> ' : ''}${r.lwf ? '<span class="badge b-muted">LWF</span> ' : ''}${r.defaultTds > 0 ? `<span class="badge b-absent">TDS ${cur}${r.defaultTds.toLocaleString('en-IN')}</span>` : ''}` || '<span class="badge b-muted">No PF/ESIC</span>';
+    const statusCell = !e
+      ? `<span class="badge b-muted">New (Tick to Add)</span>`
+      : (item.diffs.length
+          ? `<div style="font-size:11.5px;color:#b45309;font-weight:700;">${item.diffs.join(' • ')}</div>`
+          : `<span class="badge b-present">✔ Exact Match</span>`);
+    return `
+      <tr>
+        <td><input type="checkbox" ${item.selected ? 'checked' : ''} onchange="fbdTallyRowsCache[${i}].selected=this.checked"></td>
+        <td><strong>${r.name}</strong><div style="font-size:11px;color:var(--muted);">${r.subCat} • ${r.desig || 'Faridabad'}</div></td>
+        <td>${e ? `<strong>${e.name}</strong>` : '<span style="color:var(--muted);">—</span>'}</td>
+        <td>${curInfo}</td>
+        <td>${masterSplit}</td>
+        <td>${masterFlags}</td>
+        <td>${statusCell}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function toggleAllFbdTallyChecks(mode) {
+  fbdTallyRowsCache.forEach(item => {
+    if (mode === 'MATCHED') item.selected = !!item.emp;
+    else if (mode === 'DIFF') item.selected = !!(item.emp && item.diffs.length > 0);
+    else if (mode === 'ALL') item.selected = true;
+    else item.selected = false;
+  });
+  renderFbdTallyTable();
+}
+
+function applySelectedFbdSalaryMaster() {
+  if (!requirePermission('SUPER_ADMIN', 'Apply Faridabad Salary Master')) return;
+  const chosen = fbdTallyRowsCache.filter(x => x.selected);
+  if (!chosen.length) return alert('No rows selected to apply.');
+
+  let updated = 0, added = 0;
+  for (const item of chosen) {
+    const r = item.rec;
+    if (item.emp) {
+      applyFbdRecordToEmployee(item.emp, r);
+      updated++;
+    } else {
+      state.employees.push({
+        id: 'EMP_FBD_' + Date.now().toString(36) + '_' + (added + 1),
+        name: r.name,
+        category: r.category,
+        fieldMode: r.name.toLowerCase().includes('sandeep chopra') ? 'FIELD' : 'BIOMETRIC',
+        allowOd: r.category === 'Staff',
+        allowConveyance: r.category === 'Staff',
+        conveyanceRate: 0,
+        conveyanceMode: 'PRO_RATA',
+        dept: r.dept || (r.category === 'Staff' ? 'Staff' : 'Production'),
+        desig: r.desig || (r.category === 'Staff' ? 'Executive' : 'Operator'),
+        shiftId: r.category === 'Staff' ? 'SH_STAFF' : 'SH_GEN',
+        wageType: 'Monthly',
+        rate: r.rate,
+        rateIncludesErPf: !!r.rateIncludesErPf,
+        monthlyErPf: Number(r.monthlyErPf || 0),
+        monthlyBasic: r.monthlyBasic,
+        monthlyHra: r.monthlyHra,
+        splitForRate: r.rate,
+        otMult: 1.0,
+        doj: r.doj,
+        pan: r.pan,
+        uan: r.uan,
+        bankName: r.bankName,
+        bankAcc: r.bankAcc,
+        ifsc: r.ifsc,
+        pf: r.pf,
+        esic: r.esic,
+        lwf: r.lwf,
+        defaultTds: r.defaultTds,
+        active: true,
+        elOpening: r.category === 'Staff' ? 2 : 0,
+        compOffOpening: 0
+      });
+      added++;
+    }
+  }
+
+  state.settings.fbdSalarySyncVersion = 6;
+  logActivity('PAYROLL', 'Synced Faridabad Salary Master', 'Oct 2026 Master Sheet (3 Tabs)', `Updated ${updated} existing + Added ${added} new Faridabad employees`);
+  saveState();
+  populateEmployeeDropdowns();
+  closeModal('fbdSalaryTallyModal');
+  renderAll();
+  alert(`✔ Faridabad Salary Master Applied!\n\n• Updated: ${updated} existing employee(s)\n• Added: ${added} new Faridabad employee(s)\n\nAll punches, leaves, and portal logins are untouched. Click Tab 5 → "Push Local → Cloud" if you want to sync immediately.`);
+}
+
+function handleHolidayCircularAttach(ev) {
+  if (!requirePermission('SUPER_ADMIN', 'Attach Holiday Circular')) { ev.target.value = ''; return; }
+  const file = ev.target.files[0];
+  if (!file) return;
+  if (file.size > 1500000) {
+    ev.target.value = '';
+    return alert('Circular file is larger than 1.5 MB. Please compress the PDF/image first so cloud sync stays fast.');
+  }
+  const yr = (selectedHolidayYear && selectedHolidayYear !== 'ALL') ? selectedHolidayYear : String(new Date().getFullYear());
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (!state.holidayDocs || typeof state.holidayDocs !== 'object') state.holidayDocs = {};
+    state.holidayDocs[yr] = {
+      name: file.name,
+      mime: file.type || 'application/octet-stream',
+      dataUrl: reader.result,
+      uploadedAt: new Date().toLocaleDateString('en-IN')
+    };
+    logActivity('HOLIDAY', 'Attached Holiday Circular', `${yr} — ${file.name}`, 'Saved for reference');
+    saveState();
+    renderHolidays();
+    alert(`✔ Attached "${file.name}" as the ${yr} Holiday Circular! (Note: To auto-apply dates in salary, also add/upload the dates via Excel/CSV or "+ Add Holiday".)`);
+  };
+  reader.readAsDataURL(file);
+  ev.target.value = '';
+}
+
+function viewHolidayCircular(yr) {
+  const docObj = (state.holidayDocs || {})[yr];
+  if (!docObj || !docObj.dataUrl) return;
+  const a = document.createElement('a');
+  a.href = docObj.dataUrl;
+  a.download = docObj.name || `Cytox_Holidays_${yr}`;
+  a.click();
+}
+
+function removeHolidayCircular(yr) {
+  if (!requirePermission('SUPER_ADMIN', 'Remove Holiday Circular')) return;
+  if (!state.holidayDocs || !state.holidayDocs[yr]) return;
+  if (!confirm(`Remove attached holiday circular for ${yr}?`)) return;
+  delete state.holidayDocs[yr];
+  saveState();
+  renderHolidays();
+}
+
+function downloadHolidayTemplateCSV() {
+  const yr = (selectedHolidayYear && selectedHolidayYear !== 'ALL') ? selectedHolidayYear : String(new Date().getFullYear());
+  const rows = [
+    ['Date', 'Holiday Name', 'Credit', 'Group'],
+    ...getPresetHaryanaHolidays(yr).map(h => [h.date, h.name, h.credit, h.group])
+  ];
+  downloadCSV(rows, `Cytox_Holiday_Template_${yr}.csv`);
+}
+
+function exportHolidaysCSV() {
+  const yr = selectedHolidayYear || String(new Date().getFullYear());
+  const list = (state.holidays || [])
+    .filter(h => yr === 'ALL' || String(h.date || '').startsWith(yr + '-'))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const rows = [['Date', 'Day', 'Holiday Name', 'Credit', 'Group']];
+  list.forEach(h => {
+    const dayName = new Date(h.date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long' });
+    rows.push([h.date, dayName, h.name, h.credit || 1, h.group || 'ALL']);
+  });
+  downloadCSV(rows, `Cytox_Paid_Holidays_${yr}.csv`);
 }
 
 // ============================================================================
@@ -5086,6 +6620,9 @@ function openEmpModal(empId = '') {
     document.getElementById('empBankNameInput').value = e.bankName || '';
     document.getElementById('empBankAccInput').value = e.bankAcc || '';
     document.getElementById('empIfscInput').value = e.ifsc || '';
+    if (document.getElementById('empMonthlyBasicInput')) document.getElementById('empMonthlyBasicInput').value = (e.monthlyBasic !== undefined && e.monthlyBasic !== null && e.monthlyBasic !== '') ? e.monthlyBasic : '';
+    if (document.getElementById('empMonthlyHraInput')) document.getElementById('empMonthlyHraInput').value = (e.monthlyHra !== undefined && e.monthlyHra !== null && e.monthlyHra !== '') ? e.monthlyHra : '';
+    if (document.getElementById('empDefaultTdsInput')) document.getElementById('empDefaultTdsInput').value = (e.defaultTds !== undefined && e.defaultTds !== null && Number(e.defaultTds) > 0) ? e.defaultTds : '';
     document.getElementById('empPfPctInput').value = (e.pfWagePct !== undefined && e.pfWagePct !== null) ? e.pfWagePct : '';
     document.getElementById('empShiftInput').value = e.shiftId;
     document.getElementById('empWageTypeInput').value = e.wageType;
@@ -5104,6 +6641,7 @@ function openEmpModal(empId = '') {
     document.getElementById('empPortalPwdInput').dataset.clearFlag = '0';
     document.getElementById('empPortalPwdInput').placeholder = e.portalPassword ? 'Password set (enter new to change)' : 'No password set yet';
     document.getElementById('empPfInput').checked = !!e.pf;
+    if (document.getElementById('empRateInclErPfInput')) document.getElementById('empRateInclErPfInput').checked = !!e.rateIncludesErPf;
     document.getElementById('empEsicInput').checked = !!e.esic;
     document.getElementById('empActiveInput').checked = e.active !== false;
   } else {
@@ -5114,7 +6652,7 @@ function openEmpModal(empId = '') {
     document.getElementById('empNameInput').value = '';
     document.getElementById('empDeptInput').value = '';
     document.getElementById('empDesigInput').value = '';
-    ['empDojInput','empDolInput','empPanInput','empUanInput','empBankNameInput','empBankAccInput','empIfscInput','empPfPctInput'].forEach(i => document.getElementById(i).value = '');
+    ['empDojInput','empDolInput','empPanInput','empUanInput','empBankNameInput','empBankAccInput','empIfscInput','empMonthlyBasicInput','empMonthlyHraInput','empDefaultTdsInput','empPfPctInput'].forEach(i => { const el = document.getElementById(i); if (el) el.value = ''; });
     document.getElementById('empShiftInput').value = 'SH_GEN';
     document.getElementById('empWageTypeInput').value = 'Monthly';
     document.getElementById('empRateInput').value = '18000';
@@ -5131,6 +6669,7 @@ function openEmpModal(empId = '') {
     document.getElementById('empPortalPwdInput').dataset.clearFlag = '0';
     document.getElementById('empPortalPwdInput').placeholder = 'Leave blank to let staff set on 1st login';
     document.getElementById('empPfInput').checked = true;
+    if (document.getElementById('empRateInclErPfInput')) document.getElementById('empRateInclErPfInput').checked = false;
     document.getElementById('empEsicInput').checked = true;
     document.getElementById('empActiveInput').checked = true;
   }
@@ -5159,6 +6698,7 @@ function onEmpCategoryChange(keepShift = false) {
   document.getElementById('empFieldModeGroup').style.display = isStaff ? 'flex' : 'none';
   document.getElementById('staffPolicyNotice').style.display = isStaff ? 'block' : 'none';
   document.getElementById('workerOdBox').style.display = isStaff ? 'none' : 'flex';
+  if (document.getElementById('staffCtcBox')) document.getElementById('staffCtcBox').style.display = isStaff ? 'flex' : 'none';
   if (!keepShift) {
     document.getElementById('empShiftInput').value = isStaff ? 'SH_STAFF' : 'SH_GEN';
     document.getElementById('empAllowConvInput').checked = isStaff;
@@ -5195,8 +6735,13 @@ function saveEmployee() {
     bankName: document.getElementById('empBankNameInput').value.trim(),
     bankAcc: document.getElementById('empBankAccInput').value.trim(),
     ifsc: document.getElementById('empIfscInput').value.trim().toUpperCase(),
+    monthlyBasic: (!document.getElementById('empMonthlyBasicInput') || document.getElementById('empMonthlyBasicInput').value === '') ? undefined : Number(document.getElementById('empMonthlyBasicInput').value),
+    splitForRate: rate,
+    monthlyHra: (!document.getElementById('empMonthlyHraInput') || document.getElementById('empMonthlyHraInput').value === '') ? undefined : Number(document.getElementById('empMonthlyHraInput').value),
+    defaultTds: (!document.getElementById('empDefaultTdsInput') || document.getElementById('empDefaultTdsInput').value === '') ? 0 : Number(document.getElementById('empDefaultTdsInput').value),
     pfWagePct: document.getElementById('empPfPctInput').value === '' ? undefined : Number(document.getElementById('empPfPctInput').value),
     pf: document.getElementById('empPfInput').checked,
+    rateIncludesErPf: cat === 'Staff' && !!(document.getElementById('empRateInclErPfInput') && document.getElementById('empRateInclErPfInput').checked),
     esic: document.getElementById('empEsicInput').checked,
     active: document.getElementById('empActiveInput').checked,
     elOpening: 0,
@@ -5223,6 +6768,8 @@ function saveEmployee() {
       else obj.portalPassword = state.employees[idx].portalPassword || '';
       state.employees[idx] = Object.assign({}, state.employees[idx], obj);
       if (obj.pfWagePct === undefined) delete state.employees[idx].pfWagePct;
+      if (obj.monthlyBasic === undefined) delete state.employees[idx].monthlyBasic;
+      if (obj.monthlyHra === undefined) delete state.employees[idx].monthlyHra;
     }
   } else {
     if (state.employees.some(e => e.id === id)) return alert('Biometric User ID already exists!');
@@ -5336,8 +6883,9 @@ function saveLeaveEntry() {
   if (emp.category === 'Worker' && (type === 'EL' || type === 'COMP_OFF' || type === 'SHORT_LEAVE')) {
     return alert('Earned Leave, Comp-Off, and Short Leave are for Staff only.');
   }
+  // Admin/HR can apply OD for any employee (auto-enables allowOd if applied to a workman)
   if (emp.category === 'Worker' && (type === 'OD_FULL' || type === 'OD_HALF' || type === 'OD_PARTIAL') && !emp.allowOd) {
-    return alert('OD is not enabled for this Workman.');
+    emp.allowOd = true;
   }
 
   state.leaves = state.leaves.filter(l => !(l.empId === empId && l.date === date));
@@ -5370,11 +6918,96 @@ function saveElAdjustment() {
   renderAll();
 }
 
+
+function autoAllotStaffElForMonth(pickerId) {
+  if (!canManageLeaveOd()) return requirePermission('ADMIN', 'Auto-Allot Staff EL');
+  const ym = document.getElementById(pickerId)?.value || document.getElementById('payMonthPicker').value;
+  if (!ym) return;
+  const staffEmps = state.employees.filter(e => e.active && e.category === 'Staff');
+  const plan = [];
+  for (const emp of staffEmps) {
+    const att = computeEmployeeMonthAttendance(emp, ym);
+    const fullAbsentRows = att.dailyRows.filter(r => r.absentUnits === 1 && !r.manualLeaveType && !r.isHolidayRow && !r.isSundayRow);
+    if (!fullAbsentRows.length) continue;
+    const led = computeStaffLeaveAndCompOff(emp, ym);
+    const availEl = Math.floor(Math.max(0, led.closingEl));
+    if (availEl <= 0) continue;
+    const toAllot = fullAbsentRows.slice(0, availEl);
+    if (toAllot.length) plan.push({ emp, dates: toAllot.map(r => r.date), availEl });
+  }
+  if (!plan.length) {
+    return alert(`No Staff full-day absences with available EL balance found in ${ym}.\n(Note: Half-day short punches or missing-out holds can be reviewed individually in Tab 1 → Daily Log.)`);
+  }
+  const summaryLines = plan.map(p => `• ${p.emp.name}: +${p.dates.length} EL (${p.dates.join(', ')}) [Avail: ${p.availEl}]`).join('\n');
+  if (!confirm(`Auto-Allot Earned Leave (EL) for ${ym}?\n\n${summaryLines}\n\nPress OK to apply EL and update salary payable days.`)) return;
+
+  let totalApplied = 0;
+  for (const p of plan) {
+    for (const dt of p.dates) {
+      state.leaves = state.leaves.filter(l => !(l.empId === p.emp.id && l.date === dt));
+      state.leaves.push({ id: 'LV_AUTO_' + Date.now() + '_' + totalApplied, empId: p.emp.id, date: dt, type: 'EL', note: 'Auto-Allotted EL (Staff Leave)' });
+      totalApplied++;
+    }
+    logActivity('LEAVE_OD', 'Auto-Allotted Staff EL', p.emp.name, `Month ${ym}: ${p.dates.length} day(s) — ${p.dates.join(', ')}`);
+  }
+  saveState();
+  renderAll();
+  alert(`✔ Allotted ${totalApplied} Earned Leave day(s) across ${plan.length} Staff member(s) for ${ym}!`);
+}
+
+function revertAutoAllottedElForMonth(pickerId) {
+  if (!canManageLeaveOd()) return requirePermission('ADMIN', 'Revert Auto-Allotted EL');
+  const ym = document.getElementById(pickerId)?.value || document.getElementById('payMonthPicker')?.value || document.getElementById('attMonthPicker')?.value || '';
+  const isAutoEl = l => l && l.type === 'EL' && (
+    String(l.id || '').startsWith('LV_AUTO_') ||
+    String(l.note || '').toLowerCase().includes('auto-allotted el')
+  );
+
+  let targetLeaves = (state.leaves || []).filter(l => (!ym || String(l.date || '').startsWith(ym)) && isAutoEl(l));
+  let scopeLabel = ym || 'All Months';
+
+  if (!targetLeaves.length) {
+    const allAuto = (state.leaves || []).filter(isAutoEl);
+    if (!allAuto.length) {
+      return alert(`No Auto-Allotted EL entries found${ym ? ' for ' + ym : ''}.\n(Manually applied EL entries can be removed individually in Tab 3 → Leave Records, or use "↶ Undo" in the top bar for other recent changes.)`);
+    }
+    const foundMonths = Array.from(new Set(allAuto.map(l => String(l.date || '').slice(0, 7)))).sort().join(', ');
+    if (!confirm(`No Auto-Allotted EL found in ${ym}, but ${allAuto.length} Auto-Allotted EL entry/entries exist in: ${foundMonths}.\n\nRevert those ${allAuto.length} Auto-Allotted EL entries?`)) return;
+    targetLeaves = allAuto;
+    scopeLabel = foundMonths;
+  }
+
+  // Group preview by employee
+  const byEmp = {};
+  targetLeaves.forEach(l => {
+    const emp = state.employees.find(e => e.id === l.empId);
+    const nm = emp ? emp.name : l.empId;
+    if (!byEmp[nm]) byEmp[nm] = [];
+    byEmp[nm].push(l.date);
+  });
+  const previewLines = Object.keys(byEmp).sort().map(nm => `• ${nm}: restore ${byEmp[nm].length} EL (${byEmp[nm].sort().join(', ')})`).join('\n');
+
+  if (!confirm(`Undo / Revert ${targetLeaves.length} Auto-Allotted EL entry/entries (${scopeLabel})?\n\n${previewLines}\n\nPress OK to remove these Auto-Allotted ELs and restore exact EL balances (manual leaves & punches stay untouched).`)) return;
+
+  const removeIds = new Set(targetLeaves.map(l => l.id));
+  state.leaves = (state.leaves || []).filter(l => !removeIds.has(l.id));
+  logActivity('UNDO', 'Reverted Auto-Allotted EL', scopeLabel, `Removed ${targetLeaves.length} auto-allotted EL day(s) across ${Object.keys(byEmp).length} Staff`);
+  saveState();
+  renderAll();
+  alert(`✔ Reverted ${targetLeaves.length} Auto-Allotted EL day(s) across ${Object.keys(byEmp).length} Staff member(s)!\n\nAll Earned Leave balances and attendance days are back to their original state. Click Tab 5 → "Push Local → Cloud" if you want to sync immediately.`);
+}
+
+
 // Settings & Shifts
 function renderSettings() {
   const s = state.settings;
   document.getElementById('cfgCompanyName').value = s.companyName;
+  if (document.getElementById('cfgSalaryDaysBasis')) document.getElementById('cfgSalaryDaysBasis').value = s.salaryDaysBasis || 'CALENDAR';
   document.getElementById('cfgMonthDays').value = s.monthDays;
+  if (document.getElementById('cfgOtDivisorHours')) document.getElementById('cfgOtDivisorHours').value = Number(s.otDivisorHours || 8);
+  if (document.getElementById('cfgOtRoundingMode')) document.getElementById('cfgOtRoundingMode').value = s.otRoundingMode || 'HALF_HOUR';
+  if (document.getElementById('cfgWorkerBasicFloor')) document.getElementById('cfgWorkerBasicFloor').value = Number(s.workerBasicFloor || 15500);
+  toggleCfgMonthDaysState();
   document.getElementById('cfgWorkerGrace').value = s.workerGraceMins;
   document.getElementById('cfgStaffGrace').value = s.staffGraceMins;
   document.getElementById('cfgFullAttBonus').value = s.fullAttendanceBonus;
@@ -5390,6 +7023,7 @@ function renderSettings() {
   document.getElementById('cfgStaffBasicPct').value = s.staffBasicPct;
   document.getElementById('cfgStaffHraPct').value = s.staffHraPctOfBasic;
   document.getElementById('cfgEsicLimit').value = s.esicThreshold;
+  if (document.getElementById('cfgEsicBaseMode')) document.getElementById('cfgEsicBaseMode').value = s.esicBaseMode || 'FLOOR_15500';
   document.getElementById('cfgTrackErEsic').value = s.trackEmployerEsic ? 'yes' : 'no';
   document.getElementById('cfgLwfOn').value = s.lwfEnabled === false ? 'no' : 'yes';
   document.getElementById('cfgLwfRate').value = s.lwfRatePct;
@@ -5419,10 +7053,20 @@ function renderSettings() {
   }).join('');
 }
 
+function toggleCfgMonthDaysState() {
+  const b = document.getElementById('cfgSalaryDaysBasis');
+  const m = document.getElementById('cfgMonthDays');
+  if (b && m) m.disabled = (b.value !== 'FIXED_26');
+}
+
 function savePolicySettings() {
   if (!requirePermission('SUPER_ADMIN', 'Save Company Rules')) return;
   state.settings.companyName = document.getElementById('cfgCompanyName').value.trim() || 'Cytox India Private Limited';
+  if (document.getElementById('cfgSalaryDaysBasis')) state.settings.salaryDaysBasis = document.getElementById('cfgSalaryDaysBasis').value || 'CALENDAR';
   state.settings.monthDays = Number(document.getElementById('cfgMonthDays').value) || 26;
+  if (document.getElementById('cfgOtDivisorHours')) state.settings.otDivisorHours = Number(document.getElementById('cfgOtDivisorHours').value) || 8;
+  if (document.getElementById('cfgOtRoundingMode')) state.settings.otRoundingMode = document.getElementById('cfgOtRoundingMode').value || 'HALF_HOUR';
+  if (document.getElementById('cfgWorkerBasicFloor')) state.settings.workerBasicFloor = Number(document.getElementById('cfgWorkerBasicFloor').value) || 15500;
   state.settings.workerGraceMins = Number(document.getElementById('cfgWorkerGrace').value) || 0;
   state.settings.staffGraceMins = Number(document.getElementById('cfgStaffGrace').value) || 0;
   state.settings.fullAttendanceBonus = Number(document.getElementById('cfgFullAttBonus').value) || 0;
@@ -5444,6 +7088,7 @@ function savePolicySettings() {
   state.settings.staffBasicPct = Number(document.getElementById('cfgStaffBasicPct').value) || 50;
   state.settings.staffHraPctOfBasic = Number(document.getElementById('cfgStaffHraPct').value) || 0;
   state.settings.esicThreshold = Number(document.getElementById('cfgEsicLimit').value) || 21000;
+  if (document.getElementById('cfgEsicBaseMode')) state.settings.esicBaseMode = document.getElementById('cfgEsicBaseMode').value || 'FLOOR_15500';
   state.settings.trackEmployerEsic = document.getElementById('cfgTrackErEsic').value === 'yes';
   state.settings.lwfEnabled = document.getElementById('cfgLwfOn').value !== 'no';
   state.settings.lwfRatePct = Number(document.getElementById('cfgLwfRate').value) || 0.2;
@@ -6205,7 +7850,7 @@ function exportAttendanceCSV() {
   const rows = [['Date', 'EmpID', 'Name', 'Category', 'Shift', 'PunchIn', 'PunchOut', 'ShortMins', 'OT_Hours', 'CompOff_Earned', 'Status', 'SalaryCut']];
   state.employees.filter(e => e.active).forEach(emp => {
     computeEmployeeMonthAttendance(emp, ym).dailyRows.forEach(r => {
-      rows.push([r.date, emp.id, emp.name, emp.category, r.shiftName, r.inStr, r.outStr, r.shortMins, r.otHours, r.compOffEarned || 0, r.statusLabel, r.deduction]);
+      rows.push([r.date, emp.id, emp.name, emp.category, r.shiftName, r.inStr, r.outStr, r.shortMins, fmtHMfromHours(r.otHours), r.compOffEarned || 0, r.statusLabel, r.deduction]);
     });
   });
   downloadCSV(rows, `Cytox_Attendance_${ym}.csv`);
@@ -6215,7 +7860,7 @@ function exportPayrollCSV() {
   const ym = document.getElementById('payMonthPicker').value;
   const rows = [['EmpID', 'Name', 'Category', 'WorkedDays', 'PaidHolidays', 'PayableDays', 'AbsentDays', 'EarnedWage', 'OT_Hours', 'OT_Pay', 'FullAttBonus', 'Conveyance', 'Arrear', 'ExtraBonus', 'GrossEarnings', 'LateEarlyCut', 'PF', 'ESIC', 'LWF', 'TDS', 'Advance', 'TotalDeductions', 'NetSalary']];
   computePayrollRows(ym).forEach(r => {
-    rows.push([r.emp.id, r.emp.name, r.emp.category, r.workedDays, r.effectiveHolidayDays, r.payableDays, r.absentDays, r.baseEarned, r.otHours, r.otPay, r.fullAttBonus, r.conveyancePay, r.arrear, r.extraBonus, r.grossEarnings, r.shortCut, r.pfAmt, r.esicAmt, r.lwfAmt, r.tds, r.advance, r.totalDeductions, r.netSalary]);
+    rows.push([r.emp.id, r.emp.name, r.emp.category, r.workedDays, r.effectiveHolidayDays, r.payableDays, r.absentDays, r.baseEarned, fmtHMfromHours(r.otHours), r.otPay, r.fullAttBonus, r.conveyancePay, r.arrear, r.extraBonus, r.grossEarnings, r.shortCut, r.pfAmt, r.esicAmt, r.lwfAmt, r.tds, r.advance, r.totalDeductions, r.netSalary]);
   });
   downloadCSV(rows, `Cytox_Salary_Disbursement_${ym}.csv`);
 }
@@ -6296,12 +7941,12 @@ function _xlCol(i) { let s = '', n = i + 1; while (n > 0) { const m = (n - 1) % 
 function _xmlEsc(v) { return String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // style ids: 0 normal | 1 header | 2 text | 3 integer | 4 one-decimal | 5 money | 6 title | 7 subtitle | 8 total label | 9 total money | 10 total one-decimal | 11 total integer | 12 wrapped note | 13 note heading | 14 two-decimal
 const _XLSX_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-  '<numFmts count="2"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="#,##0;[Red]-#,##0;0"/></numFmts>' +
+  '<numFmts count="3"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="#,##0;[Red]-#,##0;0"/><numFmt numFmtId="166" formatCode="[h]:mm"/></numFmts>' +
   '<fonts count="6"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font><font><i/><sz val="10"/><color rgb="FF555555"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><sz val="10"/><name val="Arial"/></font></fonts>' +
   '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3864"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7ECF5"/><bgColor indexed="64"/></patternFill></fill></fills>' +
   '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="15">' +
+  '<cellXfs count="17">' +
   '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
   '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
   '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>' +
@@ -6317,6 +7962,8 @@ const _XLSX_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><st
   '<xf numFmtId="0" fontId="5" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
   '<xf numFmtId="0" fontId="4" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
   '<xf numFmtId="2" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+  '<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+  '<xf numFmtId="166" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
   '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
 function _sheetXml(sh) {
@@ -6389,7 +8036,7 @@ function buildMonthlySummarySheets(ym) {
     return {
       r,
       present: r2(r.workedDays),
-      holidays: r2(r.effectiveHolidayDays),
+      holidays: r2((r.effectiveWeeklyOffDays || 0) + (r.effectiveHolidayDays || 0)),
       sunWorked: offWorked.filter(x => isSun(x.date)).length,
       holWorked: offWorked.filter(x => !isSun(x.date)).length,
       payable: r2(r.payableDays),
@@ -6415,10 +8062,10 @@ function buildMonthlySummarySheets(ym) {
     { k: 'pay', h: 'Payable Days', w: 9, s: 14, g: d => d.payable, t: 1 },
     { k: 'abs', h: 'Absent Days', w: 9, s: 14, g: d => d.absent, t: 1 },
     { k: 'miss', h: 'Days With Missing Punch', w: 11, s: 3, g: d => d.missing, t: 1 },
-    { k: 'ot', h: 'Overtime Hours', w: 10, s: 4, g: d => d.ot, t: 1 },
-    { k: 'offot', h: 'of which Sunday / Holiday OT Hrs', w: 13, s: 4, g: d => d.offOt, t: 1 },
-    { k: 'late', h: 'Late + Early Hours (actual)', w: 12, s: 4, g: d => d.lateHrs, t: 1 },
-    { k: 'cuth', h: 'Hours Deducted (after grace / waivers)', w: 14, s: 4, g: d => d.cutHrs, t: 1 },
+    { k: 'ot', h: 'Overtime (h:mm)', w: 10, s: 15, hm: 1, g: d => d.ot, t: 1 },
+    { k: 'offot', h: 'of which Sunday / Holiday OT (h:mm)', w: 13, s: 15, hm: 1, g: d => d.offOt, t: 1 },
+    { k: 'late', h: 'Late + Early Time (actual, h:mm)', w: 12, s: 15, hm: 1, g: d => d.lateHrs, t: 1 },
+    { k: 'cuth', h: 'Time Deducted (after grace / waivers, h:mm)', w: 14, s: 15, hm: 1, g: d => d.cutHrs, t: 1 },
     { k: 'rate', h: 'Monthly / Daily Rate', w: 12, s: 5, g: d => Number(d.r.emp.rate) || 0 },
     { k: 'earn', h: 'Earned Salary', w: 12, s: 5, g: d => d.r.baseEarned, t: 1 },
     { k: 'arr', h: 'Arrear', w: 10, s: 5, g: d => d.r.arrear, t: 1 },
@@ -6452,7 +8099,7 @@ function buildMonthlySummarySheets(ym) {
   const blank = () => new Array(nCols).fill(null);
   let r1 = blank(); r1[0] = { v: company, s: 6 }; rows.push(r1);
   let r2_ = blank(); r2_[0] = { v: `Monthly Attendance & Salary Summary - ${monthLabel}`, s: 6 }; rows.push(r2_);
-  let r3 = blank(); r3[0] = { v: `Days in month: ${daysInMonth}   |   Sundays: ${sundaysInMonth}   |   Paid holidays in month: ${holidaysInMonth}   |   Salary days basis: ${state.settings.monthDays || 26}`, s: 7 }; rows.push(r3);
+  let r3 = blank(); r3[0] = { v: `Days in month: ${daysInMonth}   |   Sundays: ${sundaysInMonth}   |   Paid holidays in month: ${holidaysInMonth}   |   Salary days basis: ${getMonthBasisDays(ym)} (${(state.settings.salaryDaysBasis || 'CALENDAR') === 'FIXED_26' ? 'Fixed' : 'Calendar Days'})   |   OT Divisor: ${Number(state.settings.otDivisorHours || 8)}h/day`, s: 7 }; rows.push(r3);
   let r4 = blank(); r4[0] = { v: `Generated on ${new Date().toLocaleString('en-IN')} from Cyto-X HRMS. Amounts in rupees. See the "Notes" sheet for what each column means.`, s: 7 }; rows.push(r4);
   rows.push(cols.map(c => ({ v: c.h, s: 1 })));
   data.forEach((d, i) => {
@@ -6461,6 +8108,7 @@ function buildMonthlySummarySheets(ym) {
     rows.push(cols.map(c => {
       const val = c.g(d, i);
       if (c.f) return { f: c.f(L), v: val, s: c.s };
+      if (c.hm) return { v: (Number(val) || 0) / 24, s: c.s };
       return { v: (typeof val === 'number' && !isFinite(val)) ? 0 : val, s: c.s };
     }));
   });
@@ -6469,8 +8117,8 @@ function buildMonthlySummarySheets(ym) {
     if (i === 1) return { v: `TOTAL (${data.length} employees)`, s: 8 };
     if (!c.t) return { v: '', s: 8 };
     const sum = data.reduce((a, d, di) => a + (Number(c.g(d, di)) || 0), 0);
-    const ts = c.s === 5 ? 9 : (c.s === 4 ? 10 : 11);
-    return { f: `SUM(${colLetter[c.k]}${FIRST}:${colLetter[c.k]}${LAST})`, v: r2(sum), s: ts };
+    const ts = c.s === 5 ? 9 : (c.s === 4 ? 10 : (c.s === 15 ? 16 : 11));
+    return { f: `SUM(${colLetter[c.k]}${FIRST}:${colLetter[c.k]}${LAST})`, v: c.hm ? sum / 24 : r2(sum), s: ts };
   });
   if (data.length) rows.push(totalRow);
 
@@ -6488,9 +8136,9 @@ function buildMonthlySummarySheets(ym) {
     ['Payable Days', 'Present Days + Paid Holidays. Earned Salary = Rate / salary-days-basis x Payable Days.'],
     ['Absent Days', 'Working days with no valid attendance and no approved leave.'],
     ['Days With Missing Punch', 'Days with only one punch. A worker with any missing punch does not get the Attendance Award.'],
-    ['Overtime Hours / Pay', 'Workers only. Overtime hours x hourly rate x the OT multiplier set for the employee. Includes Sunday / holiday OT.'],
-    ['Late + Early Hours (actual)', 'Total time the employee came late or left early, before any grace period or waiver.'],
-    ['Hours Deducted', 'The part of that time that was actually charged after grace minutes, short leaves and waivers. Late Deduction = these hours x per-minute rate.'],
+    ['Overtime / Overtime Pay', 'Workers only. Overtime = time worked beyond the normal shift length (e.g. 9h), counted in completed half-hours only (3:25 = 3:00). On Sundays / holidays all time worked counts. Shown as h:mm (5:30 = 5 hours 30 minutes).'],
+    ['Late + Early Time (actual)', 'Total time the employee came late or left early, before any grace period or waiver. Shown as h:mm.'],
+    ['Time Deducted', 'The part of that time that was actually charged after grace minutes, short leaves and waivers. Late Deduction = these hours x per-minute rate.'],
     ['Attendance Award', 'Full-attendance bonus for workers with no absence and no missing punch.'],
     ['Conveyance', 'As set on the employee (fixed or pro-rata on payable days).'],
     ['Gross Earnings', 'Earned Salary + Arrear + Overtime Pay + Attendance Award + Extra Bonus + Conveyance (formula).'],
@@ -6584,7 +8232,9 @@ function initPickers() {
   document.getElementById('attMonthPicker').value = defaultYm;
   document.getElementById('leaveMonthPicker').value = defaultYm;
   document.getElementById('payMonthPicker').value = defaultYm;
-  document.getElementById('newHolidayDate').value = `${defaultYm}-09`;
+  const curYearStr = String(new Date().getFullYear());
+  selectedHolidayYear = curYearStr;
+  document.getElementById('newHolidayDate').value = `${curYearStr}-01-26`;
   const todayStr = localDateStr();
   const latestPunchDate = state.rawPunches.length > 0 ? state.rawPunches.map(p => p.ts.slice(0, 10)).sort().pop() : todayStr;
   document.getElementById('attDatePicker').value = latestPunchDate.startsWith(defaultYm) ? latestPunchDate : `${defaultYm}-01`;
@@ -7314,6 +8964,8 @@ async function saveCloudSyncSettings() {
   logActivity('CLOUD', 'Updated Cloud Sync Config', enabled ? 'Enabled' : 'Disabled', dbUrl || 'None');
   saveState(true);
   applyCloudAutoPullTimer();
+restoreUndoStackFromIDB();
+updateUndoButtonsUI();
   updateCloudStatusUI();
   if (enabled && dbUrl) {
     await pushToCloud(false);
@@ -7464,7 +9116,9 @@ async function pullFromCloud(silent = false, forcePull = false) {
     mergeTombstones(cloudData, localTombs);
     mergeSuppressed(cloudData, state.suppressedPunches);
     state = normalizeLoadedState(cloudData);
-    state.lastUpdatedAt = cloudTs || Date.now();
+    const didAutoSyncAfterPull = !!state._fbdAutoSyncedV18;
+    if (didAutoSyncAfterPull) delete state._fbdAutoSyncedV18;
+    state.lastUpdatedAt = didAutoSyncAfterPull ? Date.now() : (cloudTs || Date.now());
     state.settings.cloudSync = { ...state.settings.cloudSync, ...myCloudCfg, lastSyncAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) };
     await saveState(true, true);
     applyBranding();
@@ -7667,7 +9321,7 @@ function renderEssPortal() {
     `${emp.category} • ${emp.dept} (${emp.desig}) • Shift: ${sh.name}${emp.mobile ? ' • 📱 ' + emp.mobile : ''}`;
 
   const att = computeEmployeeMonthAttendance(emp, ym);
-  const bd = computePayableDaysBreakdown(emp, att.dailyRows);
+  const bd = computePayableDaysBreakdown(emp, att.dailyRows, ym);
   const staffLed = emp.category === 'Staff' ? computeStaffLeaveAndCompOff(emp, ym) : null;
   const myReqs = (state.employeeRequests || []).filter(r => r.empId === emp.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const pendingCount = myReqs.filter(r => r.status === 'PENDING').length;
@@ -8106,7 +9760,7 @@ applyLiveBridgeTimer();
 applyCloudAutoPullTimer();
 restoreUserSession();
 renderAll();
-saveState(true, true);
+if (state._fbdAutoSyncedV18) { delete state._fbdAutoSyncedV18; saveState(true, false); } else { saveState(true, true); }
 if (state.settings.cloudSync && state.settings.cloudSync.enabled && state.settings.cloudSync.dbUrl) {
   const b = document.getElementById('loginCloudBanner');
   if (b && !currentUser) {
