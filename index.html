@@ -2014,6 +2014,7 @@
           <option value="OD_FULL">On-Duty (OD) — Full Day Present</option>
           <option value="OD_HALF">On-Duty (OD) — Half Day Market Visit</option>
           <option value="OD_PARTIAL">On-Duty (OD) — Partial (auto: covers exactly the late/early time)</option>
+          <option value="HALF_EL">Half Day Leave (Staff — Paid, Deducts 0.5 EL)</option>
           <option value="LWP">Leave Without Pay (LWP / Unpaid Absent)</option>
         </select>
       </div>
@@ -2171,6 +2172,7 @@
         <label>Request Type *</label>
         <select id="essReqType" onchange="onEssReqTypeChange()">
           <option value="EL">Earned Leave (EL — Paid Leave)</option>
+          <option value="HALF_EL">Half Day Leave (0.5 EL)</option>
           <option value="OD_FULL">On-Duty (OD) — Full Day Official Visit</option>
           <option value="OD_HALF">On-Duty (OD) — Half Day Official Visit</option>
           <option value="COMP_OFF">Compensatory Off (Comp-Off)</option>
@@ -3725,7 +3727,7 @@ function buildEmployeeWorkSessions(empId, prevMonthLast, monthDates) {
   return { sessionsByDate, punches, notes };
 }
 
-function computeEmployeeMonthAttendance(emp, ym) {
+function computeEmployeeMonthAttendance(emp, ym, skipSundayRule) {
   const graceMins = emp.category === 'Staff' ? Number(state.settings.staffGraceMins) : Number(state.settings.workerGraceMins);
   const slMinMins = Number(state.settings.shortLeaveMinMins || 60);
   const slRelaxMins = Number(state.settings.shortLeaveMaxMins || 150);
@@ -3810,7 +3812,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
     }
 
     // B. Regular Sunday with NO punches -> Paid Weekly Off in Calendar-Day mode (or Skip in Fixed-26 mode)
-    if (dayMeta.isSunday && !dayMeta.isPaidHoliday && sessions.length === 0 && !lv) {
+    if (dayMeta.isSunday && !dayMeta.isPaidHoliday && sessions.length === 0 && (!lv || lv.type === 'HALF_EL')) {
       if (!isCalendarBasis) continue;
       dailyRows.push({
         date: dt, emp, shiftName: 'Weekly Off (Sunday)',
@@ -3847,6 +3849,22 @@ function computeEmployeeMonthAttendance(emp, ym) {
         badgeClass: isPaid ? 'b-info' : 'b-absent',
         deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
         manualLeaveType: lv.type
+      });
+      continue;
+    }
+
+    // C2. Half Day Leave with no completed In/Out: half day paid (leave), half day absent
+    if (lv?.type === 'HALF_EL' && !dayMeta.isSunday && !dayMeta.isPaidHoliday && !sessions.some(x => !x.isSingle)) {
+      dailyRows.push({
+        date: dt, emp, shiftName: activeShift.name,
+        inStr: sessions[0]?.in?.time || 'HALF_EL', outStr: lv.note || 'Approved', scans: sessions[0]?.scans || [],
+        workedMins: 0, lateMins: 0, earlyMins: 0, rawShortMins: 0, shortMins: 0,
+        otHours: 0, compOffEarned: 0, extraDays: 0,
+        workedUnits: 0.5, holidayUnits: 0, presentUnits: 0.5, absentUnits: 0.5,
+        isSinglePunch: false, isOffDayWorked: false, isHolidayRow: false, isInProgress: false,
+        statusLabel: 'Half Day Leave (0.5 EL) + Half Absent', badgeClass: 'b-warn',
+        deduction: 0, dayPerMinRate, gatePass: false, shortLeaveApplied: false, shortLeaveMode: '',
+        manualLeaveType: 'HALF_EL'
       });
       continue;
     }
@@ -4076,7 +4094,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
     const gpKey = `${emp.id}|${dt}`;
     const hasGatePass = !!state.gatePasses[gpKey];
     let rawShortMins = hasGatePass ? 0 : (effectiveLateMins + rawEarlyMins);
-    if (lv?.type === 'OD_HALF' && rawShortMins > 0) {
+    if ((lv?.type === 'OD_HALF' || lv?.type === 'HALF_EL') && rawShortMins > 0) {
       rawShortMins = Math.max(0, rawShortMins - Math.round(effShiftMins / 2));
     }
     if (lv?.type === 'OD_PARTIAL' && rawShortMins > 0) {
@@ -4145,6 +4163,9 @@ function computeEmployeeMonthAttendance(emp, ym) {
     } else if (lv?.type === 'OD_HALF') {
       statusLabel = 'Present + Half OD';
       badgeClass = 'b-present';
+    } else if (lv?.type === 'HALF_EL') {
+      statusLabel = 'Present + Half Day Leave';
+      badgeClass = 'b-present';
     } else if (lv?.type === 'OD_PARTIAL') {
       statusLabel = `Present + Partial OD (${fmtHM(rawLateMins + rawEarlyMins)} waived)`;
       badgeClass = 'b-present';
@@ -4154,7 +4175,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
       ? `Night Shift (${effShift.start}–${effShift.end})${picked.autoLabel}`
       : `${effShift.start}–${effShift.end}${picked.autoLabel}`;
 
-    if (totalWorkedMins < 60 && lv?.type !== 'OD_HALF' && lv?.type !== 'OD_PARTIAL') {
+    if (totalWorkedMins < 60 && lv?.type !== 'OD_HALF' && lv?.type !== 'HALF_EL' && lv?.type !== 'OD_PARTIAL') {
       dailyRows.push({
         date: dt, emp, shiftName: shiftDispName,
         inStr: inDisplay, outStr: outDisplay, scans: allScans,
@@ -4212,6 +4233,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
         !r.isOffDayWorked &&
         !r.isSinglePunch &&
         r.manualLeaveType !== 'OD_HALF' &&
+        r.manualLeaveType !== 'HALF_EL' &&
         r.manualLeaveType !== 'OD_PARTIAL' &&
         r.workedUnits >= 1 &&
         r.rawShortMins > slRelaxMins
@@ -4235,6 +4257,7 @@ function computeEmployeeMonthAttendance(emp, ym) {
         r.rawShortMins >= slMinMins &&
         r.rawShortMins <= slRelaxMins &&
         r.manualLeaveType !== 'OD_HALF' &&
+        r.manualLeaveType !== 'HALF_EL' &&
         r.manualLeaveType !== 'OD_PARTIAL' &&
         slOverrides[`${emp.id}|${r.date}`] !== 'OFF'
       );
@@ -4298,7 +4321,36 @@ function computeEmployeeMonthAttendance(emp, ym) {
     }
   });
 
+  // WORKMEN ONLY (Dec 2026 onward): absent/on unpaid leave on BOTH Saturday and Monday -> the Sunday between is not paid.
+  // Present on either day -> Sunday is paid. A day not yet over, or with no punches from anyone (machine off), does not count.
+  if (emp.category === 'Worker' && !skipSundayRule) applyWorkerSundayRule(emp, ym, dailyRows, todayLocalStr);
+
   return { dailyRows, shortLeavesUsed, maxShortLeaves: maxSl, dailyRate, hourlyRate, perMinRate };
+}
+
+function applyWorkerSundayRule(emp, ym, dailyRows, todayStr) {
+  let punchDates = null;
+  const otherMonths = {};
+  const isOnLeave = d => {
+    if (d >= todayStr || (emp.doj && d < emp.doj) || (emp.dol && d > emp.dol)) return false;
+    const m = d.slice(0, 7);
+    const rows = m === ym ? dailyRows : (otherMonths[m] || (otherMonths[m] = computeEmployeeMonthAttendance(emp, m, true).dailyRows));
+    const row = rows.find(x => x.date === d);
+    if (!row || !(row.absentUnits >= 1) || row.isSinglePunch || row.isInProgress || row.isHolidayRow) return false;
+    if (row.manualLeaveType === 'LWP') return true;
+    if (!punchDates) punchDates = new Set(state.rawPunches.map(p => p.ts.slice(0, 10)));
+    return punchDates.has(d);
+  };
+  dailyRows.forEach(r => {
+    if (r.date < '2026-12-01' || !r.isSundayRow || r.weeklyOffUnits !== 1 || (r.scans && r.scans.length)) return;
+    if (!isOnLeave(addDays(r.date, -1)) || !isOnLeave(addDays(r.date, 1))) return;
+    r.weeklyOffUnits = 0;
+    r.presentUnits = 0;
+    r.absentUnits = 1;
+    r.outStr = 'Unpaid Sunday';
+    r.statusLabel = 'Unpaid Sunday (Leave Sat & Mon)';
+    r.badgeClass = 'b-absent';
+  });
 }
 
 function computeStaffLeaveAndCompOff(emp, ym) {
@@ -4307,8 +4359,9 @@ function computeStaffLeaveAndCompOff(emp, ym) {
   const manualElAdj = state.elAdjustments
     .filter(a => a.empId === emp.id && (a.balanceType || 'EL') === 'EL' && a.month <= ym)
     .reduce((sum, a) => sum + Number(a.delta || 0), 0);
-  const elUsedMonth = state.leaves.filter(l => l.empId === emp.id && l.date.startsWith(ym) && l.type === 'EL').length;
-  const elUsedPrev = state.leaves.filter(l => l.empId === emp.id && l.date.slice(0, 7) < ym && l.type === 'EL').length;
+  const elDays = l => l.type === 'EL' ? 1 : (l.type === 'HALF_EL' ? 0.5 : 0);
+  const elUsedMonth = state.leaves.filter(l => l.empId === emp.id && l.date.startsWith(ym)).reduce((n, l) => n + elDays(l), 0);
+  const elUsedPrev = state.leaves.filter(l => l.empId === emp.id && l.date.slice(0, 7) < ym).reduce((n, l) => n + elDays(l), 0);
   const closingEl = openingEl + accrual + manualElAdj - elUsedPrev - elUsedMonth;
 
   const att = computeEmployeeMonthAttendance(emp, ym);
@@ -4518,9 +4571,12 @@ function renderAttendance() {
       if (r.manualLeaveType && r.manualLeaveType !== 'SHORT_LEAVE') {
         actionBtns.push(`<button class="btn btn-red btn-xs" onclick="revokeDayLeaveOrOd('${r.emp.id}','${r.date}')">Revoke ${r.manualLeaveType}</button>`);
       }
-      if ((r.isHalfDay || r.rawShortMins > 0 || r.shortMins > 0) && !r.gatePass && r.manualLeaveType !== 'OD_PARTIAL' && r.manualLeaveType !== 'OD_HALF' && r.manualLeaveType !== 'OD_FULL') {
+      if ((r.isHalfDay || r.rawShortMins > 0 || r.shortMins > 0) && !r.gatePass && r.manualLeaveType !== 'OD_PARTIAL' && r.manualLeaveType !== 'OD_HALF' && r.manualLeaveType !== 'OD_FULL' && r.manualLeaveType !== 'HALF_EL') {
         actionBtns.push(`<button class="btn btn-blue btn-xs" title="Waive exact early-exit / late time as On-Duty" onclick="quickAssignLeave('${r.emp.id}','${r.date}','OD_PARTIAL','Approved Partial OD')">Partial OD</button>`);
         actionBtns.push(`<button class="btn btn-light btn-xs" title="Apply Half-Day On-Duty" onclick="quickAssignLeave('${r.emp.id}','${r.date}','OD_HALF','Approved Half-Day OD')">Half OD</button>`);
+      }
+      if (r.emp.category === 'Staff' && !r.manualLeaveType && !r.gatePass && !r.isHolidayRow && !r.isSundayRow && (r.isHalfDay || r.rawShortMins > 0 || r.absentUnits > 0)) {
+        actionBtns.push(`<button class="btn btn-green btn-xs" title="Half Day Leave, uses 0.5 EL" onclick="quickAssignLeave('${r.emp.id}','${r.date}','HALF_EL','Half Day Leave')">Half Leave</button>`);
       }
       if (r.absentUnits > 0) {
         if (!r.isHalfDay) {
@@ -6880,7 +6936,7 @@ function saveLeaveEntry() {
   const emp = state.employees.find(e => e.id === empId);
   if (!emp || !date) return;
 
-  if (emp.category === 'Worker' && (type === 'EL' || type === 'COMP_OFF' || type === 'SHORT_LEAVE')) {
+  if (emp.category === 'Worker' && (type === 'EL' || type === 'HALF_EL' || type === 'COMP_OFF' || type === 'SHORT_LEAVE')) {
     return alert('Earned Leave, Comp-Off, and Short Leave are for Staff only.');
   }
   // Admin/HR can apply OD for any employee (auto-enables allowOd if applied to a workman)
@@ -8028,6 +8084,8 @@ function buildMonthlySummarySheets(ym) {
   const isSun = dt => new Date(dt + 'T00:00:00').getDay() === 0;
 
   const payRows = computePayrollRows(ym).slice().sort((a, b) => (a.emp.category === b.emp.category ? 0 : (a.emp.category === 'Staff' ? -1 : 1)));
+  const monthEntries = (state.leaves || []).filter(l => String(l.date).startsWith(ym) && (String(l.type).startsWith('OD_') || l.type === 'HALF_EL'));
+  const odCount = (empId, type) => monthEntries.filter(l => l.empId === empId && l.type === type).length;
   const data = payRows.map(r => {
     const dr = r.dailyRows;
     const offWorked = dr.filter(x => x.isOffDayWorked && !x.isSinglePunch && !x.isShortPunchAbsent && !x.isInProgress);
@@ -8044,6 +8102,10 @@ function buildMonthlySummarySheets(ym) {
       missing: r.missingOutDays,
       ot: r2(r.otHours),
       offOt: r2(r.offDayOtHours),
+      odFull: odCount(r.emp.id, 'OD_FULL'),
+      odHalf: odCount(r.emp.id, 'OD_HALF'),
+      odPart: odCount(r.emp.id, 'OD_PARTIAL'),
+      halfEl: odCount(r.emp.id, 'HALF_EL'),
       lateHrs: r2(lateMins / 60),
       cutHrs: r2(cutMins / 60)
     };
@@ -8062,6 +8124,11 @@ function buildMonthlySummarySheets(ym) {
     { k: 'pay', h: 'Payable Days', w: 9, s: 14, g: d => d.payable, t: 1 },
     { k: 'abs', h: 'Absent Days', w: 9, s: 14, g: d => d.absent, t: 1 },
     { k: 'miss', h: 'Days With Missing Punch', w: 11, s: 3, g: d => d.missing, t: 1 },
+    { k: 'odf', h: 'OD Full Days', w: 9, s: 3, g: d => d.odFull, t: 1 },
+    { k: 'odh', h: 'OD Half Days', w: 9, s: 3, g: d => d.odHalf, t: 1 },
+    { k: 'odp', h: 'Partial OD (times)', w: 9, s: 3, g: d => d.odPart, t: 1 },
+    { k: 'odt', h: 'Total OD Days (Full + Half)', w: 11, s: 14, g: d => d.odFull + d.odHalf / 2, t: 1 },
+    { k: 'hel', h: 'Half Day Leaves', w: 9, s: 3, g: d => d.halfEl, t: 1 },
     { k: 'ot', h: 'Overtime (h:mm)', w: 10, s: 15, hm: 1, g: d => d.ot, t: 1 },
     { k: 'offot', h: 'of which Sunday / Holiday OT (h:mm)', w: 13, s: 15, hm: 1, g: d => d.offOt, t: 1 },
     { k: 'late', h: 'Late + Early Time (actual, h:mm)', w: 12, s: 15, hm: 1, g: d => d.lateHrs, t: 1 },
@@ -8134,7 +8201,7 @@ function buildMonthlySummarySheets(ym) {
     ['Paid Holidays (credited)', 'Company paid holidays and Sundays credited in salary, after the monthly cap.'],
     ['Sundays Worked / Holidays Worked', 'Number of Sundays / paid holidays on which the employee punched in and worked. Their extra pay is in Overtime (workers) or comp-off (staff).'],
     ['Payable Days', 'Present Days + Paid Holidays. Earned Salary = Rate / salary-days-basis x Payable Days.'],
-    ['Absent Days', 'Working days with no valid attendance and no approved leave.'],
+    ['Absent Days', 'Working days with no valid attendance and no approved leave. For workmen it includes a Sunday that falls between an absent Saturday and an absent Monday.'],
     ['Days With Missing Punch', 'Days with only one punch. A worker with any missing punch does not get the Attendance Award.'],
     ['Overtime / Overtime Pay', 'Workers only. Overtime = time worked beyond the normal shift length (e.g. 9h), counted in completed half-hours only (3:25 = 3:00). On Sundays / holidays all time worked counts. Shown as h:mm (5:30 = 5 hours 30 minutes).'],
     ['Late + Early Time (actual)', 'Total time the employee came late or left early, before any grace period or waiver. Shown as h:mm.'],
@@ -8149,7 +8216,22 @@ function buildMonthlySummarySheets(ym) {
   ].map((row, i) => [{ v: row[0], s: i === 0 ? 13 : 2 }, { v: row[1], s: i === 0 ? 13 : 12 }]);
   const notesSheet = { name: 'Notes', rows: notes, widths: [32, 110], rowHeights: {} };
   notes.forEach((_, i) => { if (i > 0) notesSheet.rowHeights[i + 1] = 30; });
-  return [main, notesSheet];
+  // Every OD and Half Day Leave entry of the month, Staff and Workers
+  const typeNames = { OD_FULL: 'OD - Full Day', OD_HALF: 'OD - Half Day', OD_PARTIAL: 'OD - Partial', HALF_EL: 'Half Day Leave' };
+  const odRows = [['Date', 'Name', 'Category', 'Type', 'In', 'Out', 'Late + Early (h:mm)', 'Remarks'].map(v => ({ v, s: 13 }))];
+  monthEntries.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(l => {
+    const emp = state.employees.find(e => e.id === l.empId);
+    if (!emp) return;
+    const pr = payRows.find(x => x.emp.id === l.empId);
+    const day = pr && pr.dailyRows.find(x => x.date === l.date);
+    const punched = day && day.workedMins > 0 && l.type !== 'OD_FULL';
+    const mins = day ? (day.lateMins || 0) + (day.earlyMins || 0) : 0;
+    odRows.push([l.date, emp.name, emp.category === 'Staff' ? 'Staff' : 'Worker', typeNames[l.type] || l.type,
+      punched ? day.inStr : '', punched ? day.outStr : '', punched ? fmtHMfromHours(mins / 60) : '', l.note || ''].map(v => ({ v, s: 2 })));
+  });
+  if (odRows.length === 1) odRows.push([{ v: 'No OD or Half Day Leave entered for this month.', s: 2 }]);
+  const odSheet = { name: 'OD Details', rows: odRows, widths: [12, 26, 10, 16, 10, 14, 12, 40], rowHeights: {} };
+  return [main, odSheet, notesSheet];
 }
 
 function exportMonthlySummaryExcel(pickerId) {
@@ -9366,6 +9448,7 @@ function renderEssPortal() {
   document.getElementById('essReqCountLabel').textContent = myReqs.length;
   const reqTypeLabels = {
     EL: 'Earned Leave (EL)',
+    HALF_EL: 'Half Day Leave (0.5 EL)',
     OD_FULL: 'On-Duty (Full Day)',
     OD_HALF: 'On-Duty (Half Day)',
     OD_PARTIAL: 'On-Duty (Partial)',
@@ -9404,6 +9487,7 @@ function openEssRequestModal(preDate = '') {
   const opts = [];
   if (emp.category === 'Staff') {
     opts.push(`<option value="EL">Earned Leave (EL — Paid Leave)</option>`);
+    opts.push(`<option value="HALF_EL">Half Day Leave (0.5 EL)</option>`);
     opts.push(`<option value="OD_FULL">On-Duty (OD) — Full Day Official Visit</option>`);
     opts.push(`<option value="OD_HALF">On-Duty (OD) — Half Day Official Visit</option>`);
     opts.push(`<option value="OD_PARTIAL">On-Duty (OD) — Partial (covers exactly the late/early time)</option>`);
@@ -9543,6 +9627,7 @@ function renderRequestApprovalQueue() {
 
   const reqTypeLabels = {
     EL: 'Earned Leave (EL)',
+    HALF_EL: 'Half Day Leave (0.5 EL)',
     OD_FULL: 'On-Duty (Full Day)',
     OD_HALF: 'On-Duty (Half Day)',
     OD_PARTIAL: 'On-Duty (Partial)',
