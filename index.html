@@ -8084,7 +8084,7 @@ function buildMonthlySummarySheets(ym) {
   const isSun = dt => new Date(dt + 'T00:00:00').getDay() === 0;
 
   const payRows = computePayrollRows(ym).slice().sort((a, b) => (a.emp.category === b.emp.category ? 0 : (a.emp.category === 'Staff' ? -1 : 1)));
-  const monthEntries = (state.leaves || []).filter(l => String(l.date).startsWith(ym) && (String(l.type).startsWith('OD_') || l.type === 'HALF_EL'));
+  const monthEntries = (state.leaves || []).filter(l => String(l.date).startsWith(ym) && (String(l.type).startsWith('OD_') || ['HALF_EL', 'EL', 'COMP_OFF', 'LWP'].includes(l.type)));
   const odCount = (empId, type) => monthEntries.filter(l => l.empId === empId && l.type === type).length;
   const data = payRows.map(r => {
     const dr = r.dailyRows;
@@ -8102,6 +8102,10 @@ function buildMonthlySummarySheets(ym) {
       missing: r.missingOutDays,
       ot: r2(r.otHours),
       offOt: r2(r.offDayOtHours),
+      elFull: odCount(r.emp.id, 'EL'),
+      compOff: odCount(r.emp.id, 'COMP_OFF'),
+      lwp: odCount(r.emp.id, 'LWP'),
+      shortHalf: dr.filter(x => x.isHalfDay).length,
       odFull: odCount(r.emp.id, 'OD_FULL'),
       odHalf: odCount(r.emp.id, 'OD_HALF'),
       odPart: odCount(r.emp.id, 'OD_PARTIAL'),
@@ -8118,17 +8122,21 @@ function buildMonthlySummarySheets(ym) {
     { k: 'cat', h: 'Category', w: 10, s: 2, g: d => d.r.emp.category === 'Staff' ? 'Staff' : 'Worker' },
     { k: 'desig', h: 'Designation', w: 20, s: 2, g: d => d.r.emp.desig || '' },
     { k: 'present', h: 'Present Days', w: 9, s: 14, g: d => d.present, t: 1 },
+    { k: 'eld', h: 'EL Days (incl. half = 0.5)', w: 11, s: 14, g: d => d.elFull + d.halfEl / 2, t: 1 },
+    { k: 'cof', h: 'Comp-Off Days', w: 9, s: 3, g: d => d.compOff, t: 1 },
+    { k: 'hel', h: 'Half Day Leaves (0.5 EL)', w: 10, s: 3, g: d => d.halfEl, t: 1 },
+    { k: 'hds', h: 'Half Days (short hours)', w: 10, s: 3, g: d => d.shortHalf, t: 1 },
+    { k: 'odf', h: 'OD Full Days', w: 9, s: 3, g: d => d.odFull, t: 1 },
+    { k: 'odh', h: 'OD Half Days', w: 9, s: 3, g: d => d.odHalf, t: 1 },
+    { k: 'odp', h: 'Partial OD (times)', w: 9, s: 3, g: d => d.odPart, t: 1 },
+    { k: 'odt', h: 'Total OD Days (Full + Half)', w: 11, s: 14, g: d => d.odFull + d.odHalf / 2, t: 1 },
+    { k: 'lwp', h: 'Unpaid Leave (LWP)', w: 9, s: 3, g: d => d.lwp, t: 1 },
     { k: 'hol', h: 'Paid Holidays (credited)', w: 11, s: 14, g: d => d.holidays, t: 1 },
     { k: 'sunw', h: 'Sundays Worked', w: 9, s: 3, g: d => d.sunWorked, t: 1 },
     { k: 'holw', h: 'Holidays Worked', w: 9, s: 3, g: d => d.holWorked, t: 1 },
     { k: 'pay', h: 'Payable Days', w: 9, s: 14, g: d => d.payable, t: 1 },
     { k: 'abs', h: 'Absent Days', w: 9, s: 14, g: d => d.absent, t: 1 },
     { k: 'miss', h: 'Days With Missing Punch', w: 11, s: 3, g: d => d.missing, t: 1 },
-    { k: 'odf', h: 'OD Full Days', w: 9, s: 3, g: d => d.odFull, t: 1 },
-    { k: 'odh', h: 'OD Half Days', w: 9, s: 3, g: d => d.odHalf, t: 1 },
-    { k: 'odp', h: 'Partial OD (times)', w: 9, s: 3, g: d => d.odPart, t: 1 },
-    { k: 'odt', h: 'Total OD Days (Full + Half)', w: 11, s: 14, g: d => d.odFull + d.odHalf / 2, t: 1 },
-    { k: 'hel', h: 'Half Day Leaves', w: 9, s: 3, g: d => d.halfEl, t: 1 },
     { k: 'ot', h: 'Overtime (h:mm)', w: 10, s: 15, hm: 1, g: d => d.ot, t: 1 },
     { k: 'offot', h: 'of which Sunday / Holiday OT (h:mm)', w: 13, s: 15, hm: 1, g: d => d.offOt, t: 1 },
     { k: 'late', h: 'Late + Early Time (actual, h:mm)', w: 12, s: 15, hm: 1, g: d => d.lateHrs, t: 1 },
@@ -8217,20 +8225,20 @@ function buildMonthlySummarySheets(ym) {
   const notesSheet = { name: 'Notes', rows: notes, widths: [32, 110], rowHeights: {} };
   notes.forEach((_, i) => { if (i > 0) notesSheet.rowHeights[i + 1] = 30; });
   // Every OD and Half Day Leave entry of the month, Staff and Workers
-  const typeNames = { OD_FULL: 'OD - Full Day', OD_HALF: 'OD - Half Day', OD_PARTIAL: 'OD - Partial', HALF_EL: 'Half Day Leave' };
+  const typeNames = { OD_FULL: 'OD - Full Day', OD_HALF: 'OD - Half Day', OD_PARTIAL: 'OD - Partial', HALF_EL: 'Half Day Leave', EL: 'Earned Leave (EL)', COMP_OFF: 'Comp-Off', LWP: 'Unpaid Leave (LWP)' };
   const odRows = [['Date', 'Name', 'Category', 'Type', 'In', 'Out', 'Late + Early (h:mm)', 'Remarks'].map(v => ({ v, s: 13 }))];
   monthEntries.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(l => {
     const emp = state.employees.find(e => e.id === l.empId);
     if (!emp) return;
     const pr = payRows.find(x => x.emp.id === l.empId);
     const day = pr && pr.dailyRows.find(x => x.date === l.date);
-    const punched = day && day.workedMins > 0 && l.type !== 'OD_FULL';
+    const punched = day && day.workedMins > 0 && (l.type.startsWith('OD_H') || l.type === 'OD_PARTIAL' || l.type === 'HALF_EL');
     const mins = day ? (day.lateMins || 0) + (day.earlyMins || 0) : 0;
     odRows.push([l.date, emp.name, emp.category === 'Staff' ? 'Staff' : 'Worker', typeNames[l.type] || l.type,
       punched ? day.inStr : '', punched ? day.outStr : '', punched ? fmtHMfromHours(mins / 60) : '', l.note || ''].map(v => ({ v, s: 2 })));
   });
-  if (odRows.length === 1) odRows.push([{ v: 'No OD or Half Day Leave entered for this month.', s: 2 }]);
-  const odSheet = { name: 'OD Details', rows: odRows, widths: [12, 26, 10, 16, 10, 14, 12, 40], rowHeights: {} };
+  if (odRows.length === 1) odRows.push([{ v: 'No leave or OD entered for this month.', s: 2 }]);
+  const odSheet = { name: 'Leave and OD Details', rows: odRows, widths: [12, 26, 10, 16, 10, 14, 12, 40], rowHeights: {} };
   return [main, odSheet, notesSheet];
 }
 
